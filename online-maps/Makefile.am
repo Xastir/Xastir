@@ -7,8 +7,7 @@ online_DATA=USTigermap.geo USTigermapBorders.geo
 
 nationalmapdir=${pkgdatadir}/maps/Online/nationalmap.gov
 nationalmap_DATA=WMS_USGS_Hydrography.geo WMS_USGS_ImageryOnly.geo \
-        WMS_USGS_ImageryTopo.geo WMS_USGS_ShadedReliefOnly.geo \
-        WMS_USGS_Topo.geo
+        WMS_USGS_ShadedReliefOnly.geo WMS_USGS_Topo.geo
 
 nwsradarmapdir=${pkgdatadir}/maps/Online/NWS
 nwsradarmap_DATA=NWSRadar_Alaska_CompositeRef.geo \
