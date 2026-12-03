@@ -3754,7 +3754,7 @@ void normalize_alert_xbm_name(const char *alert_tag, char *name,
 
     if (isalnum(ch) || ch == '_')
     {
-      if (separator && out != 0)
+      if (separator && out != 0 && out + 1 < name_size - 1)
       {
         name[out++] = '_';
       }
