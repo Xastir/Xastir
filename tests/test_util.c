@@ -505,7 +505,20 @@ int test_alert_xbm_names(void)
     {"Snow Squall Warning", "snow_squall_warning", "snow"},
     {"Flash Flood Watch", "flash_flood_watch", "flood"},
     {"../Red Flag", "red_flag", "red_flag"},
-    {"Air Quality Alert", "air_quality_alert", NULL}
+    {"Air Quality Alert", "air_quality_alert", NULL},
+    {"Hurricane Warning", "hurricane_warning", "wind"},
+    {"Hurricane Watch", "hurricane_watch", "wind"},
+    {"Typhoon Warning", "typhoon_warning", "wind"},
+    {"Typhoon Watch", "typhoon_watch", "wind"},
+    {"Tropical Cyclone Local Statement", "tropical_cyclone_local_statement", "wind"},
+    {"Gale Warning", "gale_warning", "wind"},
+    {"Gale Watch", "gale_watch", "wind"},
+    {"Fire Weather Watch", "fire_weather_watch", "red_flag"},
+    {"Extreme Fire Danger", "extreme_fire_danger", "red_flag"},
+    {"Fire Warning", "fire_warning", NULL},
+    {"Ice Storm Warning", "ice_storm_warning", "winter_storm"},
+    {"Storm Surge Warning", "storm_surge_warning", "flood"},
+    {"Storm Surge Watch", "storm_surge_watch", "flood"}
   };
 
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)

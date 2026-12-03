@@ -3782,7 +3782,8 @@ const char *alert_xbm_alias(const char *alert_tag)
   normalize_alert_xbm_name(alert_tag, name, sizeof(name));
 
   if ((strstr(name, "winter") && strstr(name, "storm")) ||
-      strstr(name, "blizzard"))
+      strstr(name, "blizzard") ||
+      (strstr(name, "ice") && strstr(name, "storm")))
   {
     return "winter_storm";
   }
@@ -3799,7 +3800,12 @@ const char *alert_xbm_alias(const char *alert_tag)
   {
     return "red_flag";
   }
-  if (strstr(name, "flood"))
+  if (strstr(name, "fire") &&
+      (strstr(name, "weather") || strstr(name, "danger")))
+  {
+    return "red_flag";
+  }
+  if (strstr(name, "flood") || strstr(name, "surge"))
   {
     return "flood";
   }
@@ -3808,6 +3814,8 @@ const char *alert_xbm_alias(const char *alert_tag)
     return "snow";
   }
   if (strstr(name, "wind") || strstr(name, "storm") ||
+      strstr(name, "hurricane") || strstr(name, "typhoon") ||
+      strstr(name, "cyclone") || strstr(name, "gale") ||
       ((strstr(name, "severe") || strstr(name, "svr")) &&
        (strstr(name, "weather") || strstr(name, "wx"))))
   {
