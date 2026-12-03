@@ -3,6 +3,12 @@
 
 AT_BANNER([Utility Functions])
 
+AT_SETUP([alert XBM names: normalize and map modern warning types])
+AT_KEYWORDS([util alert xbm])
+AT_CHECK(["$abs_top_builddir/tests/test_util" alert_xbm_names], [0], [PASS: alert XBM name normalization and aliases
+])
+AT_CLEANUP
+
 AT_BANNER([convert_lat/lon_l2s/s2l() tests])
 
 AT_SETUP([convert_lat_l2s: convert Xastir lat to high-prec string])

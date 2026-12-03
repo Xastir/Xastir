@@ -481,6 +481,65 @@ int test_copy_token_null_source(void)
   TEST_PASS("copy_token");
 }
 
+int test_alert_xbm_names(void)
+{
+  char name[MAX_FILENAME];
+  const struct
+  {
+    const char *alert;
+    const char *normalized;
+    const char *alias;
+  } cases[] = {
+    {"WINTER_STORM", "winter_storm", "winter_storm"},
+    {"Storm Warning", "storm_warning", "wind"},
+    {"TORNADO", "tornado", "torndo"},
+    {"SVR_STORM", "svr_storm", "wind"},
+    {"SVR_WX", "svr_wx", "wind"},
+    {"SEVERE_WX", "severe_wx", "wind"},
+    {"Tornado Warning", "tornado_warning", "torndo"},
+    {"Severe Thunderstorm Warning", "severe_thunderstorm_warning", "wind"},
+    {"Severe Weather Statement", "severe_weather_statement", "wind"},
+    {"  High-Wind Warning  ", "high_wind_warning", "wind"},
+    {"Winter Weather Advisory", "winter_weather_advisory", "winter_weather"},
+    {"Red Flag Warning", "red_flag_warning", "red_flag"},
+    {"Snow Squall Warning", "snow_squall_warning", "snow"},
+    {"Flash Flood Watch", "flash_flood_watch", "flood"},
+    {"../Red Flag", "red_flag", "red_flag"},
+    {"Air Quality Alert", "air_quality_alert", NULL},
+    {"Hurricane Warning", "hurricane_warning", "wind"},
+    {"Hurricane Watch", "hurricane_watch", "wind"},
+    {"Typhoon Warning", "typhoon_warning", "wind"},
+    {"Typhoon Watch", "typhoon_watch", "wind"},
+    {"Tropical Cyclone Local Statement", "tropical_cyclone_local_statement", "wind"},
+    {"Gale Warning", "gale_warning", "wind"},
+    {"Gale Watch", "gale_watch", "wind"},
+    {"Fire Weather Watch", "fire_weather_watch", "red_flag"},
+    {"Extreme Fire Danger", "extreme_fire_danger", "red_flag"},
+    {"Fire Warning", "fire_warning", NULL},
+    {"Ice Storm Warning", "ice_storm_warning", "winter_storm"},
+    {"Storm Surge Warning", "storm_surge_warning", "flood"},
+    {"Storm Surge Watch", "storm_surge_watch", "flood"}
+  };
+
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+  {
+    normalize_alert_xbm_name(cases[i].alert, name, sizeof(name));
+    TEST_ASSERT_STR_EQ(cases[i].normalized, name, "Alert name is normalized");
+    TEST_ASSERT((cases[i].alias == NULL) ==
+                (alert_xbm_alias(cases[i].alert) == NULL),
+                "Alert alias presence is correct");
+    if (cases[i].alias != NULL)
+    {
+      TEST_ASSERT_STR_EQ(cases[i].alias, alert_xbm_alias(cases[i].alert),
+                         "Alert maps to a known XBM");
+    }
+  }
+
+  normalize_alert_xbm_name("Flood", name, 5);
+  TEST_ASSERT_STR_EQ("floo", name, "Alert name respects output size");
+  TEST_PASS("alert XBM name normalization and aliases");
+}
+
 /* calc_distance_course() tests.  Positions are given in decimal
  * degrees (north and east positive) and converted to Xastir
  * coordinates, hundredths of seconds from 90N and 180W. */
@@ -617,6 +676,7 @@ int main(int argc, char *argv[])
     {"copy_token_empty",test_copy_token_empty},
     {"copy_token_whitespace_only",test_copy_token_whitespace_only},
     {"copy_token_null_source",test_copy_token_null_source},
+    {"alert_xbm_names",test_alert_xbm_names},
     {"calc_distance_course_nsew",test_calc_distance_course_nsew},
     {"calc_distance_course_same_point",test_calc_distance_course_same_point},
     {"calc_distance_course_dateline",test_calc_distance_course_dateline},
@@ -636,6 +696,7 @@ int main(int argc, char *argv[])
     return 1;
   }
 
+
   const char *test_name = argv[1];
 
   /* Run the requested test */
@@ -650,5 +711,3 @@ int main(int argc, char *argv[])
   fprintf(stderr, "Unknown test: %s\n", test_name);
   return 1;
 }
-
-

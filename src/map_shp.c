@@ -1987,43 +1987,42 @@ char *getShapeTypeString(int nShapeType)
 //      wind.xbm
 //      alert.xbm (Used if no match to another filename)
 
-// Alert texts we receive:
-//      FLOOD
-//      SNOW
-//      TORNDO
-//      WIND
-//      WINTER_STORM
-//      WINTER_WEATHER
-//      RED_FLAG
-//      SVRTSM (no file defined for this yet)
-//      Many others.
+// Alert text may be an abbreviated type (TORNDO), or a human-readable
+// NWS name (Tornado Warning).  Prefer an exact filename, then try a
+// category matching one of the existing files.
 void get_alert_xbm_path(char *xbm_path, size_t xbm_path_size, alert_entry *alert)
 {
-  // Attempt to open the alert filename:  <alert_tag>.xbm (lower-case alert text)
-  // to detect whether we have a matching filename for our alert text.
   FILE *alert_fp = NULL;
   char xbm_filename[MAX_FILENAME];
+  const char *xbm_alias;
 
-  xastir_snprintf(xbm_filename, sizeof(xbm_filename), "%s", alert->alert_tag);
-
-  // Convert the filename to lower-case
-  to_lower(xbm_filename);
+  normalize_alert_xbm_name(alert->alert_tag, xbm_filename,
+                           sizeof(xbm_filename));
 
   // Construct the complete path/filename
   xastir_snprintf(xbm_path, xbm_path_size, "%s/%s.xbm",SYMBOLS_DIR, xbm_filename);
 
-  // Try opening the file
   alert_fp = fopen(xbm_path, "rb");
-  if (alert_fp == NULL)
+  if (alert_fp != NULL)
   {
-    // Failed to find a matching file:  Instead use the "alert.xbm" file
-    xastir_snprintf(xbm_path, xbm_path_size, "%s/%s", SYMBOLS_DIR, "alert.xbm");
-  }
-  else
-  {
-    // Success:  Close the file pointer
     fclose(alert_fp);
+    return;
   }
+
+  xbm_alias = alert_xbm_alias(alert->alert_tag);
+  if (xbm_alias != NULL && strcmp(xbm_alias, xbm_filename) != 0)
+  {
+    xastir_snprintf(xbm_path, xbm_path_size, "%s/%s.xbm",
+                    SYMBOLS_DIR, xbm_alias);
+    alert_fp = fopen(xbm_path, "rb");
+    if (alert_fp != NULL)
+    {
+      fclose(alert_fp);
+      return;
+    }
+  }
+
+  xastir_snprintf(xbm_path, xbm_path_size, "%s/%s", SYMBOLS_DIR, "alert.xbm");
 }
 
 
@@ -3025,5 +3024,4 @@ void initialize_rendering_variables(void)
   label_lat=0.0;
 }
 #endif  // HAVE_LIBSHP
-
 
