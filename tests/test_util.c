@@ -492,6 +492,10 @@ int test_alert_xbm_names(void)
   } cases[] = {
     {"WINTER_STORM", "winter_storm", "winter_storm"},
     {"Storm Warning", "storm_warning", "wind"},
+    {"TORNADO", "tornado", "torndo"},
+    {"SVR_STORM", "svr_storm", "wind"},
+    {"SVR_WX", "svr_wx", "wind"},
+    {"SEVERE_WX", "severe_wx", "wind"},
     {"Tornado Warning", "tornado_warning", "torndo"},
     {"Severe Thunderstorm Warning", "severe_thunderstorm_warning", "wind"},
     {"Severe Weather Statement", "severe_weather_statement", "wind"},
@@ -500,7 +504,8 @@ int test_alert_xbm_names(void)
     {"Red Flag Warning", "red_flag_warning", "red_flag"},
     {"Snow Squall Warning", "snow_squall_warning", "snow"},
     {"Flash Flood Watch", "flash_flood_watch", "flood"},
-    {"../Red Flag", "red_flag", "red_flag"}
+    {"../Red Flag", "red_flag", "red_flag"},
+    {"Air Quality Alert", "air_quality_alert", NULL}
   };
 
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
