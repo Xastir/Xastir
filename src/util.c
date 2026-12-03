@@ -3730,6 +3730,93 @@ char *to_lower(char *data)
 
 
 
+void normalize_alert_xbm_name(const char *alert_tag, char *name,
+                              size_t name_size)
+{
+  size_t i;
+  size_t out = 0;
+  int separator = 0;
+
+  if (name == NULL || name_size == 0)
+  {
+    return;
+  }
+
+  name[0] = '\0';
+  if (alert_tag == NULL)
+  {
+    return;
+  }
+
+  for (i = 0; alert_tag[i] != '\0' && out < name_size - 1; i++)
+  {
+    unsigned char ch = (unsigned char)alert_tag[i];
+
+    if (isalnum(ch) || ch == '_')
+    {
+      if (separator && out != 0)
+      {
+        name[out++] = '_';
+      }
+      if (out < name_size - 1)
+      {
+        name[out++] = (char)tolower(ch);
+      }
+      separator = 0;
+    }
+    else if (out != 0)
+    {
+      separator = 1;
+    }
+  }
+  name[out] = '\0';
+}
+
+
+
+
+const char *alert_xbm_alias(const char *alert_tag)
+{
+  char name[128];
+
+  normalize_alert_xbm_name(alert_tag, name, sizeof(name));
+
+  if ((strstr(name, "winter") && strstr(name, "storm")) ||
+      strstr(name, "blizzard"))
+  {
+    return "winter_storm";
+  }
+  if (strstr(name, "winter") &&
+      (strstr(name, "weather") || strstr(name, "wx")))
+  {
+    return "winter_weather";
+  }
+  if (strstr(name, "tornado") || strstr(name, "torndo"))
+  {
+    return "torndo";
+  }
+  if (strstr(name, "red") && strstr(name, "flag"))
+  {
+    return "red_flag";
+  }
+  if (strstr(name, "flood"))
+  {
+    return "flood";
+  }
+  if (strstr(name, "snow"))
+  {
+    return "snow";
+  }
+  if (strstr(name, "wind"))
+  {
+    return "wind";
+  }
+
+  return NULL;
+}
+
+
+
 
 int is_num_chr(char ch)
 {

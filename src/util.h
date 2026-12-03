@@ -127,6 +127,9 @@ extern void upd_echo(char *path);
 
 extern char *to_upper(char *data);
 extern char *to_lower(char *data);
+extern void normalize_alert_xbm_name(const char *alert_tag, char *name,
+                                     size_t name_size);
+extern const char *alert_xbm_alias(const char *alert_tag);
 extern int  is_num_chr(char ch);
 extern int  is_num_or_sp(char ch);
 extern int  is_xnum_or_dash(char *data, int max);
@@ -159,5 +162,4 @@ void short_filename_for_status(char *filename, char *short_filename, size_t shor
 char *find_last_of(char *instring, char theChar);
 
 #endif // __XASTIR_UTIL_H
-
 
