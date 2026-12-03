@@ -491,9 +491,10 @@ int test_alert_xbm_names(void)
     const char *alias;
   } cases[] = {
     {"WINTER_STORM", "winter_storm", "winter_storm"},
-    {"Storm Warning", "storm_warning", NULL},
+    {"Storm Warning", "storm_warning", "wind"},
     {"Tornado Warning", "tornado_warning", "torndo"},
-    {"Severe Thunderstorm Warning", "severe_thunderstorm_warning", NULL},
+    {"Severe Thunderstorm Warning", "severe_thunderstorm_warning", "wind"},
+    {"Severe Weather Statement", "severe_weather_statement", "wind"},
     {"  High-Wind Warning  ", "high_wind_warning", "wind"},
     {"Winter Weather Advisory", "winter_weather_advisory", "winter_weather"},
     {"Red Flag Warning", "red_flag_warning", "red_flag"},
@@ -677,6 +678,7 @@ int main(int argc, char *argv[])
     return 1;
   }
 
+
   const char *test_name = argv[1];
 
   /* Run the requested test */
@@ -691,4 +693,3 @@ int main(int argc, char *argv[])
   fprintf(stderr, "Unknown test: %s\n", test_name);
   return 1;
 }
-

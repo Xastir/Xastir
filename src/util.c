@@ -3807,7 +3807,8 @@ const char *alert_xbm_alias(const char *alert_tag)
   {
     return "snow";
   }
-  if (strstr(name, "wind"))
+  if (strstr(name, "wind") || strstr(name, "storm") ||
+      (strstr(name, "severe") && strstr(name, "weather")))
   {
     return "wind";
   }
