@@ -195,31 +195,20 @@ users must now use "bootstrap.sh" as a first step in building Xastir.
   with the obvious change for the zip version.
 
 - The last step here is to announce the new release in all the usual
-  places.  These days it is probably enough to announce it on the
-  xastir mailing list, and possibly the aprssig and linux-hams groups.
-  No need to spam every ham radio mailing list.  On the other hand,
-  the Xastir wiki does recommend sending notification of all releases
-  (both development and stable) to:
+  places.  Unfortunately, "all the usual places" used to include a
+  bunch of mailing lists that no longer exist.
 
-      - xastir at xastir.org
-      - nwaprssig at nwaprs.info
-      - aprssig at  tapr.org
-      - aprsnews at tapr.org
-      - macaprs at yahoogroups.com
-      - aprs at yahoogroups.com
+  In 2026, it should be enough to announce the release to specific
+  Xastir package maintainers and in the "xastir" channel of the APRS
+  Foundation Discord server.
 
-  and stable releases to:
-
-      - SAR_APRS at yahoogroups.com
-      - CSAR at yahoogroups.com
-      - aprs at mailman.qth.net
-      - linux-hams at vger.kernel.org
-      - linux at tapr.org
-      - linux-hams-using-ax25 at yahoogroups.com
-
-  This list is probably excessive nowadays, and probably contains a
-  lot of groups that are long gone.
-
+  To prevent them being inundated with spam, we're not including the
+  email addresses of package maintainers here.  The maintainers with
+  whom I've been in contact have been the Xastir package maintainers
+  for Debian (and variants), Arch AUR, Alpine, Gentoo, and FreeBSD.
+  Generally speaking, when told in advance that we're doing a release,
+  these folks get right on packaging it, especially if we've got good
+  release notes.
 
 #### Getting master ready to move on
 
