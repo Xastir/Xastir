@@ -222,12 +222,14 @@ RECOMMENDED OPTIONS:
   pcre (Shapefile customization) ............ : no
   Berkeley DB map caching-Raster map speedups : no
   internet map retrieval .................... : no
+  Nominatim Geocoding ....................... : no
 
-FOR THE ADVENTUROUS:
+FOR ADDITIONAL FEATURES:
   AX25 (Linux Kernel I/O Drivers) ........... : no
-  libproj (USGS Topos & Aerial Photos) ...... : no
-  GeoTiff (USGS Topos & Aerial Photos) ...... : no
+  libproj (used by libgeotif) ............... : no
+  GeoTiff (Georeferenced TIFF files) ........ : no
   Festival (Text-to-speech) ................. : no
+  Cairo (Antialiased map text) .............. : no
   GPSMan/gpsmanshp (GPS downloads) .......... : no
 
 xastir will be installed in /usr/local/bin.
