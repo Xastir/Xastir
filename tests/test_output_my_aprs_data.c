@@ -185,7 +185,7 @@ static int wire_empty(int port)
  */
 static int test_fixed_uncompressed(void)
 {
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   H_ASSERT_INT('!', P.dti, "DTI");
@@ -205,7 +205,7 @@ static int test_fixed_uncompressed(void)
 static int test_fixed_compressed(void)
 {
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_C "Test")) return 1;
   TEST_ASSERT(P.compressed && P.cs_kind == 0, "compressed, csT unused");
@@ -225,7 +225,7 @@ static int test_fixed_compressed(void)
 static int test_mobile_local_uncompressed(void)
 {
   output_station_type = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050208/" POS_U "000/000Test")) return 1;
   TEST_ASSERT(P.ts_kind == '/' && P.ts1 == 5 && P.ts2 == 2 && P.ts3 == 8, "local DHM 05 02:08");
@@ -241,7 +241,7 @@ static int test_mobile_local_compressed(void)
 {
   output_station_type = 1;
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050208/" POS_C "Test")) return 1;
   TEST_PASS("type 1 mobile local DHM, compressed");
@@ -255,7 +255,7 @@ static int test_mobile_local_compressed(void)
 static int test_mobile_zulu_dhm_uncompressed(void)
 {
   output_station_type = 2;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
   TEST_ASSERT(P.ts_kind == 'z' && P.ts1 == 5 && P.ts2 == 7 && P.ts3 == 8, "zulu DHM 05 07:08");
@@ -270,7 +270,7 @@ static int test_mobile_zulu_dhm_compressed(void)
 {
   output_station_type = 2;
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_C "Test")) return 1;
   TEST_PASS("type 2 mobile zulu DHM, compressed");
@@ -283,7 +283,7 @@ static int test_mobile_zulu_dhm_compressed(void)
 static int test_mobile_zulu_hms_uncompressed(void)
 {
   output_station_type = 3;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@070809h" POS_U "000/000Test")) return 1;
   TEST_ASSERT(P.ts_kind == 'h' && P.ts1 == 7 && P.ts2 == 8 && P.ts3 == 9, "zulu HMS 07:08:09");
@@ -298,7 +298,7 @@ static int test_mobile_zulu_hms_compressed(void)
 {
   output_station_type = 3;
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@070809h" POS_C "Test")) return 1;
   TEST_PASS("type 3 mobile zulu HMS, compressed");
@@ -315,7 +315,7 @@ static int test_wx_uncompressed(void)
   output_station_type = 4;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!4722.94N/12244.18W_" WX)) return 1;
   TEST_ASSERT(P.sym_code == '_' && P.has_cse_spd && P.course == 90 && P.speed == 5,
@@ -339,17 +339,22 @@ static int test_wx_compressed(void)
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!/6RF_/L&x_   " WX)) return 1;
   TEST_PASS("type 4 position + WX, compressed");
 }
 
+/*
+ * Verifies: Station type 4 with no weather data sends the plain fixed-station
+ *           posit ('!', position, comment).
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_wx_none_falls_back_fixed(void)
 {
   output_station_type = 4;
   h_set_wx("", 0);
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   TEST_PASS("type 4 without WX data falls back to fixed format");
@@ -366,7 +371,7 @@ static int test_wx_zulu_uncompressed(void)
   output_station_type = 5;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 3600);          /* WX sample time, not now */
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050608z4722.94N/12244.18W_" WX)) return 1;
   TEST_ASSERT(P.ts2 == 6 && P.ts3 == 8, "timestamp is the WX sample time (06:08z)");
@@ -385,17 +390,22 @@ static int test_wx_zulu_compressed(void)
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 3600);
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050608z/6RF_/L&x_   " WX)) return 1;
   TEST_PASS("type 5 zulu DHM + WX, compressed");
 }
 
+/*
+ * Verifies: Station type 5 with no weather data sends the plain fixed-station
+ *           posit, with no timestamp.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_wx_zulu_none_falls_back_fixed(void)
 {
   output_station_type = 5;
   h_set_wx("", 0);
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   TEST_PASS("type 5 without WX data falls back to fixed format");
@@ -408,7 +418,7 @@ static int test_wx_zulu_none_falls_back_fixed(void)
 static int test_message_capable_equals(void)
 {
   aprs_station_message_type = '=';
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "=" POS_U "Test")) return 1;
   TEST_PASS("messaging-capable station uses '='");
@@ -426,7 +436,7 @@ static int test_quirk_timestamp_ignores_message_type(void)
    * as non-messaging ('!'). */
   aprs_station_message_type = '!';
   output_station_type = 2;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
   TEST_PASS("QUIRK: timestamped posits always use '@'");
@@ -443,7 +453,7 @@ static int test_altnet_off_uses_real_tocall(void)
   char exp[256];
 
   altnet = 0;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   snprintf(exp, sizeof(exp), "%s>%s,TCPIP*:!" POS_U "Test\r\n", H_CALL, XASTIR_TOCALL);
   H_ASSERT_WIRE(0, exp, "real XASTIR_TOCALL destination");
@@ -462,7 +472,7 @@ static int test_altnet_off_uses_real_tocall(void)
  */
 static int test_dev_serial_tnc(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_tnc(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
   TEST_PASS("SERIAL_TNC: MYCALL, UNPROTO, CONV, posit");
@@ -474,7 +484,7 @@ static int test_dev_serial_tnc(void)
  */
 static int test_dev_aux_gps(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC_AUX_GPS, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC_AUX_GPS, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_tnc(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
   TEST_PASS("SERIAL_TNC_AUX_GPS behaves as a command-mode TNC");
@@ -488,7 +498,7 @@ static int test_dev_aux_gps(void)
  */
 static int test_dev_hsp_gps(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_tnc(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
   H_ASSERT_INT(0, port_data[0].dtr, "DTR dropped to talk to the TNC");
@@ -502,7 +512,7 @@ static int test_dev_hsp_gps(void)
  */
 static int test_dev_custom_converse(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   snprintf(devices[0].device_converse_string, sizeof(devices[0].device_converse_string), "K");
   output_my_aprs_data();
   H_ASSERT_WIRE(0, "\x03MYCALL " H_CALL "\r\x03UNPROTO " H_TOCALL " VIA WIDE1-1,WIDE2-1\r"
@@ -517,7 +527,7 @@ static int test_dev_custom_converse(void)
  */
 static int test_dev_kiss(void)
 {
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
   TEST_PASS("SERIAL_KISS_TNC: single AX.25 UI frame, no TNC commands");
@@ -530,7 +540,7 @@ static int test_dev_kiss(void)
  */
 static int test_dev_mkiss(void)
 {
-  h_add_port(0, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   /* Note: KISS command byte is always 0x00 (port 0), even for MKISS */
   if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
@@ -543,19 +553,25 @@ static int test_dev_mkiss(void)
  */
 static int test_dev_agwpe(void)
 {
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_agwpe(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
   TEST_PASS("NET_AGWPE: one 'V' frame with path as vias");
 }
 
+/*
+ * Verifies: On a kernel AX.25 port the TNC commands and the posit go to
+ *           data_out_ax25(), not the ring buffer. MYCALL sets ui_call and
+ *           bytes_output counts all four strings.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_dev_ax25_kernel(void)
 {
   size_t sent = strlen("\x03MYCALL " H_CALL "\r") +
                 strlen("\x03UNPROTO " H_TOCALL " VIA WIDE1-1,WIDE2-1\r") +
                 strlen("\x03""CONV\r") + strlen("!" POS_U "Test\r");
 
-  h_add_port(0, DEVICE_AX25_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_AX25_TNC, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0), "kernel AX.25 port never uses the ring buffer");
   H_ASSERT_STR(H_CALL, port_data[0].ui_call, "MYCALL parsed into ui_call");
@@ -563,11 +579,16 @@ static int test_dev_ax25_kernel(void)
   TEST_PASS("AX25_TNC: commands and posit routed to data_out_ax25");
 }
 
+/*
+ * Verifies: GPS, gpsd and weather-station ports are never sent a posit or shown
+ *           a display line.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_dev_non_tnc_ignored(void)
 {
-  h_add_port(0, DEVICE_SERIAL_GPS, DEVICE_UP, 1);
-  h_add_port(1, DEVICE_NET_GPSD, DEVICE_UP, 1);
-  h_add_port(2, DEVICE_SERIAL_WX, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_GPS, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_GPSD, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_WX, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0) && wire_empty(1) && wire_empty(2), "nothing sent to GPS/WX ports");
   H_ASSERT_INT(0, h_display_n, "nothing displayed");
@@ -587,7 +608,7 @@ static int test_pos_south_east(void)
 {
   snprintf(my_lat, sizeof(my_lat), "3352.123S");
   snprintf(my_long, sizeof(my_long), "15112.456E");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!3352.12S/15112.46E>Test")) return 1;
   TEST_ASSERT(P.lat < 0 && P.lon > 0, "south / east signs");
@@ -605,7 +626,7 @@ static int test_pos_south_east_compressed(void)
   transmit_compressed_posit = 1;
   snprintf(my_lat, sizeof(my_lat), "3352.123S");
   snprintf(my_long, sizeof(my_long), "15112.456E");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!/_XxItagO>   Test")) return 1;
   TEST_ASSERT(near(P.lat, -(33 + 52.123 / 60), 1e-5) && near(P.lon, 151 + 12.456 / 60, 1e-5),
@@ -622,7 +643,7 @@ static int test_pos_zero_padded(void)
 {
   snprintf(my_lat, sizeof(my_lat), "0512.340N");
   snprintf(my_long, sizeof(my_long), "00712.340E");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!0512.34N/00712.34E>Test")) return 1;
   TEST_PASS("single-digit degrees are zero padded (8/9 char fields)");
@@ -637,7 +658,7 @@ static int test_pos_round_down(void)
 {
   snprintf(my_lat, sizeof(my_lat), "4722.934N");
   snprintf(my_long, sizeof(my_long), "12244.171W");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!4722.93N/12244.17W>Test")) return 1;
   TEST_PASS("high-res minutes round down to 0.01'");
@@ -652,7 +673,7 @@ static int test_pos_minute_carry(void)
 {
   snprintf(my_lat, sizeof(my_lat), "4759.996N");
   snprintf(my_long, sizeof(my_long), "12259.999W");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!4800.00N/12300.00W>Test")) return 1;
   TEST_PASS("rounding 59.996' carries into degrees");
@@ -667,7 +688,7 @@ static int test_pos_alternate_table(void)
 {
   my_group = '\\';
   my_symbol = 'k';
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!4722.94N\\12244.18WkTest")) return 1;
   TEST_ASSERT(P.sym_table == '\\' && P.sym_code == 'k', "alternate table symbol");
@@ -683,7 +704,7 @@ static int test_pos_overlay(void)
 {
   my_group = '3';
   my_symbol = '#';
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!4722.94N312244.18W#Test")) return 1;
   TEST_PASS("numeric overlay, uncompressed");
@@ -699,7 +720,7 @@ static int test_pos_overlay_compressed(void)
   transmit_compressed_posit = 1;
   my_group = '3';
   my_symbol = '#';
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!d6RF_/L&x#   Test")) return 1;
   H_ASSERT_INT('d', P.sym_table, "overlay 3 -> 'd' in compressed format");
@@ -709,7 +730,7 @@ static int test_pos_overlay_compressed(void)
 static int amb_case(int amb, const char *info)
 {
   position_amb_chars = amb;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, info)) return 1;
   if (!transmit_compressed_posit)
@@ -773,7 +794,7 @@ static int test_ambiguity_compressed(void)
 static int test_phg_fixed(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "PHG5132Test")) return 1;
   TEST_ASSERT(P.has_phg && strcmp(P.phg, "PHG5132") == 0, "PHG extension after position");
@@ -788,7 +809,7 @@ static int test_phg_fixed(void)
 static int test_phg_too_short_dropped(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG51");
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   TEST_PASS("PHG shorter than 6 chars is not sent");
@@ -803,7 +824,7 @@ static int test_phg_not_on_mobile(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
   output_station_type = 2;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
   TEST_PASS("mobile formats carry CSE/SPD, not PHG");
@@ -819,7 +840,7 @@ static int test_phg_compressed_range(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!/6RF_/L&x>{3CTest")) return 1;
   TEST_ASSERT(P.cs_kind == 2 && near(P.cs_range, 7.99, 0.05), "csT encodes radio range ~8 mi");
@@ -836,7 +857,7 @@ static int test_course_speed_uncompressed(void)
   output_station_type = 2;
   my_last_course = 90;
   my_last_speed = 36;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "090/036Test")) return 1;
   TEST_ASSERT(P.course == 90 && P.speed == 36, "CSE/SPD values");
@@ -852,7 +873,7 @@ static int test_course_360(void)
   output_station_type = 2;
   my_last_course = 360;
   my_last_speed = 10;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "360/010Test")) return 1;
   TEST_PASS("course 360 sent as 360");
@@ -869,7 +890,7 @@ static int test_course_speed_compressed(void)
   transmit_compressed_posit = 1;
   my_last_course = 90;
   my_last_speed = 36;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z/6RF_/L&x>7PCTest")) return 1;
   TEST_ASSERT(P.cs_kind == 1 && P.cs_course == 88 && near(P.cs_speed, 36.0, 1.5),
@@ -877,20 +898,25 @@ static int test_course_speed_compressed(void)
   TEST_PASS("course/speed in compressed csT");
 }
 
+/*
+ * Verifies: A fixed station's posit has no course/speed uncompressed, but the
+ *           compressed form encodes them in cs.
+ * Source:   Xastir behavior. Pins quirk Q2 in KNOWN_BUGS_interface.md.
+ */
 static int test_quirk_fixed_compressed_keeps_course(void)
 {
   /* Uncompressed fixed posits drop course/speed, but compress_posit()
    * always encodes it, so a fixed compressed posit carries it. */
   my_last_course = 90;
   my_last_speed = 36;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   h_reset();
   my_last_course = 90;
   my_last_speed = 36;
   transmit_compressed_posit = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!/6RF_/L&x>7PCTest")) return 1;
   TEST_PASS("QUIRK: fixed posit drops CSE/SPD uncompressed, keeps it compressed");
@@ -906,7 +932,7 @@ static int test_altitude_fixed_with_phg(void)
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
   my_last_altitude = 1234;
   my_last_altitude_time = h_clock();
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "PHG5132/A=001234Test")) return 1;
   TEST_ASSERT(P.has_alt && P.alt_ft == 1234, "altitude parsed");
@@ -923,7 +949,7 @@ static int test_altitude_mobile(void)
   output_station_type = 3;
   my_last_altitude = 1234;
   my_last_altitude_time = h_clock();
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@070809h" POS_U "000/000/A=001234Test")) return 1;
   TEST_PASS("mobile: CSE/SPD, then /A=, then comment");
@@ -939,18 +965,23 @@ static int test_altitude_negative(void)
 {
   my_last_altitude = -50;
   my_last_altitude_time = h_clock();
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "/A=-00050Test")) return 1;
   TEST_ASSERT(P.alt_ft == -50, "negative altitude");
   TEST_PASS("negative altitude is /A=-00050");
 }
 
+/*
+ * Verifies: No /A= altitude is added when my_last_altitude_time is 0, even
+ *           if an altitude value is set.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_altitude_absent_without_time(void)
 {
   my_last_altitude = 1234;
   my_last_altitude_time = 0;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "Test")) return 1;
   TEST_PASS("no altitude when altitude time is unset");
@@ -966,7 +997,7 @@ static int test_quirk_compressed_drops_altitude(void)
   transmit_compressed_posit = 1;
   my_last_altitude = 1234;
   my_last_altitude_time = h_clock();
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_C "Test")) return 1;
   TEST_PASS("QUIRK: compressed posits never carry /A= altitude");
@@ -989,7 +1020,7 @@ static int trunc_case(const char *prefix, int clen, int max)
     my_comment[i] = (char)('A' + i % 26);
   }
   my_comment[clen] = '\0';
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   snprintf(info, sizeof(info), "%s%s", prefix, my_comment);
   if ((int)strlen(info) > max)
@@ -1088,7 +1119,7 @@ static int test_wx_long_not_truncated(void)
   output_station_type = 4;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   snprintf(info, sizeof(info), "!4722.94N/12244.18W_%s", wx);
   if (expect_net(0, info)) return 1;
@@ -1112,7 +1143,7 @@ static int test_quirk_wx_zulu_truncated_at_70(void)
   output_station_type = 5;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   snprintf(info, sizeof(info), "@050708z4722.94N/12244.18W_%s", wx);
   info[70] = '\0';
@@ -1134,7 +1165,7 @@ static int test_quirk_wx_zulu_compressed_truncated_at_61(void)
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   snprintf(info, sizeof(info), "@050708z/6RF_/L&x_   %s", wx);
   info[61] = '\0';
@@ -1153,8 +1184,8 @@ static int test_gate_transmit_disable(void)
   log_net_data = 1;
   log_tnc_data = 1;
   enable_server_port = 1;
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
-  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0) && wire_empty(1), "no bytes on any port");
   H_ASSERT_INT(0, h_display_n + h_log_n + h_spider_len + h_popup_n,
@@ -1163,11 +1194,16 @@ static int test_gate_transmit_disable(void)
   TEST_PASS("global transmit disable sends and logs nothing");
 }
 
+/*
+ * Verifies: An emergency beacon with transmit disabled sends nothing and raises
+ *           the POPEM00035/POPEM00047 warning.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_gate_transmit_disable_emergency(void)
 {
   transmit_disable = 1;
   emergency_beacon = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0), "no bytes");
   H_ASSERT_INT(1, h_popup_n, "one warning");
@@ -1176,13 +1212,18 @@ static int test_gate_transmit_disable_emergency(void)
   TEST_PASS("emergency beacon with transmit disabled warns the operator");
 }
 
+/*
+ * Verifies: posit_tx_disable: no TNC commands, posit, display line or x_spider
+ *           copy, but the net log is still written.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_gate_posit_tx_disable(void)
 {
   posit_tx_disable = 1;
   log_net_data = 1;
   enable_server_port = 1;
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
-  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0) && wire_empty(1), "no TNC commands and no posit");
   H_ASSERT_INT(0, h_display_n, "nothing displayed");
@@ -1192,11 +1233,16 @@ static int test_gate_posit_tx_disable(void)
   TEST_PASS("posit_tx_disable stops posits but still logs");
 }
 
+/*
+ * Verifies: Down ports and ports with transmit_data=0 send nothing, but their
+ *           unproto path rotation still advances.
+ * Source:   Xastir behavior. Pins quirk Q6 in KNOWN_BUGS_interface.md.
+ */
 static int test_quirk_down_port_still_rotates_path(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
-  h_add_port(1, DEVICE_SERIAL_TNC, DEVICE_UP, 0);
+  h_add_port(1, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
   h_set_paths(1, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0) && wire_empty(1), "down / tx-off ports send nothing");
@@ -1206,10 +1252,15 @@ static int test_quirk_down_port_still_rotates_path(void)
   TEST_PASS("QUIRK: down / tx-off TNC ports still advance unproto rotation");
 }
 
+/*
+ * Verifies: An emergency beacon replaces the comment with "EMERGENCY" and shows
+ *           the POPEM00048/POPEM00049 notice.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_emergency_sent(void)
 {
   emergency_beacon = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "!" POS_U "EMERGENCY")) return 1;
   H_ASSERT_INT(1, h_popup_n, "one notice");
@@ -1218,10 +1269,15 @@ static int test_emergency_sent(void)
   TEST_PASS("emergency beacon replaces the comment with EMERGENCY");
 }
 
+/*
+ * Verifies: An emergency beacon with no usable port raises the
+ *           POPEM00035/POPEM00050 warning.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_emergency_not_sent(void)
 {
   emergency_beacon = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_DOWN, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_DOWN, H_TX_ON);
   output_my_aprs_data();
   TEST_ASSERT(wire_empty(0), "no bytes");
   H_ASSERT_INT(1, h_popup_n, "one warning");
@@ -1240,7 +1296,7 @@ static int test_rotation_tnc(void)
   static const char *paths[] = {"WIDE1-1", "WIDE2-1", "WIDE2-2", "WIDE1-1"};
   int i;
 
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
   for (i = 0; i < 4; i++)
   {
@@ -1251,6 +1307,11 @@ static int test_rotation_tnc(void)
   TEST_PASS("successive beacons rotate through the TNC paths");
 }
 
+/*
+ * Verifies: Successive beacons on a KISS port use unproto paths 1, 2 and 3 in
+ *           turn, as AX.25 digipeater addresses.
+ * Source:   Xastir behavior (no spec rule). Addresses per [AX25 §3.12].
+ */
 static int test_rotation_kiss(void)
 {
   static const char *hdrs[] =
@@ -1259,7 +1320,7 @@ static int test_rotation_kiss(void)
   };
   int i;
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
   for (i = 0; i < 3; i++)
   {
@@ -1270,12 +1331,17 @@ static int test_rotation_kiss(void)
   TEST_PASS("successive beacons rotate through the KISS paths");
 }
 
+/*
+ * Verifies: Successive beacons on an AGWPE port use unproto paths 1, 2 and 3 in
+ *           turn, as 'V' frame vias.
+ * Source:   Xastir behavior (no spec rule). Frame per [AGWPE].
+ */
 static int test_rotation_agwpe(void)
 {
   static const char *paths[] = {"WIDE1-1", "WIDE2-1", "WIDE2-2"};
   int i;
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
   for (i = 0; i < 3; i++)
   {
@@ -1293,11 +1359,11 @@ static int test_rotation_agwpe(void)
  */
 static int test_multi_port(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
-  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
-  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(2, "WIDE2-2", NULL, NULL, NULL);
-  h_add_port(3, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(3, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   h_set_paths(3, "WIDE1-1", NULL, NULL, NULL);
   output_my_aprs_data();
   if (expect_tnc(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
@@ -1308,9 +1374,14 @@ static int test_multi_port(void)
   TEST_PASS("each port gets its own correctly framed copy");
 }
 
+/*
+ * Verifies: A posit sent on a TNC port is shown once in Incoming Data, tagged
+ *           "TX ", as the TNC-2 header plus the info field without the CR.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_display_tnc(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   H_ASSERT_INT(1, h_display_n, "one display line");
   H_ASSERT_STR("TX ", h_display[0].a, "display tag");
@@ -1320,11 +1391,16 @@ static int test_display_tnc(void)
   TEST_PASS("transmitted posit shown in Incoming Data");
 }
 
+/*
+ * Verifies: The display line for an APRS-IS posit is our header with an empty
+ *           path, followed by the NET data with its own header.
+ * Source:   Xastir behavior. Pins quirk Q7 in KNOWN_BUGS_interface.md.
+ */
 static int test_quirk_display_net_double_header(void)
 {
   /* NET ports have no unproto path, so the display line is built with an
    * empty path AND the NET header that is already in the data. */
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   H_ASSERT_INT(1, h_display_n, "one display line");
   H_ASSERT_STR(H_CALL ">" H_TOCALL ",:" NET_HDR "!" POS_U "Test", h_display[0].b,
@@ -1332,11 +1408,16 @@ static int test_quirk_display_net_double_header(void)
   TEST_PASS("QUIRK: NET display line has empty path and doubled header");
 }
 
+/*
+ * Verifies: When a TNC port comes first, the NET port's display line shows that
+ *           TNC port's path.
+ * Source:   Xastir behavior. Pins quirk Q8 in KNOWN_BUGS_interface.md.
+ */
 static int test_quirk_display_net_reuses_tnc_path(void)
 {
   /* The display path for a NET port leaks from the previous TNC port */
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
-  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   H_ASSERT_INT(2, h_display_n, "two display lines");
   H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" NET_HDR "!" POS_U "Test",
@@ -1344,6 +1425,11 @@ static int test_quirk_display_net_reuses_tnc_path(void)
   TEST_PASS("QUIRK: NET display line reuses previous TNC port's path");
 }
 
+/*
+ * Verifies: The net log line is the APRS-IS header plus the posit and CR. It is
+ *           written even when no interface is configured.
+ * Source:   Xastir behavior (no spec rule). Line form per [APRSIS].
+ */
 static int test_log_net(void)
 {
   log_net_data = 1;
@@ -1354,13 +1440,18 @@ static int test_log_net(void)
   TEST_PASS("net log written even with no interfaces");
 }
 
+/*
+ * Verifies: With several TNC-type ports, the TNC log line uses the header
+ *           of the last one (here the KISS port's WIDE2-2).
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_log_tnc_uses_last_tnc_path(void)
 {
   log_tnc_data = 1;
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", NULL, NULL, NULL);
-  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
-  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(2, "WIDE2-2", NULL, NULL, NULL);
   output_my_aprs_data();
   H_ASSERT_INT(1, h_log_n, "one TNC log line");
@@ -1370,10 +1461,14 @@ static int test_log_tnc_uses_last_tnc_path(void)
   TEST_PASS("TNC log uses the last TNC port's header");
 }
 
+/*
+ * Verifies: No TNC log line is written when no TNC-type port is configured.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_log_tnc_needs_tnc_port(void)
 {
   log_tnc_data = 1;
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   H_ASSERT_INT(0, h_log_n, "no TNC log without a TNC port");
   TEST_PASS("TNC log skipped when no TNC port is configured");
@@ -1415,7 +1510,7 @@ static int test_bug_wx_compressed_wind_in_cs(void)
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);              /* wind 090 deg, 5 */
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
 
   {

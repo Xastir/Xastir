@@ -196,7 +196,7 @@ static int test_ax25_no_path(void)
   ax25_frame_t f[2];
   char hdr[128];
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   send_ax25_frame(0, "N7ABC-9", "APZTST", "", "!test\r");
   if (h_wire_eq(0, (const char *)e, n, "KISS frame without digipeaters")) return 1;
 
@@ -221,7 +221,7 @@ static int test_ax25_two_digis(void)
   ax25_frame_t f[2];
   char hdr[128];
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   send_ax25_frame(0, "N7ABC-9", "APZTST", "WIDE1-1,WIDE2-1", "!test\r");
   if (h_wire_eq(0, (const char *)e, n, "KISS frame with two digis")) return 1;
 
@@ -242,7 +242,7 @@ static int test_ax25_used_digi_h_bit(void)
   ax25_frame_t f[2];
   char hdr[128];
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   send_ax25_frame(0, "N7ABC-9", "APZTST", "wide1-1*,wide2-1", ":x");
   TEST_ASSERT(h_wire_kiss(0, f, 2) == 1, "one decodable frame");
   ax25_header_str(&f[0], hdr, sizeof(hdr));
@@ -267,7 +267,7 @@ static int test_ax25_kiss_escaping(void)
   int n;
   ax25_frame_t f[2];
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   send_ax25_frame(0, "N7ABC-9", "APZTST", "", "A\xC0" "B\xDB" "C");
   n = h_wire(0, wire, (int)sizeof(wire));
   TEST_ASSERT(n == 2 + 14 + (int)sizeof(e_tail), "frame length with escapes");
@@ -277,15 +277,20 @@ static int test_ax25_kiss_escaping(void)
   TEST_PASS("send_ax25_frame escapes FEND/FESC in the info field");
 }
 
+/*
+ * Verifies: No KISS frame is written when the port has transmit_data=0, or when
+ *           transmit_disable is set globally.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_ax25_tx_gates(void)
 {
   unsigned char wire[64];
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 0);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_OFF);
   send_ax25_frame(0, "N7ABC-9", "APZTST", "", "!x\r");
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "port transmit_data=0 sends nothing");
 
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
   transmit_disable = 1;
   send_ax25_frame(0, "N7ABC-9", "APZTST", "", "!x\r");
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "global transmit_disable sends nothing");
@@ -325,7 +330,7 @@ static int test_agwpe_m_frame(void)
   agwpe_frame_t f[2];
   unsigned char raw[1024];
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                     NULL, (unsigned char *)"!test\r", 5);
   agw_header(e, 0, 'M', 0xF0, "N7ABC-9", "APZTST", 5);
@@ -350,7 +355,7 @@ static int test_agwpe_v_frame(void)
   agwpe_frame_t f[2];
   unsigned char raw[1024];
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 2, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                     (unsigned char *)"wide1-1,wide2-1", (unsigned char *)"!test\r", 5);
   agw_header(e, 2, 'V', 0xF0, "N7ABC-9", "APZTST", 1 + 20 + 5);
@@ -378,7 +383,7 @@ static int test_agwpe_eight_vias(void)
   agwpe_frame_t f[2];
   unsigned char raw[1024];
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                     (unsigned char *)"A1,A2,A3,A4,A5,A6,A7,A8", (unsigned char *)":hi\r", 3);
   TEST_ASSERT(h_wire_agwpe(0, f, 2, raw, sizeof(raw)) == 1, "one decodable AGWPE frame");
@@ -404,7 +409,7 @@ static int test_agwpe_too_long(void)
 
   memset(big, 'x', sizeof(big) - 1);
   big[sizeof(big) - 1] = '\0';
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                     NULL, (unsigned char *)big, 513);
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "data > 512 dropped");
@@ -440,7 +445,7 @@ static int test_agwpe_login_frame(void)
 {
   unsigned char e[36 + 510];
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 0, 'P', NULL, NULL, NULL, (unsigned char *)"secret", 6);
   agw_header(e, 0, 'P', 0, NULL, NULL, 510);
   memset(&e[36], 0, 510);
@@ -459,7 +464,7 @@ static int test_agwpe_bare_header(void)
 {
   unsigned char e[36];
 
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   send_agwpe_packet(0, 1, 'k', NULL, NULL, NULL, NULL, 0);
   agw_header(e, 1, 'k', 0, NULL, NULL, 0);
   if (h_wire_eq(0, (const char *)e, 36, "AGWPE bare 'k' header")) return 1;
@@ -473,7 +478,7 @@ static int test_agwpe_bare_header(void)
 
 static int test_path_round_robin(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
   H_ASSERT_STR("WIDE1-1", (char *)select_unproto_path(0), "1st call -> path 1");
   H_ASSERT_INT(1, devices[0].unprotonum, "unprotonum after 1st");
@@ -485,9 +490,14 @@ static int test_path_round_robin(void)
   TEST_PASS("select_unproto_path rotates through all three paths");
 }
 
+/*
+ * Verifies: An empty unproto path slot is skipped. unprotonum moves past it, so
+ *           the next call starts from the following slot.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_path_skip_empty(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1", "", "WIDE2-2", NULL);
   H_ASSERT_STR("WIDE1-1", (char *)select_unproto_path(0), "path 1");
   H_ASSERT_STR("WIDE2-2", (char *)select_unproto_path(0), "empty path 2 skipped");
@@ -496,18 +506,29 @@ static int test_path_skip_empty(void)
   TEST_PASS("select_unproto_path skips empty slots");
 }
 
+/*
+ * Verifies: When all three unproto path slots are empty, the path falls back to
+ *           WIDE2-2, and unprotonum still advances.
+ * Source:   Xastir behavior (no spec rule). WIDE2-2 matches [NEWN] guidance
+ *           (n at most 2).
+ */
 static int test_path_all_empty_default(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "", "", "", NULL);
   H_ASSERT_STR("WIDE2-2", (char *)select_unproto_path(0), "no paths -> WIDE2-2");
   H_ASSERT_INT(1, devices[0].unprotonum, "unprotonum = (0+1+3)%3");
   TEST_PASS("select_unproto_path defaults to WIDE2-2");
 }
 
+/*
+ * Verifies: The configured unproto path is upper-cased before use.
+ * Source:   Xastir behavior (no spec rule). AX.25 callsigns are
+ *           upper case ([AX25 §3.12]).
+ */
 static int test_path_uppercased(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "wide1-1,wide2-1", NULL, NULL, NULL);
   H_ASSERT_STR("WIDE1-1,WIDE2-1", (char *)select_unproto_path(0), "upper-cased");
   TEST_PASS("select_unproto_path upper-cases the path");
@@ -521,7 +542,7 @@ static int test_path_uppercased(void)
  */
 static int test_path_bad_warns(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE7-7", NULL, NULL, NULL);
   H_ASSERT_STR("WIDE7-7", (char *)select_unproto_path(0), "bad path still used");
   H_ASSERT_INT(1, h_popup_n, "one warning popup");
@@ -537,7 +558,7 @@ static int test_path_bad_warns(void)
 
 static int test_write_append(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   port_write_string(0, "\x03MYCALL N7ABC-9\r");
   port_write_string(0, "hello\r");
   port_write_string(0, "");
@@ -546,9 +567,15 @@ static int test_write_append(void)
   TEST_PASS("port_write_string appends exact bytes, ignores NULL/empty");
 }
 
+/*
+ * Verifies: port_write_string() wraps across the end of the transmit ring
+ *           buffer. The bytes come out in order and write_in_pos wraps to the
+ *           start.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_write_wraparound(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   port_data[0].write_in_pos = port_data[0].write_out_pos = MAX_DEVICE_BUFFER - 3;
   port_write_string(0, "ABCDEF");
   H_ASSERT_WIRE(0, "ABCDEF", "bytes across the wrap");
@@ -556,9 +583,14 @@ static int test_write_wraparound(void)
   TEST_PASS("port_write_string wraps the ring buffer");
 }
 
+/*
+ * Verifies: A string that would overrun the unsent data is dropped whole:
+ *           write_in_pos is rolled back and the port's error count goes up.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_write_overrun(void)
 {
-  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   port_data[0].write_in_pos = 0;
   port_data[0].write_out_pos = 5;
   port_write_string(0, "0123456789");
@@ -567,11 +599,16 @@ static int test_write_overrun(void)
   TEST_PASS("port_write_string drops a string that would overrun");
 }
 
+/*
+ * Verifies: On a kernel AX.25 port the string bypasses the ring buffer and goes
+ *           to data_out_ax25(); bytes_output counts it.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_write_ax25_device(void)
 {
   unsigned char wire[64];
 
-  h_add_port(0, DEVICE_AX25_TNC, DEVICE_UP, 1);
+  h_add_port(0, DEVICE_AX25_TNC, DEVICE_UP, H_TX_ON);
   port_write_string(0, "!x\r");
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "kernel AX.25 port bypasses ring");
   H_ASSERT_INT(3, (int)port_data[0].bytes_output, "bytes_output counted");
@@ -686,7 +723,7 @@ static int test_bug_agwpe_v_frame_overflow(void)
     unsigned char wire[64];
 
     /* 1 + 2*10 + 502 = 523 > 512, but 502 alone passes the first check */
-    h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+    h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
     send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                       (unsigned char *)"WIDE1-1,WIDE2-1", map + pg, 502);
     _exit(h_wire(0, wire, sizeof(wire)) == 0 ? 0 : 3);

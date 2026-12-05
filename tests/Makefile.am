@@ -10,8 +10,7 @@ if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
 endif
 
-EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at \
-      KNOWN_BUGS_interface.md
+EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
 check_PROGRAMS = test_interface_encoders test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects

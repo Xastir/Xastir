@@ -152,7 +152,13 @@ extern int     h_wx_calls;
  *   no altitude, course/speed 0/0, no ambiguity. */
 void h_reset(void);
 
-/* Bring up a port: device type, status, per-port transmit enable.
+/* Values for h_add_port()'s tx argument: the port's "Allow transmitting"
+ * setting (devices[port].transmit_data). */
+#define H_TX_OFF 0
+#define H_TX_ON  1
+
+/* Bring up a port: device type, status (DEVICE_UP / DEVICE_DOWN), and
+ * per-port transmit enable (H_TX_ON / H_TX_OFF).
  * Paths default to unproto1="WIDE1-1,WIDE2-1", 2/3/igate empty,
  * converse string "CONV", AGWPE radio port "1". */
 void h_add_port(int port, int device_type, int status, int tx);
