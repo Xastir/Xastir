@@ -1,0 +1,171 @@
+# interface_encoders_tests.at - one AT_SETUP per entry in the test table of test_interface_encoders.c.
+# Keep the two in sync when adding tests. On failure the program prints
+# the exact expected and actual bytes (see testsuite.log).
+
+AT_BANNER([interface.c low-level encoders (AX.25 / KISS / AGWPE / paths)])
+
+AT_SETUP([interface encoder: callsign ssid9])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_ssid9], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign no ssid])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_no_ssid], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign ssid15])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_ssid15], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign short padded])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_short_padded], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign lowercase])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_lowercase], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign bad ssid])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_bad_ssid], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign h bit])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_h_bit], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 no path])
+AT_KEYWORDS([interface wire encoders ax25 path])
+AT_CHECK([test_interface_encoders ax25_no_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 two digis])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders ax25_two_digis], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 used digi h bit])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders ax25_used_digi_h_bit], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 kiss escaping])
+AT_KEYWORDS([interface wire encoders kiss ax25])
+AT_CHECK([test_interface_encoders ax25_kiss_escaping], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 tx gates])
+AT_KEYWORDS([interface wire encoders ax25 gate])
+AT_CHECK([test_interface_encoders ax25_tx_gates], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe m frame])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_m_frame], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe v frame])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_v_frame], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe eight vias])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_eight_vias], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe too long])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_too_long], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe login frame])
+AT_KEYWORDS([interface wire encoders agwpe log])
+AT_CHECK([test_interface_encoders agwpe_login_frame], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe bare header])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_bare_header], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: path round robin])
+AT_KEYWORDS([interface wire encoders path])
+AT_CHECK([test_interface_encoders path_round_robin], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: path skip empty])
+AT_KEYWORDS([interface wire encoders path])
+AT_CHECK([test_interface_encoders path_skip_empty], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: path all empty default])
+AT_KEYWORDS([interface wire encoders path])
+AT_CHECK([test_interface_encoders path_all_empty_default], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: path uppercased])
+AT_KEYWORDS([interface wire encoders path])
+AT_CHECK([test_interface_encoders path_uppercased], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: path bad warns])
+AT_KEYWORDS([interface wire encoders path])
+AT_CHECK([test_interface_encoders path_bad_warns], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: write append])
+AT_KEYWORDS([interface wire encoders ringbuffer])
+AT_CHECK([test_interface_encoders write_append], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: write wraparound])
+AT_KEYWORDS([interface wire encoders ringbuffer])
+AT_CHECK([test_interface_encoders write_wraparound], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: write overrun])
+AT_KEYWORDS([interface wire encoders ringbuffer])
+AT_CHECK([test_interface_encoders write_overrun], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: write ax25 device])
+AT_KEYWORDS([interface wire encoders ax25 ringbuffer])
+AT_CHECK([test_interface_encoders write_ax25_device], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: fixed position format])
+AT_KEYWORDS([interface wire encoders ])
+AT_CHECK([test_interface_encoders fixed_position_format], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: fixed position truncation])
+AT_KEYWORDS([interface wire encoders truncation])
+AT_CHECK([test_interface_encoders fixed_position_truncation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_BANNER([interface test decoders (aprs_wire.c self-checks)])
+
+AT_SETUP([interface test decoder: agwpe rejects huge DataLen])
+AT_KEYWORDS([interface wire decoder agwpe])
+AT_CHECK([test_interface_encoders wire_agwpe_rejects_huge_datalen], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface test decoder: altitude six chars])
+AT_KEYWORDS([interface wire decoder])
+AT_CHECK([test_interface_encoders wire_altitude_six_chars], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_BANNER([interface.c known bugs (expected failures)])
+
+# Bug 1 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
+AT_SETUP([interface encoders: BUG agwpe V frame overflow])
+AT_KEYWORDS([interface wire encoders agwpe bug])
+AT_XFAIL_IF([true])
+AT_CHECK([test_interface_encoders bug_agwpe_v_frame_overflow], [0], [ignore], [ignore])
+AT_CLEANUP
