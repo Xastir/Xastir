@@ -58,6 +58,12 @@ static aprs_pos_t P;
 /* ------------------------------------------------------------------ */
 
 /* NET_STREAM: header + info + CR, then a separate LF write */
+/*
+ * Verifies: APRS-IS line format: SRC>DEST,TCPIP*:info followed by CR LF, with
+ *           TCPIP* marking a packet originated by an APRS-IS client. The info
+ *           field passes the strict APRS position validator.
+ * Source:   [APRSIS] (Connecting, q construct), [APRS101 ch.5-9].
+ */
 static int expect_net(int port, const char *info)
 {
   char exp[1200];
@@ -72,6 +78,12 @@ static int expect_net(int port, const char *info)
 }
 
 /* Command-mode TNC: MYCALL, UNPROTO, CONV, then the info line */
+/*
+ * Verifies: TNC-2 command mode: Ctrl-C (0x03) enters command mode, then MYCALL
+ *           <call>, UNPROTO <tocall> VIA <path> and CONV. Each command and the
+ *           info line end in CR.
+ * Source:   [TNC2], [APRS101 ch.4] (tocall and path).
+ */
 static int expect_tnc(int port, const char *path, const char *info)
 {
   char exp[1200];
@@ -87,6 +99,12 @@ static int expect_tnc(int port, const char *path, const char *info)
 }
 
 /* KISS: exactly one AX.25 UI frame; info carries the trailing CR */
+/*
+ * Verifies: Exactly one valid KISS-framed AX.25 UI frame with the expected
+ *           address field, and an info field (CR included) that passes the
+ *           APRS validator.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int expect_kiss(int port, const char *header, const char *info)
 {
   ax25_frame_t f[4];
@@ -106,6 +124,11 @@ static int expect_kiss(int port, const char *header, const char *info)
 }
 
 /* AGWPE: exactly one 'V' frame; info without the CR */
+/*
+ * Verifies: Exactly one valid AGWPE 'V' frame: radio port, PID 0xF0, From/To,
+ *           via slots and info (without CR) that passes the APRS validator.
+ * Source:   [AGWPE], [AX25 §3.4].
+ */
 static int expect_agwpe(int port, const char *vias, const char *info)
 {
   agwpe_frame_t f[4];
@@ -153,6 +176,13 @@ static int wire_empty(int port)
 /* Station types x encoding (NET_STREAM)                               */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: '!' = position without timestamp and without messaging. Latitude
+ *           is the 8-character ddmm.hhN, longitude the 9-character dddmm.hhW,
+ *           the symbol table identifier sits between them and the symbol code
+ *           follows the longitude. Positions are given to 0.01 minute.
+ * Source:   [APRS101 ch.5, ch.6, ch.8], [APRSIS].
+ */
 static int test_fixed_uncompressed(void)
 {
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
@@ -166,6 +196,12 @@ static int test_fixed_uncompressed(void)
   TEST_PASS("type 0 fixed, uncompressed");
 }
 
+/*
+ * Verifies: Compressed position: symbol table, YYYY and XXXX in base-91,
+ *           symbol code, then csT. When c is a space the csT bytes carry no
+ *           data.
+ * Source:   [APRS101 ch.9].
+ */
 static int test_fixed_compressed(void)
 {
   transmit_compressed_posit = 1;
@@ -178,6 +214,14 @@ static int test_fixed_compressed(void)
   TEST_PASS("type 0 fixed, compressed");
 }
 
+/*
+ * Verifies: Timestamped report: DTI '@', then a 7-character DHM timestamp
+ *           ending '/' (local time), then the position, then the 7-byte
+ *           CSE/SPD extension 'ccc/sss'.
+ * Source:   [APRS101 ch.5, ch.6, ch.7, ch.8].
+ * Note:     '@' declares messaging capability; see
+ *           quirk_timestamp_ignores_message_type.
+ */
 static int test_mobile_local_uncompressed(void)
 {
   output_station_type = 1;
@@ -189,6 +233,10 @@ static int test_mobile_local_uncompressed(void)
   TEST_PASS("type 1 mobile local DHM, uncompressed");
 }
 
+/*
+ * Verifies: The timestamp comes before the 13-byte compressed position.
+ * Source:   [APRS101 ch.6, ch.9].
+ */
 static int test_mobile_local_compressed(void)
 {
   output_station_type = 1;
@@ -199,6 +247,11 @@ static int test_mobile_local_compressed(void)
   TEST_PASS("type 1 mobile local DHM, compressed");
 }
 
+/*
+ * Verifies: DHM timestamp ending 'z' is day, hour and minute in UTC, each 2
+ *           digits zero padded.
+ * Source:   [APRS101 ch.6].
+ */
 static int test_mobile_zulu_dhm_uncompressed(void)
 {
   output_station_type = 2;
@@ -209,6 +262,10 @@ static int test_mobile_zulu_dhm_uncompressed(void)
   TEST_PASS("type 2 mobile zulu DHM, uncompressed");
 }
 
+/*
+ * Verifies: DHM zulu timestamp before a compressed position.
+ * Source:   [APRS101 ch.6, ch.9].
+ */
 static int test_mobile_zulu_dhm_compressed(void)
 {
   output_station_type = 2;
@@ -219,6 +276,10 @@ static int test_mobile_zulu_dhm_compressed(void)
   TEST_PASS("type 2 mobile zulu DHM, compressed");
 }
 
+/*
+ * Verifies: HMS timestamp ending 'h' is hour, minute and second in UTC.
+ * Source:   [APRS101 ch.6].
+ */
 static int test_mobile_zulu_hms_uncompressed(void)
 {
   output_station_type = 3;
@@ -229,6 +290,10 @@ static int test_mobile_zulu_hms_uncompressed(void)
   TEST_PASS("type 3 mobile zulu HMS, uncompressed");
 }
 
+/*
+ * Verifies: HMS timestamp before a compressed position.
+ * Source:   [APRS101 ch.6, ch.9].
+ */
 static int test_mobile_zulu_hms_compressed(void)
 {
   output_station_type = 3;
@@ -239,6 +304,12 @@ static int test_mobile_zulu_hms_compressed(void)
   TEST_PASS("type 3 mobile zulu HMS, compressed");
 }
 
+/*
+ * Verifies: Complete weather report with position: weather symbol '_', wind
+ *           direction and speed in the CSE/SPD slot ('ddd/sss') right after
+ *           the position, then gXXX tXXX rXXX pXXX PXXX hXX bXXXXX.
+ * Source:   [APRS101 ch.12].
+ */
 static int test_wx_uncompressed(void)
 {
   output_station_type = 4;
@@ -253,6 +324,15 @@ static int test_wx_uncompressed(void)
   TEST_PASS("type 4 position + WX, uncompressed (no comment)");
 }
 
+/*
+ * Verifies: Field order of a compressed weather posit: position, then the
+ *           weather text.
+ * Source:   [APRS101 ch.9, ch.12].
+ * Note:     This pins CURRENT bytes, which do not follow the spec. APRS101
+ *           ch.12 carries wind direction and speed in the compressed cs bytes;
+ *           Xastir leaves csT blank and keeps 'ddd/sss' in the text. See
+ *           bug_wx_compressed_wind_in_cs (KNOWN_BUGS_interface.md, bug 4).
+ */
 static int test_wx_compressed(void)
 {
   output_station_type = 4;
@@ -275,6 +355,12 @@ static int test_wx_none_falls_back_fixed(void)
   TEST_PASS("type 4 without WX data falls back to fixed format");
 }
 
+/*
+ * Verifies: Weather report with position and timestamp: '@', a DHM zulu
+ *           timestamp, the position with '_', then the weather data.
+ * Source:   [APRS101 ch.6, ch.12].
+ * Note:     Using the weather sample time as the timestamp is Xastir's choice.
+ */
 static int test_wx_zulu_uncompressed(void)
 {
   output_station_type = 5;
@@ -287,6 +373,12 @@ static int test_wx_zulu_uncompressed(void)
   TEST_PASS("type 5 zulu DHM + WX, uncompressed");
 }
 
+/*
+ * Verifies: Timestamped compressed weather posit field order.
+ * Source:   [APRS101 ch.6, ch.9, ch.12].
+ * Note:     Wind is not in cs; see wx_compressed and KNOWN_BUGS_interface.md,
+ *           bug 4.
+ */
 static int test_wx_zulu_compressed(void)
 {
   output_station_type = 5;
@@ -309,6 +401,10 @@ static int test_wx_zulu_none_falls_back_fixed(void)
   TEST_PASS("type 5 without WX data falls back to fixed format");
 }
 
+/*
+ * Verifies: '=' = position without timestamp, with APRS messaging.
+ * Source:   [APRS101 ch.5].
+ */
 static int test_message_capable_equals(void)
 {
   aprs_station_message_type = '=';
@@ -318,6 +414,11 @@ static int test_message_capable_equals(void)
   TEST_PASS("messaging-capable station uses '='");
 }
 
+/*
+ * Verifies: Data Type Identifier for timestamped reports.
+ * Source:   [APRS101 ch.5] ('/' without messaging, '@' with messaging).
+ * Note:     QUIRK: Xastir always uses '@'.
+ */
 static int test_quirk_timestamp_ignores_message_type(void)
 {
   /* APRS101: '/' = timestamped without messaging, '@' = with messaging.
@@ -331,6 +432,12 @@ static int test_quirk_timestamp_ignores_message_type(void)
   TEST_PASS("QUIRK: timestamped posits always use '@'");
 }
 
+/*
+ * Verifies: The AX.25 destination is the software's tocall (APX... for
+ *           Xastir), not a station callsign.
+ * Source:   [APRS101 ch.4] (generic APRS destination callsigns / software
+ *           tocalls).
+ */
 static int test_altnet_off_uses_real_tocall(void)
 {
   char exp[256];
@@ -348,6 +455,11 @@ static int test_altnet_off_uses_real_tocall(void)
 /* Device types                                                        */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Command-mode TNC sequence: 0x03 MYCALL, 0x03 UNPROTO <tocall> VIA
+ *           <path>, 0x03 CONV, then the info line. Each ends in CR.
+ * Source:   [TNC2], [APRS101 ch.4].
+ */
 static int test_dev_serial_tnc(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -356,6 +468,10 @@ static int test_dev_serial_tnc(void)
   TEST_PASS("SERIAL_TNC: MYCALL, UNPROTO, CONV, posit");
 }
 
+/*
+ * Verifies: Same TNC-2 command sequence on a TNC with an auxiliary GPS port.
+ * Source:   [TNC2].
+ */
 static int test_dev_aux_gps(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC_AUX_GPS, DEVICE_UP, 1);
@@ -364,6 +480,12 @@ static int test_dev_aux_gps(void)
   TEST_PASS("SERIAL_TNC_AUX_GPS behaves as a command-mode TNC");
 }
 
+/*
+ * Verifies: Same TNC-2 command sequence. DTR selects the TNC on a HSP (shared
+ *           GPS/TNC) cable.
+ * Source:   [TNC2].
+ * Note:     The DTR switching is Xastir/HSP-cable behavior.
+ */
 static int test_dev_hsp_gps(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, 1);
@@ -373,6 +495,11 @@ static int test_dev_hsp_gps(void)
   TEST_PASS("SERIAL_TNC_HSP_GPS drops DTR then behaves as a TNC");
 }
 
+/*
+ * Verifies: The converse command follows UNPROTO in the TNC-2 sequence. Its
+ *           spelling comes from the port configuration.
+ * Source:   [TNC2] (CONVERS / CONV / K).
+ */
 static int test_dev_custom_converse(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -383,6 +510,11 @@ static int test_dev_custom_converse(void)
   TEST_PASS("TNC converse command comes from the port config");
 }
 
+/*
+ * Verifies: One KISS frame carrying a UI frame from N7ABC-9 to the tocall via
+ *           the unproto path. No TNC commands.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_dev_kiss(void)
 {
   h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
@@ -391,6 +523,11 @@ static int test_dev_kiss(void)
   TEST_PASS("SERIAL_KISS_TNC: single AX.25 UI frame, no TNC commands");
 }
 
+/*
+ * Verifies: Multi-port KISS uses the same framing. The command byte's high
+ *           nibble is the TNC port, 0 here.
+ * Source:   [KISS] (command byte: port in high nibble, command 0 = data).
+ */
 static int test_dev_mkiss(void)
 {
   h_add_port(0, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, 1);
@@ -400,6 +537,10 @@ static int test_dev_mkiss(void)
   TEST_PASS("SERIAL_MKISS_TNC: same frame as KISS on KISS port 0");
 }
 
+/*
+ * Verifies: One AGWPE 'V' frame carrying the path as vias.
+ * Source:   [AGWPE].
+ */
 static int test_dev_agwpe(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
@@ -438,6 +579,10 @@ static int test_dev_non_tnc_ignored(void)
 /* Position field encoding                                             */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Hemisphere letters: S for south latitude, E for east longitude.
+ * Source:   [APRS101 ch.6].
+ */
 static int test_pos_south_east(void)
 {
   snprintf(my_lat, sizeof(my_lat), "3352.123S");
@@ -449,6 +594,12 @@ static int test_pos_south_east(void)
   TEST_PASS("southern / eastern hemisphere, uncompressed");
 }
 
+/*
+ * Verifies: Base-91 compression: YYYY = 380926 x (90 - lat) and XXXX = 190463
+ *           x (180 + lon). Decoding the bytes gives back the high-resolution
+ *           input.
+ * Source:   [APRS101 ch.9].
+ */
 static int test_pos_south_east_compressed(void)
 {
   transmit_compressed_posit = 1;
@@ -462,6 +613,11 @@ static int test_pos_south_east_compressed(void)
   TEST_PASS("southern / eastern hemisphere, compressed");
 }
 
+/*
+ * Verifies: Fixed-width fields: latitude degrees are 2 digits and longitude
+ *           degrees 3 digits, zero padded.
+ * Source:   [APRS101 ch.6].
+ */
 static int test_pos_zero_padded(void)
 {
   snprintf(my_lat, sizeof(my_lat), "0512.340N");
@@ -472,6 +628,11 @@ static int test_pos_zero_padded(void)
   TEST_PASS("single-digit degrees are zero padded (8/9 char fields)");
 }
 
+/*
+ * Verifies: Uncompressed positions carry hundredths of a minute.
+ * Source:   [APRS101 ch.6].
+ * Note:     How Xastir rounds its 0.001' internal position is its own choice.
+ */
 static int test_pos_round_down(void)
 {
   snprintf(my_lat, sizeof(my_lat), "4722.934N");
@@ -482,6 +643,11 @@ static int test_pos_round_down(void)
   TEST_PASS("high-res minutes round down to 0.01'");
 }
 
+/*
+ * Verifies: Rounding never produces 60.00 minutes; the carry goes into the
+ *           degrees.
+ * Source:   [APRS101 ch.6] (minutes 00-59.99).
+ */
 static int test_pos_minute_carry(void)
 {
   snprintf(my_lat, sizeof(my_lat), "4759.996N");
@@ -492,6 +658,11 @@ static int test_pos_minute_carry(void)
   TEST_PASS("rounding 59.996' carries into degrees");
 }
 
+/*
+ * Verifies: Symbol table identifier backslash selects the alternate table. It sits
+ *           between latitude and longitude.
+ * Source:   [APRS101 ch.8, ch.20].
+ */
 static int test_pos_alternate_table(void)
 {
   my_group = '\\';
@@ -503,6 +674,11 @@ static int test_pos_alternate_table(void)
   TEST_PASS("alternate symbol table");
 }
 
+/*
+ * Verifies: A numeric overlay character replaces the alternate table
+ *           identifier.
+ * Source:   [APRS101 ch.20].
+ */
 static int test_pos_overlay(void)
 {
   my_group = '3';
@@ -513,6 +689,11 @@ static int test_pos_overlay(void)
   TEST_PASS("numeric overlay, uncompressed");
 }
 
+/*
+ * Verifies: In the compressed format, overlay digits 0-9 become the letters
+ *           a-j.
+ * Source:   [APRS101 ch.9].
+ */
 static int test_pos_overlay_compressed(void)
 {
   transmit_compressed_posit = 1;
@@ -538,6 +719,12 @@ static int amb_case(int amb, const char *info)
   return 0;
 }
 
+/*
+ * Verifies: Position ambiguity replaces the rightmost 1-4 digits of both
+ *           latitude and longitude with spaces, keeping the '.' and the
+ *           hemisphere letter.
+ * Source:   [APRS101 ch.6].
+ */
 static int test_ambiguity_uncompressed(void)
 {
   if (amb_case(1, "!4722.9 N/12244.1 W>Test")) return 1;
@@ -550,6 +737,13 @@ static int test_ambiguity_uncompressed(void)
   TEST_PASS("position ambiguity 1-4 blanks digits with spaces");
 }
 
+/*
+ * Verifies: A compressed position stays a valid 13-byte base-91 field when
+ *           ambiguity is on.
+ * Source:   [APRS101 ch.9].
+ * Note:     APRS101 defines no ambiguity for compressed reports. Zeroing the
+ *           digits before compressing is Xastir practice.
+ */
 static int test_ambiguity_compressed(void)
 {
   transmit_compressed_posit = 1;
@@ -571,6 +765,11 @@ static int test_ambiguity_compressed(void)
 /* Data extensions                                                     */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: The PHGphgd extension is exactly 7 bytes, placed right after the
+ *           position and before the comment.
+ * Source:   [APRS101 ch.7, ch.8].
+ */
 static int test_phg_fixed(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
@@ -581,6 +780,11 @@ static int test_phg_fixed(void)
   TEST_PASS("PHG data extension on fixed posit");
 }
 
+/*
+ * Verifies: A malformed PHG (not 7 bytes) is not sent as a data extension.
+ * Source:   [APRS101 ch.7].
+ * Note:     Dropping it rather than fixing it is Xastir's choice.
+ */
 static int test_phg_too_short_dropped(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG51");
@@ -590,6 +794,11 @@ static int test_phg_too_short_dropped(void)
   TEST_PASS("PHG shorter than 6 chars is not sent");
 }
 
+/*
+ * Verifies: A report carries at most one data extension. Moving-station
+ *           formats use the slot for CSE/SPD.
+ * Source:   [APRS101 ch.7, ch.8].
+ */
 static int test_phg_not_on_mobile(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
@@ -600,6 +809,12 @@ static int test_phg_not_on_mobile(void)
   TEST_PASS("mobile formats carry CSE/SPD, not PHG");
 }
 
+/*
+ * Verifies: In compressed reports, c = '{' makes s a radio range: range = 2 x
+ *           1.08^(s-33) miles.
+ * Source:   [APRS101 ch.9].
+ * Note:     Converting PHG to that range is Xastir's choice.
+ */
 static int test_phg_compressed_range(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
@@ -611,6 +826,11 @@ static int test_phg_compressed_range(void)
   TEST_PASS("compressed PHG becomes csT range");
 }
 
+/*
+ * Verifies: CSE/SPD extension 'ccc/sss': course in degrees and speed in knots,
+ *           each 3 digits zero padded, right after the position.
+ * Source:   [APRS101 ch.7].
+ */
 static int test_course_speed_uncompressed(void)
 {
   output_station_type = 2;
@@ -623,6 +843,10 @@ static int test_course_speed_uncompressed(void)
   TEST_PASS("course/speed extension, uncompressed");
 }
 
+/*
+ * Verifies: Due north is sent as 360, since 000 means course unknown.
+ * Source:   [APRS101 ch.7].
+ */
 static int test_course_360(void)
 {
   output_station_type = 2;
@@ -634,6 +858,11 @@ static int test_course_360(void)
   TEST_PASS("course 360 sent as 360");
 }
 
+/*
+ * Verifies: Compressed course/speed: c = course/4 + 33, s =
+ *           log(speed+1)/log(1.08) + 33 (knots).
+ * Source:   [APRS101 ch.9].
+ */
 static int test_course_speed_compressed(void)
 {
   output_station_type = 2;
@@ -667,6 +896,11 @@ static int test_quirk_fixed_compressed_keeps_course(void)
   TEST_PASS("QUIRK: fixed posit drops CSE/SPD uncompressed, keeps it compressed");
 }
 
+/*
+ * Verifies: Altitude is '/A=aaaaaa' (6 digits, feet) in the comment. With a
+ *           PHG extension the comment, and so /A=, starts after the extension.
+ * Source:   [APRS101 ch.6, ch.7].
+ */
 static int test_altitude_fixed_with_phg(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
@@ -679,6 +913,11 @@ static int test_altitude_fixed_with_phg(void)
   TEST_PASS("fixed: PHG, then /A=, then comment");
 }
 
+/*
+ * Verifies: /A= comes after the CSE/SPD extension, at the start of the
+ *           comment.
+ * Source:   [APRS101 ch.6, ch.7].
+ */
 static int test_altitude_mobile(void)
 {
   output_station_type = 3;
@@ -690,6 +929,12 @@ static int test_altitude_mobile(void)
   TEST_PASS("mobile: CSE/SPD, then /A=, then comment");
 }
 
+/*
+ * Verifies: Negative altitude keeps the 6-character width: '-' plus 5 digits.
+ * Source:   [APRS101 ch.6] (/A=aaaaaa, feet).
+ * Note:     The spec does not define negative values; this format is common
+ *           practice and is what parsers such as aprslib accept.
+ */
 static int test_altitude_negative(void)
 {
   my_last_altitude = -50;
@@ -711,6 +956,11 @@ static int test_altitude_absent_without_time(void)
   TEST_PASS("no altitude when altitude time is unset");
 }
 
+/*
+ * Verifies: Altitude handling in compressed reports.
+ * Source:   [APRS101 ch.9] (altitude may go in csT, or as /A= in the comment).
+ * Note:     QUIRK: Xastir sends neither.
+ */
 static int test_quirk_compressed_drops_altitude(void)
 {
   transmit_compressed_posit = 1;
@@ -753,12 +1003,22 @@ static int trunc_case(const char *prefix, int clen, int max)
 
 static int trunc_boundaries(int type, int compressed, const char *prefix, int max);
 
+/*
+ * Verifies: Uncompressed report without timestamp: at most 63 characters (DTI
+ *           + 19 + 43 comment). Tested one below, at, and one above.
+ * Source:   [APRS101 ch.8].
+ */
 static int test_trunc_fixed_uncompressed(void)
 {
   if (trunc_boundaries(0, 0, "!" POS_U, APRS_SPEC_FIXED_UNCOMP_MAX)) return 1;
   TEST_PASS("fixed uncompressed info capped at 63");
 }
 
+/*
+ * Verifies: Compressed report without timestamp: at most 54 characters (DTI +
+ *           13 + 40 comment).
+ * Source:   [APRS101 ch.9].
+ */
 static int test_trunc_fixed_compressed(void)
 {
   if (trunc_boundaries(0, 1, "!" POS_C, APRS_SPEC_FIXED_COMP_MAX)) return 1;
@@ -787,6 +1047,11 @@ static int trunc_boundaries(int type, int compressed, const char *prefix, int ma
   return 0;
 }
 
+/*
+ * Verifies: Timestamped uncompressed report: at most 70 characters (DTI + 7
+ *           timestamp + 19 + 7 CSE/SPD + 36 comment), for station types 1-3.
+ * Source:   [APRS101 ch.6, ch.7, ch.8].
+ */
 static int test_trunc_mobile_uncompressed(void)
 {
   if (trunc_boundaries(1, 0, "@050208/" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
@@ -795,6 +1060,11 @@ static int test_trunc_mobile_uncompressed(void)
   TEST_PASS("timestamped uncompressed info capped at 70 (types 1-3)");
 }
 
+/*
+ * Verifies: Timestamped compressed report: at most 61 characters (DTI + 7
+ *           timestamp + 13 + 40 comment).
+ * Source:   [APRS101 ch.6, ch.9].
+ */
 static int test_trunc_mobile_compressed(void)
 {
   if (trunc_boundaries(1, 1, "@050208/" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
@@ -803,6 +1073,11 @@ static int test_trunc_mobile_compressed(void)
   TEST_PASS("timestamped compressed info capped at 61 (types 1-3)");
 }
 
+/*
+ * Verifies: Weather data after the position is not limited to the position-
+ *           comment length.
+ * Source:   [APRS101 ch.12].
+ */
 static int test_wx_long_not_truncated(void)
 {
   char wx[200], info[400];
@@ -821,6 +1096,12 @@ static int test_wx_long_not_truncated(void)
   TEST_PASS("type 4 WX posit is not cut at the posit limits");
 }
 
+/*
+ * Verifies: Length handling of timestamped weather reports.
+ * Source:   [APRS101 ch.12] (no position-comment limit applies to weather
+ *           data).
+ * Note:     QUIRK: Xastir truncates type 5 at 70.
+ */
 static int test_quirk_wx_zulu_truncated_at_70(void)
 {
   /* Type 5 reuses the timestamped-posit limit (70), which chops a long
@@ -839,6 +1120,11 @@ static int test_quirk_wx_zulu_truncated_at_70(void)
   TEST_PASS("QUIRK: type 5 WX posit truncated to 70 chars");
 }
 
+/*
+ * Verifies: Length handling of timestamped compressed weather reports.
+ * Source:   [APRS101 ch.12].
+ * Note:     QUIRK: Xastir truncates at 61.
+ */
 static int test_quirk_wx_zulu_compressed_truncated_at_61(void)
 {
   char wx[100], info[200];
@@ -1000,6 +1286,11 @@ static int test_rotation_agwpe(void)
   TEST_PASS("successive beacons rotate through the AGWPE paths");
 }
 
+/*
+ * Verifies: Each port gets its own framing of the same info field: TNC-2
+ *           command mode, APRS-IS line, KISS UI frame, AGWPE 'V' frame.
+ * Source:   [TNC2], [APRSIS], [KISS], [AX25], [AGWPE].
+ */
 static int test_multi_port(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -1088,12 +1379,69 @@ static int test_log_tnc_needs_tnc_port(void)
   TEST_PASS("TNC log skipped when no TNC port is configured");
 }
 
+/*
+ * Verifies: The posit relayed to x_spider clients uses the APRS-IS line format
+ *           with CR LF.
+ * Source:   [APRSIS].
+ */
 static int test_x_spider(void)
 {
   enable_server_port = 1;
   output_my_aprs_data();                     /* sent even with no ports */
   H_ASSERT_STR(NET_HDR "!" POS_U "Test\r\n", h_spider, "x_spider line");
   TEST_PASS("posit forwarded to x_spider with CR LF");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * BUG 4: compressed weather posits don't carry the wind in the cs bytes.
+ *
+ * Verifies: in a complete weather report with a compressed position, the
+ * wind direction and speed are in the compressed cs bytes, and the weather
+ * text right after csT starts with the gust field ('g'), not with
+ * "ddd/sss".
+ * Source: [APRS101 ch.12] (Complete Weather Report Format with compressed
+ * lat/long: wind direction and speed are in the cs bytes), [APRS101 ch.9]
+ * (cs encoding: c = dir/4 + 33, s = log(speed+1)/log(1.08) + 33).
+ * Currently pinned as wx_compressed / wx_zulu_compressed.
+ */
+static int test_bug_wx_compressed_wind_in_cs(void)
+{
+  output_station_type = 4;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  h_set_wx(WX, h_clock() - 600);              /* wind 090 deg, 5 */
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_aprs_data();
+
+  {
+    unsigned char wire[600];
+    char line[600], *info;
+    int n = h_wire(0, wire, (int)sizeof(wire) - 1);
+
+    wire[n] = '\0';
+    snprintf(line, sizeof(line), "%s", (char *)wire);
+    TEST_ASSERT(strncmp(line, NET_HDR, strlen(NET_HDR)) == 0, "APRS-IS header");
+    info = line + strlen(NET_HDR);
+    info[strcspn(info, "\r\n")] = '\0';
+    H_ASSERT_POSIT(info, &P, "info field passes APRS validator");
+  }
+  TEST_ASSERT(P.compressed && P.sym_code == '_', "compressed weather posit");
+  if (P.cs_kind != 1)
+  {
+    fprintf(stderr, "FAIL: cs bytes are '%c%c' (no course/speed data); "
+            "APRS101 ch.12 puts the wind direction/speed there\n", P.cs_c, P.cs_s);
+    return 1;
+  }
+  TEST_ASSERT(P.cs_course >= 88 && P.cs_course <= 92, "cs course = wind direction 090");
+  TEST_ASSERT(P.cs_speed > 3.0 && P.cs_speed < 7.0, "cs speed = wind speed 5");
+  H_ASSERT_STR("g010t072r000p000P000h55b10132", P.comment,
+               "weather text after csT starts at the gust field");
+  TEST_PASS("compressed weather posit carries the wind in cs");
 }
 
 
@@ -1174,6 +1522,7 @@ int main(int argc, char *argv[])
     {"log_tnc_uses_last_tnc_path", test_log_tnc_uses_last_tnc_path},
     {"log_tnc_needs_tnc_port", test_log_tnc_needs_tnc_port},
     {"x_spider", test_x_spider},
+    {"bug_wx_compressed_wind_in_cs", test_bug_wx_compressed_wind_in_cs},
     {NULL, NULL}
   };
 

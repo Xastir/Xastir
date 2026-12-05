@@ -66,14 +66,22 @@ LaCrosse/src/open2300db2APRS
 test-driver
 test-suite.log
 tests/*.log
+src/.dirstamp
+tests/test_cad_objects
 tests/test_db
-tests/test_interface_helpers
 tests/test_interface_encoders
+tests/test_log_utils
+tests/test_nominatim
+tests/test_object_utils
+tests/test_objects
 tests/test_output_my_aprs_data
 tests/test_output_my_data
+tests/test_util
 tests/libtest_xutil.a
 tests/atconfig
+tests/atlocal
 tests/testsuite
+tests/testsuite.dir
 tests/package.m4
 _codeql_detected_source_root
 

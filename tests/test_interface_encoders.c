@@ -38,6 +38,11 @@
 
 #include "interface_harness.h"
 
+#include <sys/mman.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 
 /* ------------------------------------------------------------------ */
 /* fix_up_callsign                                                     */
@@ -53,6 +58,12 @@ static int check_callsign(const char *in, const unsigned char expect[7], const c
   return 0;
 }
 
+/*
+ * Verifies: Each address is 7 bytes: six callsign characters, each shifted
+ *           left one bit, then an SSID byte 0b0RRSSSS0 with the reserved bits
+ *           RR set (0x60 | SSID<<1).
+ * Source:   [AX25 §3.12], [APRS101 ch.3].
+ */
 static int test_callsign_ssid9(void)
 {
   /* N 7 A B C pad, SSID 9: (0x30|9)<<1 = 0x72 */
@@ -61,6 +72,11 @@ static int test_callsign_ssid9(void)
   TEST_PASS("fix_up_callsign encodes N7ABC-9");
 }
 
+/*
+ * Verifies: A 6-character callsign with SSID 0 has SSID byte 0x60 (reserved
+ *           bits only).
+ * Source:   [AX25 §3.12].
+ */
 static int test_callsign_no_ssid(void)
 {
   static const unsigned char e[7] = {0x82, 0xA0, 0xB4, 0xA8, 0xA6, 0xA8, 0x60};
@@ -68,6 +84,10 @@ static int test_callsign_no_ssid(void)
   TEST_PASS("fix_up_callsign encodes 6-char call with SSID 0");
 }
 
+/*
+ * Verifies: The largest SSID, 15, encodes as 0x7E.
+ * Source:   [AX25 §3.12] (SSID is a 4-bit field).
+ */
 static int test_callsign_ssid15(void)
 {
   static const unsigned char e[7] = {0x9C, 0x60, 0x86, 0x82, 0x98, 0x98, 0x7E};
@@ -75,6 +95,11 @@ static int test_callsign_ssid15(void)
   TEST_PASS("fix_up_callsign encodes SSID 15");
 }
 
+/*
+ * Verifies: Callsigns shorter than six characters are padded with shifted
+ *           spaces (0x40).
+ * Source:   [AX25 §3.12].
+ */
 static int test_callsign_short_padded(void)
 {
   static const unsigned char e[7] = {0x96, 0x62, 0x82, 0x40, 0x40, 0x40, 0x60};
@@ -82,6 +107,11 @@ static int test_callsign_short_padded(void)
   TEST_PASS("fix_up_callsign pads short calls with shifted spaces");
 }
 
+/*
+ * Verifies: Address characters are upper-case letters and digits, so lower-
+ *           case input is upper-cased before encoding.
+ * Source:   [AX25 §3.12].
+ */
 static int test_callsign_lowercase(void)
 {
   static const unsigned char e[7] = {0xAE, 0x92, 0x88, 0x8A, 0x64, 0x40, 0x62};
@@ -89,6 +119,11 @@ static int test_callsign_lowercase(void)
   TEST_PASS("fix_up_callsign upper-cases");
 }
 
+/*
+ * Verifies: SSIDs outside 0-15 cannot be encoded in the 4-bit field.
+ * Source:   [AX25 §3.12].
+ * Note:     Mapping them to SSID 0 is Xastir's choice.
+ */
 static int test_callsign_bad_ssid(void)
 {
   static const unsigned char e[7] = {0x9C, 0x60, 0x86, 0x82, 0x98, 0x98, 0x60};
@@ -98,6 +133,11 @@ static int test_callsign_bad_ssid(void)
   TEST_PASS("fix_up_callsign maps out-of-range SSIDs to 0");
 }
 
+/*
+ * Verifies: A '*' after a digipeater callsign (TNC-2 monitor notation for 'has
+ *           been repeated') sets the H bit, 0x80, of its SSID byte.
+ * Source:   [AX25 §3.12] (H bit of repeater addresses), [APRS101 ch.3].
+ */
 static int test_callsign_h_bit(void)
 {
   /* '*' sets the has-been-repeated bit: (0x31|0x40)<<1 = 0xE2 */
@@ -141,6 +181,13 @@ static int build_kiss(unsigned char *out, const unsigned char *addrs[], int nadd
   return n;
 }
 
+/*
+ * Verifies: A KISS data frame is FEND, command byte 0x00 (data, port 0), the
+ *           AX.25 UI frame, FEND. The UI frame is destination address, source
+ *           address with the end-of-address bit (0x01) on its last byte,
+ *           Control 0x03, PID 0xF0, then the info field.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_ax25_no_path(void)
 {
   unsigned char e[128];
@@ -160,6 +207,12 @@ static int test_ax25_no_path(void)
   TEST_PASS("send_ax25_frame without path");
 }
 
+/*
+ * Verifies: Digipeater addresses follow the source address in path order, and
+ *           only the last address of the whole field carries the end-of-
+ *           address bit. The info field is copied verbatim.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_ax25_two_digis(void)
 {
   unsigned char e[128];
@@ -179,6 +232,11 @@ static int test_ax25_two_digis(void)
   TEST_PASS("send_ax25_frame with WIDE1-1,WIDE2-1 (end bit only on last address)");
 }
 
+/*
+ * Verifies: A starred digipeater gets the H bit and an unstarred one does not;
+ *           path text is upper-cased.
+ * Source:   [AX25 §3.12].
+ */
 static int test_ax25_used_digi_h_bit(void)
 {
   ax25_frame_t f[2];
@@ -195,6 +253,12 @@ static int test_ax25_used_digi_h_bit(void)
   TEST_PASS("send_ax25_frame sets H bit for starred digis");
 }
 
+/*
+ * Verifies: FEND (0xC0) inside a frame is sent as FESC TFEND (DB DC) and FESC
+ *           (0xDB) as FESC TFESC (DB DD), and decoding restores the original
+ *           bytes.
+ * Source:   [KISS] (Special characters / transparency).
+ */
 static int test_ax25_kiss_escaping(void)
 {
   /* Info contains FEND and FESC; they must be transposed */
@@ -247,6 +311,14 @@ static void agw_header(unsigned char *h, int port, char kind, int pid,
   h[29] = (unsigned char)((datalen >> 8) & 0xff);
 }
 
+/*
+ * Verifies: AGWPE frame layout: a 36-byte header (radio port as 32-bit little-
+ *           endian at 0, DataKind at 4, PID at 6, CallFrom at 8-17 and CallTo
+ *           at 18-27 NUL padded, DataLen little-endian at 28-31, User at
+ *           32-35), then the data. 'M' = unproto frame without vias, PID 0xF0.
+ * Source:   [AGWPE], [AX25 §3.4] (PID 0xF0 = no layer 3).
+ * Note:     Xastir sends the info field without its trailing CR.
+ */
 static int test_agwpe_m_frame(void)
 {
   unsigned char e[128];
@@ -266,6 +338,12 @@ static int test_agwpe_m_frame(void)
   TEST_PASS("send_agwpe_packet builds 'M' frame without path");
 }
 
+/*
+ * Verifies: 'V' = unproto frame with vias. The data field starts with a via-
+ *           count byte, then one 10-byte NUL-padded slot per via, then the
+ *           info field. DataLen counts all of it.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_v_frame(void)
 {
   unsigned char e[128];
@@ -290,6 +368,11 @@ static int test_agwpe_v_frame(void)
   TEST_PASS("send_agwpe_packet builds 'V' frame, upper-cases vias");
 }
 
+/*
+ * Verifies: Up to eight vias are carried, the AX.25 maximum number of
+ *           digipeaters.
+ * Source:   [AGWPE], [AX25 §3.12], [APRS101 ch.3].
+ */
 static int test_agwpe_eight_vias(void)
 {
   agwpe_frame_t f[2];
@@ -307,6 +390,13 @@ static int test_agwpe_eight_vias(void)
   TEST_PASS("send_agwpe_packet handles eight vias");
 }
 
+/*
+ * Verifies: DataLen of a 'V' frame covers the via count, the via slots and the
+ *           info field. The largest frame Xastir allows (512 data bytes) is
+ *           sent intact.
+ * Source:   [AGWPE] (frame layout).
+ * Note:     The 512-byte cap is Xastir's own limit, not part of the API.
+ */
 static int test_agwpe_too_long(void)
 {
   unsigned char wire[2048];
@@ -320,11 +410,10 @@ static int test_agwpe_too_long(void)
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "data > 512 dropped");
 
   /*
-   * KNOWN BUG (not exercised): in the 'V' branch the data is strncpy()'d
-   * into output_string[548] BEFORE the "data_length > 512" check, so
-   * length + 1 + 10*nvias > 512 overflows the stack buffer (FORTIFY aborts).
-   * Only the largest legal size is tested here: 491 + 1 + 20 = 512 bytes,
-   * which exactly fills the buffer and must be sent.
+   * Only the largest legal 'V' size is tested here: 491 + 1 + 20 = 512
+   * bytes, which exactly fills the buffer and must be sent.  Oversized
+   * 'V' frames overflow the stack buffer; see bug_agwpe_v_frame_overflow
+   * and tests/KNOWN_BUGS_interface.md, bug 1.
    */
   {
     agwpe_frame_t f[2];
@@ -341,6 +430,12 @@ static int test_agwpe_too_long(void)
   TEST_PASS("send_agwpe_packet drops >512 'M' data, sends a full 512-byte 'V' frame");
 }
 
+/*
+ * Verifies: 'P' login frame: the data field is a 255-byte NUL-padded user name
+ *           followed by a 255-byte NUL-padded password (DataLen 510), with no
+ *           port or callsigns in the header.
+ * Source:   [AGWPE] ('P' application login).
+ */
 static int test_agwpe_login_frame(void)
 {
   unsigned char e[36 + 510];
@@ -355,6 +450,11 @@ static int test_agwpe_login_frame(void)
   TEST_PASS("send_agwpe_packet builds 255+255 byte login frame");
 }
 
+/*
+ * Verifies: Command frames such as 'k' (raw monitoring on/off) are a bare
+ *           36-byte header with DataLen 0.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_bare_header(void)
 {
   unsigned char e[36];
@@ -413,6 +513,12 @@ static int test_path_uppercased(void)
   TEST_PASS("select_unproto_path upper-cases the path");
 }
 
+/*
+ * Verifies: Paths the New-N paradigm calls antisocial, such as WIDE7-7, raise
+ *           the operator warning. The path is still sent.
+ * Source:   [NEWN]: use WIDE1-1,WIDE2-n with n at most 2.
+ * Note:     Warning, then sending anyway, is Xastir policy.
+ */
 static int test_path_bad_warns(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -477,6 +583,13 @@ static int test_write_ax25_device(void)
 /* output_fixed_position                                               */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Field order of a report without a timestamp: Data Type Identifier,
+ *           then position (latitude, symbol table, longitude, symbol code),
+ *           then the 7-byte PHG data extension, then the comment. /A=aaaaaa
+ *           altitude sits in the comment.
+ * Source:   [APRS101 ch.5, ch.6, ch.7, ch.8].
+ */
 static int test_fixed_position_format(void)
 {
   char save[600], txt[600];
@@ -513,6 +626,14 @@ static int fixed_trunc_case(int compressed, const char *pos, int comment_len, in
   return 0;
 }
 
+/*
+ * Verifies: Length limits: an uncompressed report is DTI + 19-byte position +
+ *           at most 43 comment characters = 63. A compressed one is DTI +
+ *           13-byte position + at most 40 = 54. Tested one below, at, and one
+ *           above each limit.
+ * Source:   [APRS101 ch.8] (comment max 43, or 36 after a data extension),
+ *           [APRS101 ch.9] (compressed comment max 40).
+ */
 static int test_fixed_position_truncation(void)
 {
   /* uncompressed: 1 + 19 + 43 = 63 */
@@ -524,6 +645,64 @@ static int test_fixed_position_truncation(void)
   if (fixed_trunc_case(1, "/6RF_/L&x>   ", 40, 54)) return 1;
   if (fixed_trunc_case(1, "/6RF_/L&x>   ", 41, 54)) return 1;
   TEST_PASS("output_fixed_position truncates at 63 / 54");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * BUG 1: send_agwpe_packet() stack buffer overflow on oversized 'V' frames.
+ *
+ * Verifies: a 'V' frame whose data field (1 via-count byte + 10 bytes per
+ * via + info) would exceed 512 bytes is rejected BEFORE the info is copied
+ * into the 548-byte frame buffer.
+ * Source: [AGWPE] ('V' data field layout); 512-byte limit is Xastir's own.
+ *
+ * How the bug is detected: the info bytes are placed at the start of an
+ * inaccessible (PROT_NONE) page.  The current code strncpy()s them into
+ * output_string[] before checking the size, so it touches that page and
+ * dies with SIGSEGV/SIGBUS.  Code that checks the size first never reads
+ * them.  The call runs in a child process so the crash can be reported.
+ */
+static int test_bug_agwpe_v_frame_overflow(void)
+{
+  long pg = sysconf(_SC_PAGESIZE);
+  unsigned char *map;
+  pid_t pid;
+  int status = 0;
+
+  map = mmap(NULL, (size_t)(2 * pg), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  TEST_ASSERT(map != MAP_FAILED, "mmap");
+  TEST_ASSERT(mprotect(map + pg, (size_t)pg, PROT_NONE) == 0, "mprotect");
+
+  fflush(stdout);
+  fflush(stderr);
+  pid = fork();
+  TEST_ASSERT(pid >= 0, "fork");
+  if (pid == 0)
+  {
+    unsigned char wire[64];
+
+    /* 1 + 2*10 + 502 = 523 > 512, but 502 alone passes the first check */
+    h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+    send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
+                      (unsigned char *)"WIDE1-1,WIDE2-1", map + pg, 502);
+    _exit(h_wire(0, wire, sizeof(wire)) == 0 ? 0 : 3);
+  }
+  waitpid(pid, &status, 0);
+  munmap(map, (size_t)(2 * pg));
+
+  if (WIFSIGNALED(status))
+  {
+    fprintf(stderr, "FAIL: send_agwpe_packet() was killed by signal %d: it copied the "
+            "info field into its 548-byte buffer before rejecting the oversized frame "
+            "(stack buffer overflow)\n", WTERMSIG(status));
+    return 1;
+  }
+  H_ASSERT_INT(0, WEXITSTATUS(status), "oversized 'V' frame must not be sent");
+  TEST_PASS("oversized AGWPE 'V' frame rejected before copying");
 }
 
 
@@ -560,6 +739,7 @@ int main(int argc, char *argv[])
     {"write_ax25_device", test_write_ax25_device},
     {"fixed_position_format", test_fixed_position_format},
     {"fixed_position_truncation", test_fixed_position_truncation},
+    {"bug_agwpe_v_frame_overflow", test_bug_agwpe_v_frame_overflow},
     {NULL, NULL}
   };
 

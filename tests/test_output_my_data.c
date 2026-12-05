@@ -50,6 +50,12 @@
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: APRS message format: ':' + 9-character space-padded addressee +
+ *           ':' + text (max 67, no '|', '~' or '{') + optional '{' message
+ *           number of 1-5 alphanumerics.
+ * Source:   [APRS101 ch.14].
+ */
 static int check_msg(const char *info)
 {
   aprs_msg_t m;
@@ -67,6 +73,12 @@ static int check_msg(const char *info)
 }
 
 /* Command-mode TNC: MYCALL, UNPROTO [VIA path], CONV, message */
+/*
+ * Verifies: TNC-2 command mode: 0x03 MYCALL, 0x03 UNPROTO <tocall> [VIA
+ *           <path>], 0x03 CONV, then the message line. Each ends in CR.
+ *           Without VIA the frame has no digipeaters.
+ * Source:   [TNC2], [APRS101 ch.4].
+ */
 static int expect_tnc(int port, const char *path, const char *info)
 {
   char exp[1200];
@@ -88,6 +100,10 @@ static int expect_tnc(int port, const char *path, const char *info)
   return check_msg(info);
 }
 
+/*
+ * Verifies: APRS-IS line: SRC>DEST,TCPIP*:info followed by CR LF.
+ * Source:   [APRSIS], [APRS101 ch.14].
+ */
 static int expect_net(int port, const char *info)
 {
   char exp[1200];
@@ -100,6 +116,11 @@ static int expect_net(int port, const char *info)
   return check_msg(info);
 }
 
+/*
+ * Verifies: Exactly one valid KISS-framed AX.25 UI frame with the expected
+ *           address field; the info field is the message plus CR.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int expect_kiss(int port, const char *header, const char *info)
 {
   ax25_frame_t f[4];
@@ -117,6 +138,11 @@ static int expect_kiss(int port, const char *header, const char *info)
   return check_msg(info);
 }
 
+/*
+ * Verifies: Exactly one valid AGWPE 'V' frame with the expected From/To and
+ *           vias; the info field has no CR.
+ * Source:   [AGWPE].
+ */
 static int expect_agwpe(int port, const char *vias, const char *info)
 {
   agwpe_frame_t f[4];
@@ -174,6 +200,11 @@ static int expect_decode(const char *line, int port)
 /* NET_STREAM                                                          */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: A message on an APRS-IS port is SRC>DEST,TCPIP*: + message + CR
+ *           LF.
+ * Source:   [APRSIS], [APRS101 ch.14].
+ */
 static int test_net_basic(void)
 {
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
@@ -196,6 +227,11 @@ static int test_quirk_net_display_empty_path(void)
 /* Command-mode TNC path selection                                     */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: TNC-2 command sequence with UNPROTO VIA the unproto path.
+ * Source:   [TNC2].
+ * Note:     Rotating through the configured paths is Xastir behavior.
+ */
 static int test_tnc_null_path_rotation(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -214,6 +250,10 @@ static int test_tnc_empty_path_rotation(void)
   TEST_PASS("TNC, empty path string: same as NULL");
 }
 
+/*
+ * Verifies: A caller-supplied path goes in UNPROTO ... VIA.
+ * Source:   [TNC2].
+ */
 static int test_tnc_custom_path(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -224,6 +264,11 @@ static int test_tnc_custom_path(void)
   TEST_PASS("TNC, custom path: UNPROTO VIA custom");
 }
 
+/*
+ * Verifies: A direct (no digipeater) packet uses 'UNPROTO <tocall>' with no
+ *           VIA, and the logged header has no path.
+ * Source:   [TNC2], [APRS101 ch.4].
+ */
 static int test_tnc_direct_path(void)
 {
   log_tnc_data = 1;
@@ -245,6 +290,11 @@ static int test_tnc_default_path_keyword(void)
   TEST_PASS("TNC, DEFAULT PATH: next unproto path");
 }
 
+/*
+ * Verifies: The igate path goes in UNPROTO ... VIA.
+ * Source:   [TNC2].
+ * Note:     Choosing the igate path is Xastir behavior.
+ */
 static int test_tnc_igate_path(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -311,6 +361,11 @@ static int test_tnc_direct_overrides_igate(void)
   TEST_PASS("TNC, DIRECT PATH beats igate path");
 }
 
+/*
+ * Verifies: An antisocial igate path such as WIDE7-7 raises the warning. It is
+ *           still sent.
+ * Source:   [NEWN].
+ */
 static int test_tnc_igate_bad_warns(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -323,6 +378,11 @@ static int test_tnc_igate_bad_warns(void)
   TEST_PASS("TNC, antisocial igate path: warn but still send");
 }
 
+/*
+ * Verifies: TNC-2 command sequence on an HSP-cable port.
+ * Source:   [TNC2].
+ * Note:     DTR switching is HSP-cable behavior.
+ */
 static int test_hsp_gps_dtr(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, 1);
@@ -359,6 +419,11 @@ static int test_ax25_kernel(void)
 /* KISS                                                                */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: KISS UI frame with the unproto path as digipeaters and no TNC
+ *           commands.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_kiss_rotation(void)
 {
   h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
@@ -368,6 +433,11 @@ static int test_kiss_rotation(void)
   TEST_PASS("KISS, no path: frame with rotation path, no TNC commands");
 }
 
+/*
+ * Verifies: DIRECT PATH gives a UI frame whose address field is only
+ *           destination and source; the source carries the end-of-address bit.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_kiss_direct(void)
 {
   h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
@@ -376,6 +446,10 @@ static int test_kiss_direct(void)
   TEST_PASS("KISS, DIRECT PATH: no digipeaters");
 }
 
+/*
+ * Verifies: A custom path is encoded (upper-cased) as digipeater addresses.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_kiss_custom(void)
 {
   h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
@@ -384,6 +458,10 @@ static int test_kiss_custom(void)
   TEST_PASS("KISS, custom path: encoded (upper-cased) digipeater");
 }
 
+/*
+ * Verifies: The igate path is encoded as digipeater addresses.
+ * Source:   [AX25 §3.12, §3.4, §4.3.3.6], [APRS101 ch.3], [KISS].
+ */
 static int test_kiss_igate(void)
 {
   h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
@@ -393,6 +471,10 @@ static int test_kiss_igate(void)
   TEST_PASS("KISS, igate path");
 }
 
+/*
+ * Verifies: Multi-port KISS uses the same framing, on KISS port 0.
+ * Source:   [KISS].
+ */
 static int test_mkiss(void)
 {
   h_add_port(0, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, 1);
@@ -406,6 +488,10 @@ static int test_mkiss(void)
 /* AGWPE                                                               */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: 'V' frame with the unproto path as vias.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_rotation(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
@@ -416,6 +502,10 @@ static int test_agwpe_rotation(void)
   TEST_PASS("AGWPE, no path: 'V' frame with rotation path");
 }
 
+/*
+ * Verifies: 'V' frame with the custom path as vias.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_custom(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
@@ -424,6 +514,10 @@ static int test_agwpe_custom(void)
   TEST_PASS("AGWPE, custom path");
 }
 
+/*
+ * Verifies: 'V' frame with the next unproto path as vias.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_default_keyword(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
@@ -433,6 +527,10 @@ static int test_agwpe_default_keyword(void)
   TEST_PASS("AGWPE, DEFAULT PATH: rotation");
 }
 
+/*
+ * Verifies: 'V' frame with the igate path as vias.
+ * Source:   [AGWPE].
+ */
 static int test_agwpe_igate(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
@@ -451,6 +549,13 @@ static int test_quirk_agwpe_igate_overrides_custom(void)
   TEST_PASS("QUIRK: AGWPE igate path overrides custom path (TNC is the reverse)");
 }
 
+/*
+ * Verifies: CURRENT (wrong) AGWPE bytes for DIRECT PATH.
+ * Source:   [AGWPE] (a 'V' frame should carry 1-8 real vias; no vias means an
+ *           'M' frame).
+ * Note:     Kept so a refactor cannot change it silently. See
+ *           bug_agwpe_direct_path_m_frame and KNOWN_BUGS_interface.md, bug 2.
+ */
 static int test_quirk_agwpe_direct_sends_empty_via(void)
 {
   /* "DIRECT PATH" passes an empty (non-NULL) path to send_agwpe_packet(),
@@ -480,6 +585,11 @@ static int test_quirk_agwpe_direct_sends_empty_via(void)
 /* Raw (igated) data                                                   */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Igated (raw) data goes to APRS-IS unchanged, with only CR LF
+ *           appended.
+ * Source:   [APRSIS].
+ */
 static int test_raw_net(void)
 {
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
@@ -488,6 +598,11 @@ static int test_raw_net(void)
   TEST_PASS("type 1 on NET: no header added");
 }
 
+/*
+ * Verifies: A third-party packet ('}' + original TNC-2 header + ':' + info) is
+ *           sent as the info line without TNC commands.
+ * Source:   [APRS101 ch.17], [TNC2].
+ */
 static int test_raw_tnc(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -520,6 +635,10 @@ static int test_single_port(void)
   TEST_PASS("specific port: only that port, decoded with that port");
 }
 
+/*
+ * Verifies: Each port type frames the same message per its own protocol.
+ * Source:   [TNC2], [APRSIS], [KISS], [AX25], [AGWPE], [APRS101 ch.14].
+ */
 static int test_all_ports(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
@@ -635,6 +754,11 @@ static int test_log_tnc_needs_tnc_port(void)
   TEST_PASS("TNC log skipped without a TNC port");
 }
 
+/*
+ * Verifies: The x_spider copy is the APRS-IS header plus the message.
+ * Source:   [APRSIS] (header form).
+ * Note:     x_spider lines end in LF only, an Xastir-internal convention.
+ */
 static int test_spider_cooked(void)
 {
   enable_server_port = 1;
@@ -679,6 +803,102 @@ static int test_quirk_decode_string_raw_spider(void)
   output_my_data("W1AW>APRS:" MSG, -1, 1, 0, 0, NULL);
   if (expect_decode(NET_HDR "W1AW>APRS:" MSG, 1)) return 1;
   TEST_PASS("QUIRK: raw decode string depends on whether x_spider is enabled");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * BUG 2: AGWPE "DIRECT PATH" sends a 'V' frame with one empty via.
+ *
+ * Verifies: a packet sent with no digipeaters goes to AGWPE as an 'M'
+ * (unproto, no vias) frame whose data field is exactly the info field.
+ * Source: [AGWPE] 'M' = unproto without via calls, 'V' = unproto with a
+ * via count of 1-8 followed by 10-byte callsign slots; an empty callsign
+ * is not a valid AX.25 address [AX25 §3.12].
+ * Currently pinned as quirk_agwpe_direct_sends_empty_via.
+ */
+static int test_bug_agwpe_direct_path_m_frame(void)
+{
+  agwpe_frame_t f[4];
+  unsigned char raw[1024];
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  if (h_wire_agwpe(0, f, 4, raw, sizeof(raw)) != 1)
+  {
+    fprintf(stderr, "FAIL: expected exactly one valid AGWPE frame "
+            "(an empty via slot is rejected by the decoder)\n");
+    return 1;
+  }
+  H_ASSERT_INT('M', f[0].kind, "AGWPE kind 'M' (no vias)");
+  H_ASSERT_INT(0xF0, f[0].pid, "PID");
+  H_ASSERT_STR(H_CALL, f[0].from, "From");
+  H_ASSERT_STR(H_TOCALL, f[0].to, "To");
+  H_ASSERT_INT((int)strlen(MSG), (int)f[0].data_len, "DataLen = info only");
+  H_ASSERT_MEM(MSG, (int)strlen(MSG), f[0].data, (int)f[0].data_len, "data field");
+  if (check_msg(MSG)) return 1;
+  TEST_PASS("AGWPE DIRECT PATH sends an 'M' frame");
+}
+
+/*
+ * BUG 3: raw (type 1) data on a KISS port uses an uninitialized path.
+ *
+ * Verifies: when output_my_data() wraps raw/third-party data in an AX.25
+ * frame for a KISS TNC, the digipeater path is one Xastir chose (none, or
+ * the port's unproto path) and never leftover stack contents, and the
+ * frame is a valid UI frame carrying the data unchanged.
+ * Source: [AX25 §3.12, §4.3.3.6], [KISS], [APRS101 ch.17] (third-party
+ * '}' info field carried verbatim).
+ *
+ * How the bug is detected: path_txt[] is only filled in for type 0, so
+ * for type 1 send_ax25_frame() reads whatever was on the stack.  The test
+ * pre-fills the stack with "BAD,BAD,...\0" at every alignment of the
+ * pattern, so the garbage path is reproducible instead of random.
+ */
+#define RAW_3RD  "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG
+#define POISON   "BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD"
+
+static int __attribute__((noinline)) raw_kiss_once(int shift)
+{
+  ax25_frame_t f[4];
+  char hdr[256];
+
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_poison_stack(POISON, shift);
+  output_my_data(RAW_3RD, -1, 1, 0, 0, NULL);
+
+  if (h_wire_kiss(0, f, 4) != 1)
+  {
+    fprintf(stderr, "FAIL: stack pattern shift %d: no single valid AX.25 frame; "
+            "the path came from uninitialized memory\n", shift);
+    return 1;
+  }
+  ax25_header_str(&f[0], hdr, sizeof(hdr));
+  if (strcmp(hdr, H_CALL ">" H_TOCALL) != 0
+      && strcmp(hdr, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1") != 0)
+  {
+    fprintf(stderr, "FAIL: stack pattern shift %d: address field '%s' contains a "
+            "path Xastir never chose\n", shift, hdr);
+    return 1;
+  }
+  H_ASSERT_MEM(RAW_3RD "\r", (int)strlen(RAW_3RD "\r"), f[0].info, f[0].info_len,
+               "info carries the raw data unchanged");
+  return 0;
+}
+
+static int test_bug_raw_kiss_uninitialized_path(void)
+{
+  int shift;
+
+  for (shift = 0; shift < (int)sizeof(POISON); shift++)
+  {
+    if (raw_kiss_once(shift)) return 1;
+  }
+  TEST_PASS("raw data on KISS uses a defined path");
 }
 
 
@@ -733,6 +953,8 @@ int main(int argc, char *argv[])
     {"quirk_decode_string_tnc_form", test_quirk_decode_string_tnc_form},
     {"quirk_decode_string_spider_form", test_quirk_decode_string_spider_form},
     {"quirk_decode_string_raw_spider", test_quirk_decode_string_raw_spider},
+    {"bug_agwpe_direct_path_m_frame", test_bug_agwpe_direct_path_m_frame},
+    {"bug_raw_kiss_uninitialized_path", test_bug_raw_kiss_uninitialized_path},
     {NULL, NULL}
   };
 

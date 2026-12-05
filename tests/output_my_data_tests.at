@@ -238,3 +238,20 @@ AT_SETUP([output_my_data: quirk decode string raw spider])
 AT_KEYWORDS([interface wire my_data quirk log])
 AT_CHECK([test_output_my_data quirk_decode_string_raw_spider], [0], [ignore], [ignore])
 AT_CLEANUP
+
+AT_BANNER([output_my_data() known bugs (expected failures)])
+
+# Bug 2 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed,
+# and delete quirk_agwpe_direct_sends_empty_via.
+AT_SETUP([output_my_data: BUG agwpe direct path m frame])
+AT_KEYWORDS([interface wire my_data agwpe path bug])
+AT_XFAIL_IF([true])
+AT_CHECK([test_output_my_data bug_agwpe_direct_path_m_frame], [0], [ignore], [ignore])
+AT_CLEANUP
+
+# Bug 3 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
+AT_SETUP([output_my_data: BUG raw kiss uninitialized path])
+AT_KEYWORDS([interface wire my_data kiss path bug])
+AT_XFAIL_IF([true])
+AT_CHECK([test_output_my_data bug_raw_kiss_uninitialized_path], [0], [ignore], [ignore])
+AT_CLEANUP

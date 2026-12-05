@@ -155,6 +155,22 @@ time_t h_clock(void)
   return t;
 }
 
+#define H_POISON_BYTES 32768
+
+void __attribute__((noinline)) h_poison_stack(const char *pattern, int shift)
+{
+  /* volatile so the stores can't be optimized away as dead */
+  volatile char buf[H_POISON_BYTES];
+  size_t plen = strlen(pattern) + 1;          /* period includes the NUL */
+  size_t i;
+
+  for (i = 0; i < sizeof(buf); i++)
+  {
+    buf[i] = pattern[(i + (size_t)shift) % plen];
+  }
+  buf[sizeof(buf) - 1] = '\0';
+}
+
 /* util.c's sec_now() is compiled as util_sec_now(); this one wins. */
 time_t sec_now(void)
 {
@@ -542,8 +558,24 @@ int h_run(const h_test_t *tests, int argc, char *argv[])
 
     for (i = 0; tests[i].name != NULL; i++)
     {
+      /* bug_* tests document known bugs and are expected to fail
+       * (AT_XFAIL_IF in the .at files); a pass means the bug was fixed. */
+      int expect_fail = strncmp(tests[i].name, "bug_", 4) == 0;
+      int rc;
+
       h_reset();
-      if (tests[i].func() != 0)
+      rc = tests[i].func();
+      if (expect_fail && rc != 0)
+      {
+        fprintf(stderr, "  ^^^ expected failure (known bug) in test %s\n", tests[i].name);
+      }
+      else if (expect_fail)
+      {
+        fprintf(stderr, "UNEXPECTED PASS: %s - bug fixed? Remove AT_XFAIL_IF and "
+                "rename the test.\n", tests[i].name);
+        failed++;
+      }
+      else if (rc != 0)
       {
         fprintf(stderr, "  ^^^ in test %s\n", tests[i].name);
         failed++;

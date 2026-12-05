@@ -10,19 +10,16 @@ if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
 endif
 
-EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
+EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at \
+      KNOWN_BUGS_interface.md
 
 # Test programs
-check_PROGRAMS = test_interface_helpers test_interface_encoders test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects
+check_PROGRAMS = test_interface_encoders test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
 check_PROGRAMS += test_nominatim
 endif
-
-test_interface_helpers_SOURCES = test_interface_helpers.c
-test_interface_helpers_CPPFLAGS = -I$(top_srcdir)/src
-
 
 test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
 test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)

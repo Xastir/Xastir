@@ -148,3 +148,12 @@ AT_SETUP([interface encoder: fixed position truncation])
 AT_KEYWORDS([interface wire encoders truncation])
 AT_CHECK([test_interface_encoders fixed_position_truncation], [0], [ignore], [ignore])
 AT_CLEANUP
+
+AT_BANNER([interface.c known bugs (expected failures)])
+
+# Bug 1 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
+AT_SETUP([interface encoders: BUG agwpe V frame overflow])
+AT_KEYWORDS([interface wire encoders agwpe bug])
+AT_XFAIL_IF([true])
+AT_CHECK([test_interface_encoders bug_agwpe_v_frame_overflow], [0], [ignore], [ignore])
+AT_CLEANUP

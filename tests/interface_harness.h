@@ -35,6 +35,48 @@
  *     (util.c's own sec_now is renamed away at compile time).
  *   - TZ is forced to EST5 (UTC-5, no DST), so local time is 02:08:09.
  *   - altnet=1 / altnet_call="APZTST", so VERSIONFRM is "APZTST".
+ *
+ * Specification references
+ * ------------------------
+ * Tests that check behavior defined outside Xastir carry a comment of the
+ * form "Verifies: ... Source: [TAG ...]".  The tags are:
+ *
+ *   [APRS101]  APRS Protocol Reference, Protocol Version 1.0.1
+ *              (APRS Working Group, 2000), http://www.aprs.org/doc/APRS101.PDF
+ *              ch.3  APRS and AX.25 (UI frames, Control 0x03, PID 0xF0)
+ *              ch.4  Destination / path fields (APxxxx tocalls)
+ *              ch.5  Data Type Identifiers ('!', '=', '/', '@', ':', '}')
+ *              ch.6  Time and position formats, ambiguity, /A= altitude
+ *              ch.7  Data extensions (CSE/SPD, PHGphgd)
+ *              ch.8  Position report formats and comment lengths
+ *              ch.9  Compressed position format (base-91, csT)
+ *              ch.12 Weather reports (wind in the CSE/SPD slot)
+ *              ch.14 Messages
+ *              ch.17 Third-party traffic
+ *              ch.20 Symbols and overlays
+ *   [NEWN]     "Fixing the 144.39 APRS Network" New-N paradigm, Bob Bruninga,
+ *              http://www.aprs.org/fix14439.html (WIDE1-1,WIDE2-n paths;
+ *              paths beyond WIDE2-2 are antisocial)
+ *   [APRSIS]   APRS-IS server documentation, http://www.aprs-is.net/
+ *              (Connecting.aspx: lines end CR LF; q.aspx: client-originated
+ *              packets carry TCPIP* in the path)
+ *   [AX25]     AX.25 Link Access Protocol for Amateur Packet Radio v2.2
+ *              (TAPR, 1998), https://www.tapr.org/pdf/AX25.2.2.pdf
+ *              §3.12 address field encoding (shifted chars, SSID byte,
+ *              reserved bits, extension bit, H bit on repeater
+ *              addresses), §3.4 PID field, §4.3.3.6 UI frame (Control 0x03)
+ *   [KISS]     M. Chepponis, P. Karn, "The KISS TNC: A simple Host-to-TNC
+ *              communications protocol", 6th ARRL Computer Networking
+ *              Conference, 1987, http://www.ka9q.net/papers/kiss.html
+ *   [AGWPE]    AGWPE TCP/IP API Tutorial (AGWPE by SV2AGW): 36-byte header,
+ *              frame kinds 'M', 'V', 'P'.  Mirror:
+ *              https://www.on7lds.net/42/sites/default/files/AGWPEAPI.HTM
+ *   [TNC2]     TAPR TNC-2 command set (MYCALL, UNPROTO dest VIA path,
+ *              CONVERS; Ctrl-C returns to command mode), as implemented by
+ *              TNC-2 compatible firmware (TAPR TNC-2 / Kantronics / TNC2 clones)
+ *
+ * Tests without such a comment check Xastir-internal behavior (gates,
+ * logging, path rotation, popups) for which there is no external spec.
  */
 
 #ifndef INTERFACE_HARNESS_H
@@ -125,6 +167,13 @@ void h_set_wx(const char *wx, time_t t);
 
 /* The fixed instant sec_now() returns. */
 time_t h_clock(void);
+
+/* Fill the next ~32 KB of stack below the caller with a repeating string
+ * (shifted by 'shift' bytes).  Call it immediately before the function
+ * under test, from the same function, so any local the function under
+ * test fails to initialize holds this pattern instead of random bytes.
+ * Used by the bug_* tests to make uninitialized reads reproducible. */
+void h_poison_stack(const char *pattern, int shift);
 
 /* ------------------------------------------------------------------ */
 /* Wire access                                                         */
