@@ -139,6 +139,11 @@ AT_KEYWORDS([interface wire my_data agwpe path gate])
 AT_CHECK([test_output_my_data agwpe_igate], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_data: agwpe igate bad warns])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_igate_bad_warns], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_data: quirk agwpe igate overrides custom])
 AT_KEYWORDS([interface wire my_data quirk agwpe path gate])
 AT_CHECK([test_output_my_data quirk_agwpe_igate_overrides_custom], [0], [ignore], [ignore])
@@ -192,6 +197,11 @@ AT_CLEANUP
 AT_SETUP([output_my_data: port down or tx off])
 AT_KEYWORDS([interface wire my_data ])
 AT_CHECK([test_output_my_data port_down_or_tx_off], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc types up tx off])
+AT_KEYWORDS([interface wire my_data ])
+AT_CHECK([test_output_my_data tnc_types_up_tx_off], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([output_my_data: null and empty message])

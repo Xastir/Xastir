@@ -274,6 +274,11 @@ AT_KEYWORDS([interface wire aprs_data truncation wx])
 AT_CHECK([test_output_my_aprs_data wx_long_not_truncated], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: wx long compressed not truncated])
+AT_KEYWORDS([interface wire aprs_data truncation wx])
+AT_CHECK([test_output_my_aprs_data wx_long_compressed_not_truncated], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: quirk wx zulu truncated at 70])
 AT_KEYWORDS([interface wire aprs_data quirk truncation wx])
 AT_CHECK([test_output_my_aprs_data quirk_wx_zulu_truncated_at_70], [0], [ignore], [ignore])

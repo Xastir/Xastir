@@ -332,6 +332,7 @@ static int test_wx_uncompressed(void)
  *           ch.12 carries wind direction and speed in the compressed cs bytes;
  *           Xastir leaves csT blank and keeps 'ddd/sss' in the text. See
  *           bug_wx_compressed_wind_in_cs (KNOWN_BUGS_interface.md, bug 4).
+ *           This is opened as Issue # 412 on GitHub.
  */
 static int test_wx_compressed(void)
 {
@@ -1128,6 +1129,34 @@ static int test_wx_long_not_truncated(void)
 }
 
 /*
+ * Verifies: Weather data after a compressed position is not limited to the
+ *           compressed position-comment length (54). With the longest
+ *           weather string Xastir can hold (199 characters, wx_data[200])
+ *           the info field is 1 + 13 + 199 = 213 characters, all sent.
+ * Source:   [APRS101 ch.9, ch.12].
+ * Note:     The 256-character cap in the code cannot be reached: wx_data
+ *           limits the info field to 219 (uncompressed) or 213 (compressed).
+ */
+static int test_wx_long_compressed_not_truncated(void)
+{
+  char wx[200], info[400];
+
+  memset(wx, 'x', 199);
+  wx[199] = '\0';
+  memcpy(wx, WX, strlen(WX));
+  output_station_type = 4;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  h_set_wx(wx, h_clock());
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  snprintf(info, sizeof(info), "!/6RF_/L&x_   %s", wx);
+  if (expect_net(0, info)) return 1;
+  H_ASSERT_INT(1 + 13 + 199, P.info_len, "full WX string kept");
+  TEST_PASS("type 4 compressed WX posit is not cut at the posit limits");
+}
+
+/*
  * Verifies: Length handling of timestamped weather reports.
  * Source:   [APRS101 ch.12] (no position-comment limit applies to weather
  *           data).
@@ -1178,6 +1207,12 @@ static int test_quirk_wx_zulu_compressed_truncated_at_61(void)
 /* Gates and emergency mode                                            */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Global transmit_disable: no bytes on any port, and no display
+ *           line, log line, x_spider copy or popup. The path rotation does
+ *           not advance.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_gate_transmit_disable(void)
 {
   transmit_disable = 1;
@@ -1291,6 +1326,12 @@ static int test_emergency_not_sent(void)
 /* Multiple ports and repeated beacons                                 */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: Successive beacons on a command-mode TNC port use unproto paths
+ *           1, 2 and 3 in turn, then path 1 again, in the UNPROTO ... VIA
+ *           command.
+ * Source:   Xastir behavior (no spec rule). Command form per [TNC2].
+ */
 static int test_rotation_tnc(void)
 {
   static const char *paths[] = {"WIDE1-1", "WIDE2-1", "WIDE2-2", "WIDE1-1"};
@@ -1506,6 +1547,10 @@ static int test_x_spider(void)
  */
 static int test_bug_wx_compressed_wind_in_cs(void)
 {
+  unsigned char wire[600];
+  char line[600], *info;
+  int n;
+
   output_station_type = 4;
   transmit_compressed_posit = 1;
   my_symbol = '_';
@@ -1513,18 +1558,16 @@ static int test_bug_wx_compressed_wind_in_cs(void)
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
 
-  {
-    unsigned char wire[600];
-    char line[600], *info;
-    int n = h_wire(0, wire, (int)sizeof(wire) - 1);
+  /* No exact expected string exists (the right encoding is the bug), so
+   * strip the APRS-IS header and decode the info field into P instead. */
+  n = h_wire(0, wire, (int)sizeof(wire) - 1);
+  wire[n] = '\0';
+  snprintf(line, sizeof(line), "%s", (char *)wire);
+  TEST_ASSERT(strncmp(line, NET_HDR, strlen(NET_HDR)) == 0, "APRS-IS header");
+  info = line + strlen(NET_HDR);
+  info[strcspn(info, "\r\n")] = '\0';
+  H_ASSERT_POSIT(info, &P, "info field passes APRS validator");
 
-    wire[n] = '\0';
-    snprintf(line, sizeof(line), "%s", (char *)wire);
-    TEST_ASSERT(strncmp(line, NET_HDR, strlen(NET_HDR)) == 0, "APRS-IS header");
-    info = line + strlen(NET_HDR);
-    info[strcspn(info, "\r\n")] = '\0';
-    H_ASSERT_POSIT(info, &P, "info field passes APRS validator");
-  }
   TEST_ASSERT(P.compressed && P.sym_code == '_', "compressed weather posit");
   if (P.cs_kind != 1)
   {
@@ -1598,6 +1641,7 @@ int main(int argc, char *argv[])
     {"trunc_mobile_uncompressed", test_trunc_mobile_uncompressed},
     {"trunc_mobile_compressed", test_trunc_mobile_compressed},
     {"wx_long_not_truncated", test_wx_long_not_truncated},
+    {"wx_long_compressed_not_truncated", test_wx_long_compressed_not_truncated},
     {"quirk_wx_zulu_truncated_at_70", test_quirk_wx_zulu_truncated_at_70},
     {"quirk_wx_zulu_compressed_truncated_at_61", test_quirk_wx_zulu_compressed_truncated_at_61},
     {"gate_transmit_disable", test_gate_transmit_disable},

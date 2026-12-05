@@ -596,6 +596,32 @@ static int test_agwpe_igate(void)
 }
 
 /*
+ * Verifies: On an AGWPE port, an antisocial igate path such as WIDE7-7
+ *           raises the warning, and the frame is still sent with it as the
+ *           via. A sane igate path raises no warning.
+ * Source:   [NEWN].
+ * Note:     The AGWPE branch has its own copy of this check, separate from
+ *           the TNC one (tnc_igate_bad_warns).
+ */
+static int test_agwpe_igate_bad_warns(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  H_ASSERT_INT(0, h_popup_n, "no warning for a sane igate path");
+
+  h_reset();
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE7-7");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_agwpe(0, "WIDE7-7", MSG)) return 1;
+  H_ASSERT_INT(1, h_popup_n, "one warning");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
+  H_ASSERT_STR("WPUPCFT043", h_popup[0].b, "igate path warning text");
+  TEST_PASS("AGWPE, antisocial igate path: warn but still send");
+}
+
+/*
  * Verifies: On an AGWPE port the igate path beats a caller-supplied path, the
  *           reverse of the TNC order.
  * Source:   Xastir behavior. Pins quirk Q12 in KNOWN_BUGS_interface.md.
@@ -801,6 +827,35 @@ static int test_port_down_or_tx_off(void)
 }
 
 /*
+ * Verifies: Up ports of every TNC type with transmit_data=0 get nothing: no
+ *           MYCALL/UNPROTO/CONV commands, no data line, no frame, no display
+ *           line. The command writes and the data write are gated separately,
+ *           so each needs a port that is up with transmit off.
+ * Source:   Xastir behavior (no spec rule).
+ */
+static int test_tnc_types_up_tx_off(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
+  h_add_port(1, DEVICE_SERIAL_TNC_AUX_GPS, DEVICE_UP, H_TX_OFF);
+  h_add_port(2, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, H_TX_OFF);
+  h_add_port(3, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_OFF);
+  h_add_port(4, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, H_TX_OFF);
+  h_add_port(5, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_OFF);
+  h_add_port(6, DEVICE_AX25_TNC, DEVICE_UP, H_TX_OFF);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "SERIAL_TNC: no commands, no data");
+  TEST_ASSERT(wire_empty(1), "SERIAL_TNC_AUX_GPS: no commands, no data");
+  TEST_ASSERT(wire_empty(2), "SERIAL_TNC_HSP_GPS: no commands, no data");
+  TEST_ASSERT(wire_empty(3), "SERIAL_KISS_TNC: no frame");
+  TEST_ASSERT(wire_empty(4), "SERIAL_MKISS_TNC: no frame");
+  TEST_ASSERT(wire_empty(5), "NET_AGWPE: no frame");
+  H_ASSERT_INT(0, (long)port_data[6].bytes_output,
+               "AX25_TNC: nothing to data_out_ax25");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  TEST_PASS("TNC-type ports that are up with transmit off get nothing");
+}
+
+/*
  * Verifies: A NULL or empty message is ignored: no bytes, log, display or local
  *           decode.
  * Source:   Xastir behavior (no spec rule).
@@ -821,6 +876,11 @@ static int test_null_and_empty_message(void)
 /* Logs, x_spider, local decode                                        */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: The net log line is the APRS-IS header plus the message, with no
+ *           CR, written to net.log.
+ * Source:   Xastir behavior (no spec rule). Header form per [APRSIS].
+ */
 static int test_log_net(void)
 {
   log_net_data = 1;
@@ -1057,6 +1117,7 @@ int main(int argc, char *argv[])
     {"agwpe_custom", test_agwpe_custom},
     {"agwpe_default_keyword", test_agwpe_default_keyword},
     {"agwpe_igate", test_agwpe_igate},
+    {"agwpe_igate_bad_warns", test_agwpe_igate_bad_warns},
     {"quirk_agwpe_igate_overrides_custom", test_quirk_agwpe_igate_overrides_custom},
     {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},
     {"raw_net", test_raw_net},
@@ -1068,6 +1129,7 @@ int main(int argc, char *argv[])
     {"gate_transmit_disable_loopback", test_gate_transmit_disable_loopback},
     {"loopback_only", test_loopback_only},
     {"port_down_or_tx_off", test_port_down_or_tx_off},
+    {"tnc_types_up_tx_off", test_tnc_types_up_tx_off},
     {"null_and_empty_message", test_null_and_empty_message},
     {"log_net", test_log_net},
     {"log_tnc", test_log_tnc},

@@ -476,6 +476,12 @@ static int test_agwpe_bare_header(void)
 /* select_unproto_path                                                 */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: select_unproto_path() returns unproto paths 1, 2, 3, then 1 again
+ *           on successive calls, with unprotonum pointing at the next slot.
+ *           Sane paths raise no warning.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_path_round_robin(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
@@ -556,6 +562,11 @@ static int test_path_bad_warns(void)
 /* port_write_string                                                   */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Verifies: port_write_string() appends the exact bytes to the port's transmit
+ *           ring buffer, in order. NULL and empty strings write nothing.
+ * Source:   Xastir behavior (no spec rule).
+ */
 static int test_write_append(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
