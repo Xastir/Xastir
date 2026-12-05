@@ -8,7 +8,8 @@ suite's job is to pin current behavior before the refactor described in
 - **Bugs** (this part) are clearly wrong: memory errors, or packets that
   break the APRS / AGWPE specs. Each has an expected-fail `bug_*` test that
   asserts the correct behavior (`AT_XFAIL_IF`), and a ready-to-file GitHub
-  issue below.
+  issue below. Bug 5 is the exception: it is in `db.c`, outside the code
+  these tests can run, so it has no test.
 - **Quirks** ([second part](#pinned-quirks)) are inconsistent or surprising
   but not clearly wrong, or their correct form needs a design decision first.
   Each has a `quirk_*` test that pins today's exact behavior, so a refactor
@@ -20,6 +21,7 @@ suite's job is to pin current behavior before the refactor described in
 | 2 | AGWPE "DIRECT PATH" sends a 'V' frame with one empty via | `test_output_my_data bug_agwpe_direct_path_m_frame` | Yes |
 | 3 | Raw (type 1) data on a KISS port uses an uninitialized path | `test_output_my_data bug_raw_kiss_uninitialized_path` | No current caller |
 | 4 | Compressed weather posits put the wind in the text instead of the `cs` bytes | `test_output_my_aprs_data bug_wx_compressed_wind_in_cs` | Yes |
+| 5 | `relay_digipeat()` (db.c) sends AGWPE digipeats to the wrong radio port | None ([why](#how-it-was-verified)) | Only by editing the config file |
 
 Run them with:
 
@@ -39,7 +41,8 @@ the bug has been fixed. To retire a bug:
    - bug 2: `quirk_agwpe_direct_sends_empty_via`
    - bug 4: `wx_compressed` and `wx_zulu_compressed`
 
-Line numbers below refer to `src/interface.c` at commit `6fe028c3`.
+Line numbers below refer to `src/interface.c` and `src/db.c` at commit
+`6fe028c3`.
 
 ---
 
@@ -92,16 +95,19 @@ sent with a multi-hop path can reach it.
 
 ### How the test detects it
 
-`bug_agwpe_v_frame_overflow` passes 502 bytes of data with two vias
-(1 + 20 + 502 = 523 bytes). The data pointer is placed at the start of an
-inaccessible (`PROT_NONE`) page, and the call runs in a forked child:
+`bug_agwpe_v_frame_overflow` passes a valid, readable 512-byte info
+buffer with 8 vias (1 + 80 + 512 = 593 bytes of data field). The call runs
+in a forked child:
 
-- **Buggy code** reads the data before checking the size, so the child
-  dies with SIGSEGV or SIGBUS.
-- **Fixed code** returns before touching the data, so the child exits
-  cleanly having sent nothing.
+- **Buggy code** copies the data before checking the size and writes 81
+  bytes past the end of its stack buffer. The compiler's stack protector,
+  on by default in gcc and clang, aborts the child (SIGABRT).
+- **Fixed code** stays inside its buffer and sends nothing, so the child
+  exits cleanly. A fix may read the input in any order; only writing out
+  of bounds or sending the frame fails the test.
 
-This works the same on every platform, with or without FORTIFY.
+If the test is built without a stack protector it skips (exit 77), because
+the overflow could then go unnoticed and look like a pass.
 
 ### Suggested fix
 
@@ -466,6 +472,152 @@ convert it.
 > or PHG, and drop the leading `ddd/sss` from the weather text.
 >
 > Found by the interface.c regression suite (tests/KNOWN_BUGS_interface.md, bug 4).
+
+---
+
+## Bug 5: `relay_digipeat()` sends AGWPE digipeats to the wrong radio port
+
+Found while reviewing the AGWPE radio-port checks. This bug is in `db.c`,
+not `interface.c`, so the regression suite cannot test it (see
+[How it was verified](#how-it-was-verified)).
+
+### Details
+
+An AGWPE interface stores its radio port in
+`devices[port].device_host_filter_string`, a text field reused from the
+APRS-IS filter. The AGWPE configuration dialog's "Radio Port" field writes
+it, and the user numbers ports from 1, as AGWPE's own port list does
+("Port1", "Port2").
+
+The AGWPE frame header numbers radio ports from 0. Its Port field is
+`{0=Port1,1=Port2,…}` for the 'M' and 'V' unproto frames ([AGWPE]). So
+every caller of `send_agwpe_packet()` must pass the configured number
+minus 1. Both live callers in `interface.c` do:
+
+```c
+atoi(devices[port].device_host_filter_string) - 1, // AGWPE RadioPort   lines 7814, 8423
+```
+
+`relay_digipeat()` in `db.c` does not:
+
+```c
+send_agwpe_packet(port, // Xastir interface port
+                  atoi(devices[port].device_host_filter_string), // AGWPE RadioPort   line 16393
+```
+
+So a digipeated packet goes to the radio port after the one configured.
+On a one-radio AGWPE setup (Radio Port "1") it is sent to AGWPE port 1,
+which doesn't exist; on a two-radio setup it goes out on the wrong radio.
+Xastir's own beacons and messages from the same interface go to the right
+port.
+
+### History
+
+The off-by-one is a leftover from a numbering change:
+
+- April 2003, commit `299bde67` ("Setting up for relay digipeating using
+  AGWPE interfaces. Untested."): adds the `db.c` call with
+  `atoi(device_host_filter_string)`, the same form every AGWPE call used
+  until 2004, when the dialog's default Radio Port was still `"0"`.
+- August 2004, commit `cbce30e5` ("Fixes for AGWPE"): switches the radio
+  port to 1-based numbering. It changes the dialog default from `"0"` to
+  `"1"` and every `send_agwpe_packet()` call in `interface.c` to
+  `atoi(...) - 1`. It doesn't touch `db.c`.
+
+### When it happens
+
+Rarely. `relay_digipeat()` only acts on an interface whose
+`relay_digipeat` setting is 1 (it also needs transmit enabled for the
+interface and globally). For AGWPE interfaces the GUI keeps that setting
+off:
+
+- The "relay digipeat" toggle in the AGWPE dialog is always greyed out
+  (`interface_gui.c` lines 8204 and 8240, with the comment "Keep this
+  statement until we get relay digipeating functional for this
+  interface").
+- Pressing OK in that dialog forces `devices[AGWPE_port].relay_digipeat = 0`
+  (line 7592).
+
+The config file loader doesn't know about that restriction. `xa_config.c`
+reads `DEVICEn_RELAY_DIGIPEAT` for every interface type with a default of
+**1** (line 2246, `get_int(name, 0, 1, 1)`). So an AGWPE interface relay
+digipeats if:
+
+- the user edits `xastir.cnf` to set it to 1, or
+- the key is missing from a hand-written or edited config file, and the
+  AGWPE dialog has not been saved since.
+
+Anyone turning on relay digipeating for AGWPE, for example by re-enabling
+the toggle, would hit this immediately.
+
+### How it was verified
+
+- **The spec:** the AGWPE TCP/IP API tutorial (LU7DID and SV2AGW, [AGWPE])
+  gives the header Port field as `[0..n]`, with Port 2 sent as `0x01`, and
+  the 'M' and 'V' tables say "Port to send the unproto frame thru
+  {0=Port1,1=Port2,…}".
+- **The code:** every other live AGWPE call subtracts 1 (`interface.c`
+  lines 7814 and 8423), and the suite checks that mapping:
+  `agwpe_radio_port` configures Radio Port `"3"` and expects 2 in the frame
+  header, for both `output_my_aprs_data()` and `output_my_data()`.
+- **The history:** the 2004 commit above changed the numbering everywhere
+  except `db.c`.
+- **Not verified:** no run against a real AGWPE. The rest of the AGWPE
+  branch of `relay_digipeat()` was marked "Untested" when written and may
+  have other problems.
+
+There is no expected-fail test. `relay_digipeat()` is in `db.c`, and the
+only test program that links `db.c` (`test_db`) stubs the interface layer
+with untyped placeholders (`void *devices = NULL;`, a no-argument
+`send_agwpe_packet`). Testing it needs a real `devices[]` table and a
+recording `send_agwpe_packet()`, i.e. a harness for `db.c` like the one
+`interface_harness.c` provides for `interface.c`.
+
+### Suggested fix
+
+Subtract 1 in `relay_digipeat()`, as the `interface.c` callers do:
+
+```c
+atoi(devices[port].device_host_filter_string) - 1, // AGWPE RadioPort
+```
+
+Better, add one helper, such as `agwpe_radio_port(int port)`, and use it at
+all three call sites so they can't drift apart again.
+
+### GitHub issue
+
+**Title:** relay_digipeat(): AGWPE digipeats are sent to the wrong radio port (off by one)
+
+**Body:**
+
+> `relay_digipeat()` in src/db.c passes
+> `atoi(devices[port].device_host_filter_string)` as the AGWPE radio port.
+> The "Radio Port" setting is 1-based, but the AGWPE header's Port field is
+> 0-based (`{0=Port1,1=Port2,…}` in the AGWPE TCP/IP API). The transmit
+> calls in src/interface.c (`output_my_aprs_data()`, `output_my_data()`)
+> correctly pass `atoi(...) - 1`.
+>
+> As a result, digipeated packets go to the radio port after the configured
+> one: a nonexistent port on a single-radio setup, or the wrong radio on a
+> multi-radio setup.
+>
+> History: the db.c call was added in 2003 (299bde67, "Untested."). In 2004
+> cbce30e5 switched the Radio Port setting to 1-based and added `- 1` to
+> every call in interface.c, but not to db.c.
+>
+> Reachability is limited: the AGWPE dialog greys out the relay-digipeat
+> toggle and saves it as 0. But xa_config.c loads `DEVICEn_RELAY_DIGIPEAT`
+> for every interface type with a default of 1, so a hand-edited config can
+> enable it.
+>
+> **Expected:** with Radio Port "1", digipeated frames use AGWPE port 0,
+> like the station's own beacons.
+>
+> **Suggested fix:** use `atoi(devices[port].device_host_filter_string) - 1`
+> in relay_digipeat(), ideally via one shared helper for all AGWPE callers.
+>
+> Found while reviewing the interface.c regression suite
+> (tests/KNOWN_BUGS_interface.md, bug 5).
 
 ---
 

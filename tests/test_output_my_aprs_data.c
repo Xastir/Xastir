@@ -142,7 +142,8 @@ static int expect_agwpe(int port, const char *vias, const char *info)
     return 1;
   }
   H_ASSERT_INT('V', f[0].kind, "AGWPE frame kind");
-  H_ASSERT_INT(0, f[0].radio_port, "AGWPE radio port (filter string \"1\" - 1)");
+  H_ASSERT_INT(atoi(devices[port].device_host_filter_string) - 1, f[0].radio_port,
+               "AGWPE radio port (configured port number - 1)");
   H_ASSERT_INT(0xF0, f[0].pid, "AGWPE PID");
   H_ASSERT_STR(H_CALL, f[0].from, "AGWPE From");
   H_ASSERT_STR(H_TOCALL, f[0].to, "AGWPE To");
@@ -1394,6 +1395,22 @@ static int test_rotation_agwpe(void)
 }
 
 /*
+ * Verifies: The beacon goes to the AGWPE radio port configured for the
+ *           interface. The configured port is 1-based ("3"); the frame
+ *           header carries it 0-based (2).
+ * Source:   [AGWPE] (Port field, bytes 0-3, 0-based).
+ */
+static int test_agwpe_radio_port(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  snprintf(devices[0].device_host_filter_string,
+           sizeof(devices[0].device_host_filter_string), "3");
+  output_my_aprs_data();
+  if (expect_agwpe(0, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
+  TEST_PASS("AGWPE: beacon sent to the configured radio port");
+}
+
+/*
  * Verifies: Each port gets its own framing of the same info field: TNC-2
  *           command mode, APRS-IS line, KISS UI frame, AGWPE 'V' frame.
  * Source:   [TNC2], [APRSIS], [KISS], [AX25], [AGWPE].
@@ -1713,6 +1730,7 @@ int main(int argc, char *argv[])
     {"rotation_tnc", test_rotation_tnc},
     {"rotation_kiss", test_rotation_kiss},
     {"rotation_agwpe", test_rotation_agwpe},
+    {"agwpe_radio_port", test_agwpe_radio_port},
     {"multi_port", test_multi_port},
     {"mixed_port_states", test_mixed_port_states},
     {"quirk_tnc_log_path_from_skipped_port", test_quirk_tnc_log_path_from_skipped_port},

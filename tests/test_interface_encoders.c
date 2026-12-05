@@ -38,7 +38,6 @@
 
 #include "interface_harness.h"
 
-#include <sys/mman.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -704,27 +703,28 @@ static int test_fixed_position_truncation(void)
  * BUG 1: send_agwpe_packet() stack buffer overflow on oversized 'V' frames.
  *
  * Verifies: a 'V' frame whose data field (1 via-count byte + 10 bytes per
- * via + info) would exceed 512 bytes is rejected BEFORE the info is copied
- * into the 548-byte frame buffer.
+ * via + info) would exceed 512 bytes is not sent, and the call does not
+ * write past its 548-byte frame buffer.
  * Source: [AGWPE] ('V' data field layout); 512-byte limit is Xastir's own.
  *
- * How the bug is detected: the info bytes are placed at the start of an
- * inaccessible (PROT_NONE) page.  The current code strncpy()s them into
- * output_string[] before checking the size, so it touches that page and
- * dies with SIGSEGV/SIGBUS.  Code that checks the size first never reads
- * them.  The call runs in a child process so the crash can be reported.
+ * How the bug is detected: the caller passes a valid, readable 512-byte
+ * info buffer with 8 vias (1 + 80 + 512 = 593 bytes of data field). The
+ * current code copies it into output_string[] before checking the size,
+ * writing 81 bytes past the end of that stack buffer. The compiler's stack
+ * protector (on by default in gcc and clang) then aborts the process. The
+ * call runs in a child process so the abort can be reported. Any fix that
+ * stays inside its buffer passes, whatever order it reads the input in.
+ * Without a stack protector the overflow cannot be seen reliably, so the
+ * test skips (exit 77) instead of risking a false pass.
  */
 static int test_bug_agwpe_v_frame_overflow(void)
 {
-  long pg = sysconf(_SC_PAGESIZE);
-  unsigned char *map;
+#if defined(__SSP__) || defined(__SSP_STRONG__) || defined(__SSP_ALL__)
+  static unsigned char info[512];
   pid_t pid;
   int status = 0;
 
-  map = mmap(NULL, (size_t)(2 * pg), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  TEST_ASSERT(map != MAP_FAILED, "mmap");
-  TEST_ASSERT(mprotect(map + pg, (size_t)pg, PROT_NONE) == 0, "mprotect");
-
+  memset(info, 'x', sizeof(info));
   fflush(stdout);
   fflush(stderr);
   pid = fork();
@@ -733,24 +733,29 @@ static int test_bug_agwpe_v_frame_overflow(void)
   {
     unsigned char wire[64];
 
-    /* 1 + 2*10 + 502 = 523 > 512, but 502 alone passes the first check */
     h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
     send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
-                      (unsigned char *)"WIDE1-1,WIDE2-1", map + pg, 502);
+                      (unsigned char *)"WIDE1-1,WIDE2-1,WIDE2-2,WIDE3-3,"
+                      "WIDE4-4,WIDE5-5,WIDE6-6,WIDE7-7",
+                      info, (int)sizeof(info));
     _exit(h_wire(0, wire, sizeof(wire)) == 0 ? 0 : 3);
   }
   waitpid(pid, &status, 0);
-  munmap(map, (size_t)(2 * pg));
 
   if (WIFSIGNALED(status))
   {
-    fprintf(stderr, "FAIL: send_agwpe_packet() was killed by signal %d: it copied the "
-            "info field into its 548-byte buffer before rejecting the oversized frame "
+    fprintf(stderr, "FAIL: send_agwpe_packet() was killed by signal %d: it wrote "
+            "past its 548-byte frame buffer before rejecting the oversized frame "
             "(stack buffer overflow)\n", WTERMSIG(status));
     return 1;
   }
   H_ASSERT_INT(0, WEXITSTATUS(status), "oversized 'V' frame must not be sent");
-  TEST_PASS("oversized AGWPE 'V' frame rejected before copying");
+  TEST_PASS("oversized AGWPE 'V' frame rejected without overflowing");
+#else
+  fprintf(stderr, "SKIP: built without a stack protector; the overflow "
+          "cannot be detected reliably\n");
+  return 77;
+#endif
 }
 
 

@@ -139,8 +139,9 @@ static int expect_kiss(int port, const char *header, const char *info)
 }
 
 /*
- * Verifies: Exactly one valid AGWPE 'V' frame with the expected From/To and
- *           vias; the info field has no CR.
+ * Verifies: Exactly one valid AGWPE 'V' frame for the port's configured radio
+ *           port, with PID 0xF0, the expected From/To and vias; the info
+ *           field has no CR.
  * Source:   [AGWPE].
  */
 static int expect_agwpe(int port, const char *vias, const char *info)
@@ -156,6 +157,9 @@ static int expect_agwpe(int port, const char *vias, const char *info)
     return 1;
   }
   H_ASSERT_INT('V', f[0].kind, "AGWPE kind");
+  H_ASSERT_INT(atoi(devices[port].device_host_filter_string) - 1, f[0].radio_port,
+               "AGWPE radio port (configured port number - 1)");
+  H_ASSERT_INT(0xF0, f[0].pid, "AGWPE PID");
   H_ASSERT_STR(H_CALL, f[0].from, "AGWPE From");
   H_ASSERT_STR(H_TOCALL, f[0].to, "AGWPE To");
   for (i = 0; i < f[0].nvia; i++)
@@ -593,6 +597,22 @@ static int test_agwpe_igate(void)
   output_my_data(MSG, -1, 0, 0, 1, NULL);
   if (expect_agwpe(0, "WIDE2-1", MSG)) return 1;
   TEST_PASS("AGWPE, igate path");
+}
+
+/*
+ * Verifies: The frame goes to the AGWPE radio port configured for the
+ *           interface. The configured port is 1-based ("3"); the frame
+ *           header carries it 0-based (2).
+ * Source:   [AGWPE] (Port field, bytes 0-3, 0-based).
+ */
+static int test_agwpe_radio_port(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  snprintf(devices[0].device_host_filter_string,
+           sizeof(devices[0].device_host_filter_string), "3");
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_agwpe(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("AGWPE: frame sent to the configured radio port");
 }
 
 /*
@@ -1179,6 +1199,7 @@ int main(int argc, char *argv[])
     {"agwpe_custom", test_agwpe_custom},
     {"agwpe_default_keyword", test_agwpe_default_keyword},
     {"agwpe_igate", test_agwpe_igate},
+    {"agwpe_radio_port", test_agwpe_radio_port},
     {"agwpe_igate_bad_warns", test_agwpe_igate_bad_warns},
     {"quirk_agwpe_igate_overrides_custom", test_quirk_agwpe_igate_overrides_custom},
     {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},

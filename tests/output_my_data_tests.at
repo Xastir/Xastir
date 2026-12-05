@@ -139,6 +139,11 @@ AT_KEYWORDS([interface wire my_data agwpe path gate])
 AT_CHECK([test_output_my_data agwpe_igate], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_data: agwpe radio port])
+AT_KEYWORDS([interface wire my_data agwpe])
+AT_CHECK([test_output_my_data agwpe_radio_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_data: agwpe igate bad warns])
 AT_KEYWORDS([interface wire my_data agwpe path gate])
 AT_CHECK([test_output_my_data agwpe_igate_bad_warns], [0], [ignore], [ignore])

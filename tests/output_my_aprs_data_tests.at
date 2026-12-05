@@ -334,6 +334,11 @@ AT_KEYWORDS([interface wire aprs_data agwpe path])
 AT_CHECK([test_output_my_aprs_data rotation_agwpe], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: agwpe radio port])
+AT_KEYWORDS([interface wire aprs_data agwpe])
+AT_CHECK([test_output_my_aprs_data agwpe_radio_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: multi port])
 AT_KEYWORDS([interface wire aprs_data ])
 AT_CHECK([test_output_my_aprs_data multi_port], [0], [ignore], [ignore])
