@@ -68,6 +68,10 @@ test-suite.log
 tests/*.log
 tests/test_db
 tests/test_interface_helpers
+tests/test_interface_encoders
+tests/test_output_my_aprs_data
+tests/test_output_my_data
+tests/libtest_xutil.a
 tests/atconfig
 tests/testsuite
 tests/package.m4

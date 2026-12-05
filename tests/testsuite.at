@@ -9,11 +9,13 @@ AT_COLOR_TESTS
 # Include interface helper function tests
 m4_include([interface_helpers.at])
 
+# interface.c transmit paths: low-level encoders, own posits, messages/objects
+m4_include([interface_encoders_tests.at])
+m4_include([output_my_aprs_data_tests.at])
+m4_include([output_my_data_tests.at])
+
 # Include database function tests
 m4_include([db_tests.at])
-
-# Include output_my_aprs_data function tests
-m4_include([output_my_aprs_data_tests.at])
 
 # Include object utility function tests
 m4_include([object_utils_tests.at])

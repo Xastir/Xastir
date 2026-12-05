@@ -1,123 +1,370 @@
-# output_my_aprs_data_tests.at - Autotest suite for output_my_aprs_data function
+# output_my_aprs_data_tests.at - one AT_SETUP per entry in the test table of test_output_my_aprs_data.c.
+# Keep the two in sync when adding tests. On failure the program prints
+# the exact expected and actual bytes (see testsuite.log).
 
-AT_BANNER([output_my_aprs_data function tests])
+AT_BANNER([output_my_aprs_data() wire output])
 
-# Test: transmit_disabled
-AT_SETUP([output_my_aprs_data: transmit disabled])
-AT_CHECK([test_output_my_aprs_data transmit_disabled], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: fixed uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data fixed_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: transmit_disabled_with_emergency
-AT_SETUP([output_my_aprs_data: transmit disabled with emergency beacon])
-AT_CHECK([test_output_my_aprs_data transmit_disabled_with_emergency], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: fixed compressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data fixed_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: no_active_interfaces
-AT_SETUP([output_my_aprs_data: no active interfaces])
-AT_CHECK([test_output_my_aprs_data no_active_interfaces], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile local uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_local_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: basic_position_output
-AT_SETUP([output_my_aprs_data: basic position output])
-AT_CHECK([test_output_my_aprs_data basic_position_output], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile local compressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_local_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: network_stream_output
-AT_SETUP([output_my_aprs_data: network stream output])
-AT_CHECK([test_output_my_aprs_data network_stream_output], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile zulu dhm uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_zulu_dhm_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: interface_down
-AT_SETUP([output_my_aprs_data: interface down])
-AT_CHECK([test_output_my_aprs_data interface_down], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile zulu dhm compressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_zulu_dhm_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: transmit_disabled_on_interface
-AT_SETUP([output_my_aprs_data: transmit disabled on interface])
-AT_CHECK([test_output_my_aprs_data transmit_disabled_on_interface], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile zulu hms uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_zulu_hms_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: mobile_local_time_format
-AT_SETUP([output_my_aprs_data: mobile local time format])
-AT_CHECK([test_output_my_aprs_data mobile_local_time_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: mobile zulu hms compressed])
+AT_KEYWORDS([interface wire aprs_data compressed])
+AT_CHECK([test_output_my_aprs_data mobile_zulu_hms_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: mobile_zulu_datetime_format
-AT_SETUP([output_my_aprs_data: mobile zulu datetime format])
-AT_CHECK([test_output_my_aprs_data mobile_zulu_datetime_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: mobile_zulu_time_with_seconds_format
-AT_SETUP([output_my_aprs_data: mobile zulu time with seconds format])
-AT_CHECK([test_output_my_aprs_data mobile_zulu_time_with_seconds_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx compressed])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Core Position Formatting Tests
-
-# Test: uncompressed_fixed_basic
-AT_SETUP([output_my_aprs_data: uncompressed fixed basic])
-AT_CHECK([test_output_my_aprs_data uncompressed_fixed_basic], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx none falls back fixed])
+AT_KEYWORDS([interface wire aprs_data wx])
+AT_CHECK([test_output_my_aprs_data wx_none_falls_back_fixed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: uncompressed_fixed_phg
-AT_SETUP([output_my_aprs_data: uncompressed fixed with PHG])
-AT_CHECK([test_output_my_aprs_data uncompressed_fixed_phg], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx zulu uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_zulu_uncompressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: uncompressed_mobile_course_speed
-AT_SETUP([output_my_aprs_data: uncompressed mobile with course/speed])
-AT_CHECK([test_output_my_aprs_data uncompressed_mobile_course_speed], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx zulu compressed])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_zulu_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: uncompressed_fixed_altitude
-AT_SETUP([output_my_aprs_data: uncompressed fixed with altitude])
-AT_CHECK([test_output_my_aprs_data uncompressed_fixed_altitude], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: wx zulu none falls back fixed])
+AT_KEYWORDS([interface wire aprs_data wx])
+AT_CHECK([test_output_my_aprs_data wx_zulu_none_falls_back_fixed], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: compressed_fixed_basic
-AT_SETUP([output_my_aprs_data: compressed fixed basic])
-AT_CHECK([test_output_my_aprs_data compressed_fixed_basic], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: message capable equals])
+AT_KEYWORDS([interface wire aprs_data ])
+AT_CHECK([test_output_my_aprs_data message_capable_equals], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: message_type_equals
-AT_SETUP([output_my_aprs_data: message type equals])
-AT_CHECK([test_output_my_aprs_data message_type_equals], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: quirk timestamp ignores message type])
+AT_KEYWORDS([interface wire aprs_data quirk])
+AT_CHECK([test_output_my_aprs_data quirk_timestamp_ignores_message_type], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: message_type_exclamation
-AT_SETUP([output_my_aprs_data: message type exclamation])
-AT_CHECK([test_output_my_aprs_data message_type_exclamation], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: altnet off uses real tocall])
+AT_KEYWORDS([interface wire aprs_data net])
+AT_CHECK([test_output_my_aprs_data altnet_off_uses_real_tocall], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Device-specific Formatting Tests
-
-# Test: network_stream_format
-AT_SETUP([output_my_aprs_data: network stream format])
-AT_CHECK([test_output_my_aprs_data network_stream_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev serial tnc])
+AT_KEYWORDS([interface wire aprs_data tnc])
+AT_CHECK([test_output_my_aprs_data dev_serial_tnc], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: serial_tnc_format
-AT_SETUP([output_my_aprs_data: serial TNC format])
-AT_CHECK([test_output_my_aprs_data serial_tnc_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev aux gps])
+AT_KEYWORDS([interface wire aprs_data tnc])
+AT_CHECK([test_output_my_aprs_data dev_aux_gps], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: kiss_tnc_format
-AT_SETUP([output_my_aprs_data: KISS TNC format])
-AT_CHECK([test_output_my_aprs_data kiss_tnc_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev hsp gps])
+AT_KEYWORDS([interface wire aprs_data tnc])
+AT_CHECK([test_output_my_aprs_data dev_hsp_gps], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: agwpe_format
-AT_SETUP([output_my_aprs_data: AGWPE format])
-AT_CHECK([test_output_my_aprs_data agwpe_format], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev custom converse])
+AT_KEYWORDS([interface wire aprs_data ])
+AT_CHECK([test_output_my_aprs_data dev_custom_converse], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: multiple_interfaces
-AT_SETUP([output_my_aprs_data: multiple interfaces])
-AT_CHECK([test_output_my_aprs_data multiple_interfaces], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev kiss])
+AT_KEYWORDS([interface wire aprs_data kiss])
+AT_CHECK([test_output_my_aprs_data dev_kiss], [0], [ignore], [ignore])
 AT_CLEANUP
 
-# Test: mixed_interface_states
-AT_SETUP([output_my_aprs_data: mixed interface states])
-AT_CHECK([test_output_my_aprs_data mixed_interface_states], [0], [ignore], [ignore])
+AT_SETUP([output_my_aprs_data: dev mkiss])
+AT_KEYWORDS([interface wire aprs_data kiss])
+AT_CHECK([test_output_my_aprs_data dev_mkiss], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: dev agwpe])
+AT_KEYWORDS([interface wire aprs_data agwpe])
+AT_CHECK([test_output_my_aprs_data dev_agwpe], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: dev ax25 kernel])
+AT_KEYWORDS([interface wire aprs_data ax25])
+AT_CHECK([test_output_my_aprs_data dev_ax25_kernel], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: dev non tnc ignored])
+AT_KEYWORDS([interface wire aprs_data tnc])
+AT_CHECK([test_output_my_aprs_data dev_non_tnc_ignored], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos south east])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_south_east], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos south east compressed])
+AT_KEYWORDS([interface wire aprs_data compressed position])
+AT_CHECK([test_output_my_aprs_data pos_south_east_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos zero padded])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_zero_padded], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos round down])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_round_down], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos minute carry])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_minute_carry], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos alternate table])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_alternate_table], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos overlay])
+AT_KEYWORDS([interface wire aprs_data position])
+AT_CHECK([test_output_my_aprs_data pos_overlay], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: pos overlay compressed])
+AT_KEYWORDS([interface wire aprs_data compressed position])
+AT_CHECK([test_output_my_aprs_data pos_overlay_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: ambiguity uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed position])
+AT_CHECK([test_output_my_aprs_data ambiguity_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: ambiguity compressed])
+AT_KEYWORDS([interface wire aprs_data compressed position])
+AT_CHECK([test_output_my_aprs_data ambiguity_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: phg fixed])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data phg_fixed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: phg too short dropped])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data phg_too_short_dropped], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: phg not on mobile])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data phg_not_on_mobile], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: phg compressed range])
+AT_KEYWORDS([interface wire aprs_data compressed extension])
+AT_CHECK([test_output_my_aprs_data phg_compressed_range], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: course speed uncompressed])
+AT_KEYWORDS([interface wire aprs_data compressed extension])
+AT_CHECK([test_output_my_aprs_data course_speed_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: course 360])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data course_360], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: course speed compressed])
+AT_KEYWORDS([interface wire aprs_data compressed extension])
+AT_CHECK([test_output_my_aprs_data course_speed_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk fixed compressed keeps course])
+AT_KEYWORDS([interface wire aprs_data quirk compressed extension])
+AT_CHECK([test_output_my_aprs_data quirk_fixed_compressed_keeps_course], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: altitude fixed with phg])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data altitude_fixed_with_phg], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: altitude mobile])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data altitude_mobile], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: altitude negative])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data altitude_negative], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: altitude absent without time])
+AT_KEYWORDS([interface wire aprs_data extension])
+AT_CHECK([test_output_my_aprs_data altitude_absent_without_time], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk compressed drops altitude])
+AT_KEYWORDS([interface wire aprs_data quirk compressed extension])
+AT_CHECK([test_output_my_aprs_data quirk_compressed_drops_altitude], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: trunc fixed uncompressed])
+AT_KEYWORDS([interface wire aprs_data truncation compressed])
+AT_CHECK([test_output_my_aprs_data trunc_fixed_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: trunc fixed compressed])
+AT_KEYWORDS([interface wire aprs_data truncation compressed])
+AT_CHECK([test_output_my_aprs_data trunc_fixed_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: trunc mobile uncompressed])
+AT_KEYWORDS([interface wire aprs_data truncation compressed])
+AT_CHECK([test_output_my_aprs_data trunc_mobile_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: trunc mobile compressed])
+AT_KEYWORDS([interface wire aprs_data truncation compressed])
+AT_CHECK([test_output_my_aprs_data trunc_mobile_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: wx long not truncated])
+AT_KEYWORDS([interface wire aprs_data truncation wx])
+AT_CHECK([test_output_my_aprs_data wx_long_not_truncated], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk wx zulu truncated at 70])
+AT_KEYWORDS([interface wire aprs_data quirk truncation wx])
+AT_CHECK([test_output_my_aprs_data quirk_wx_zulu_truncated_at_70], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk wx zulu compressed truncated at 61])
+AT_KEYWORDS([interface wire aprs_data quirk truncation compressed wx])
+AT_CHECK([test_output_my_aprs_data quirk_wx_zulu_compressed_truncated_at_61], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: gate transmit disable])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data gate_transmit_disable], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: gate transmit disable emergency])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data gate_transmit_disable_emergency], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: gate posit tx disable])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data gate_posit_tx_disable], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk down port still rotates path])
+AT_KEYWORDS([interface wire aprs_data quirk path])
+AT_CHECK([test_output_my_aprs_data quirk_down_port_still_rotates_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: emergency sent])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data emergency_sent], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: emergency not sent])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data emergency_not_sent], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: rotation tnc])
+AT_KEYWORDS([interface wire aprs_data tnc path])
+AT_CHECK([test_output_my_aprs_data rotation_tnc], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: rotation kiss])
+AT_KEYWORDS([interface wire aprs_data kiss path])
+AT_CHECK([test_output_my_aprs_data rotation_kiss], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: rotation agwpe])
+AT_KEYWORDS([interface wire aprs_data agwpe path])
+AT_CHECK([test_output_my_aprs_data rotation_agwpe], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: multi port])
+AT_KEYWORDS([interface wire aprs_data ])
+AT_CHECK([test_output_my_aprs_data multi_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: display tnc])
+AT_KEYWORDS([interface wire aprs_data tnc log])
+AT_CHECK([test_output_my_aprs_data display_tnc], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk display net double header])
+AT_KEYWORDS([interface wire aprs_data quirk net log])
+AT_CHECK([test_output_my_aprs_data quirk_display_net_double_header], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk display net reuses tnc path])
+AT_KEYWORDS([interface wire aprs_data quirk tnc net path log])
+AT_CHECK([test_output_my_aprs_data quirk_display_net_reuses_tnc_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: log net])
+AT_KEYWORDS([interface wire aprs_data net log])
+AT_CHECK([test_output_my_aprs_data log_net], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: log tnc uses last tnc path])
+AT_KEYWORDS([interface wire aprs_data tnc path log])
+AT_CHECK([test_output_my_aprs_data log_tnc_uses_last_tnc_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: log tnc needs tnc port])
+AT_KEYWORDS([interface wire aprs_data tnc log])
+AT_CHECK([test_output_my_aprs_data log_tnc_needs_tnc_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: x spider])
+AT_KEYWORDS([interface wire aprs_data log])
+AT_CHECK([test_output_my_aprs_data x_spider], [0], [ignore], [ignore])
+AT_CLEANUP

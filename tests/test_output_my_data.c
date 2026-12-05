@@ -1,0 +1,740 @@
+/*
+ *
+ * XASTIR, Amateur Station Tracking and Information Reporting
+ * Copyright (C) 2025-2026 The Xastir Group
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ * Look at the README for more information on the program.
+ */
+
+/*
+ * test_output_my_data.c - Regression tests for output_my_data(), which
+ * sends messages, objects, items, queries and igated traffic.
+ *
+ *   output_my_data(message, port, type, loopback_only, use_igate_path, path)
+ *     port            -1 = all ports, else one port
+ *     type            0 = cooked (add our header), 1 = raw (igated, as-is)
+ *     loopback_only   1 = don't transmit, only log/decode locally
+ *     use_igate_path  1 = use the port's igate path if it has one
+ *     path            NULL/"" | "DIRECT PATH" | "DEFAULT PATH" | custom
+ *
+ * Exact wire bytes are asserted for each device type, plus the side
+ * channels: Incoming Data display, net/TNC logs, x_spider, and the string
+ * handed to decode_ax25_line() for local loopback.
+ *
+ * Tests named "quirk_" pin current behavior that is inconsistent or
+ * questionable, so a refactor can't change it silently.
+ */
+
+#include "interface_harness.h"
+
+#define MSG       ":WB7XYZ   :Hello{01"
+#define NET_HDR   H_CALL ">" H_TOCALL ",TCPIP*:"
+#define DECODE_L  (('L' << 8) | 1)        /* DATA_VIA_LOCAL, dbadd=1 */
+
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+static int check_msg(const char *info)
+{
+  aprs_msg_t m;
+  char err[WIRE_ERR_LEN];
+
+  if (aprs_parse_message(info, (int)strlen(info), &m, err) != 0)
+  {
+    fprintf(stderr, "FAIL: message validator: %s\n  Info: '%s'\n", err, info);
+    return 1;
+  }
+  H_ASSERT_STR("WB7XYZ", m.addressee, "addressee");
+  H_ASSERT_STR("Hello", m.text, "text");
+  H_ASSERT_STR("01", m.id, "message id");
+  return 0;
+}
+
+/* Command-mode TNC: MYCALL, UNPROTO [VIA path], CONV, message */
+static int expect_tnc(int port, const char *path, const char *info)
+{
+  char exp[1200];
+
+  if (path)
+  {
+    snprintf(exp, sizeof(exp), "\x03MYCALL %s\r\x03UNPROTO %s VIA %s\r\x03""CONV\r%s\r",
+             H_CALL, H_TOCALL, path, info);
+  }
+  else
+  {
+    snprintf(exp, sizeof(exp), "\x03MYCALL %s\r\x03UNPROTO %s\r\x03""CONV\r%s\r",
+             H_CALL, H_TOCALL, info);
+  }
+  if (h_wire_eq(port, exp, -1, "TNC command-mode wire"))
+  {
+    return 1;
+  }
+  return check_msg(info);
+}
+
+static int expect_net(int port, const char *info)
+{
+  char exp[1200];
+
+  snprintf(exp, sizeof(exp), "%s%s\r\n", NET_HDR, info);
+  if (h_wire_eq(port, exp, -1, "NET_STREAM wire"))
+  {
+    return 1;
+  }
+  return check_msg(info);
+}
+
+static int expect_kiss(int port, const char *header, const char *info)
+{
+  ax25_frame_t f[4];
+  char hdr[200], want[1200];
+
+  if (h_wire_kiss(port, f, 4) != 1)
+  {
+    fprintf(stderr, "FAIL: expected exactly one KISS frame on port %d\n", port);
+    return 1;
+  }
+  ax25_header_str(&f[0], hdr, sizeof(hdr));
+  H_ASSERT_STR(header, hdr, "AX.25 address field");
+  snprintf(want, sizeof(want), "%s\r", info);
+  H_ASSERT_MEM(want, (int)strlen(want), f[0].info, f[0].info_len, "AX.25 info");
+  return check_msg(info);
+}
+
+static int expect_agwpe(int port, const char *vias, const char *info)
+{
+  agwpe_frame_t f[4];
+  unsigned char raw[4096];
+  char got[200] = "";
+  int i;
+
+  if (h_wire_agwpe(port, f, 4, raw, sizeof(raw)) != 1)
+  {
+    fprintf(stderr, "FAIL: expected exactly one AGWPE frame on port %d\n", port);
+    return 1;
+  }
+  H_ASSERT_INT('V', f[0].kind, "AGWPE kind");
+  H_ASSERT_STR(H_CALL, f[0].from, "AGWPE From");
+  H_ASSERT_STR(H_TOCALL, f[0].to, "AGWPE To");
+  for (i = 0; i < f[0].nvia; i++)
+  {
+    if (i)
+    {
+      strcat(got, ",");
+    }
+    strcat(got, f[0].via[i]);
+  }
+  H_ASSERT_STR(vias, got, "AGWPE vias");
+  H_ASSERT_MEM(info, (int)strlen(info), f[0].info, f[0].info_len, "AGWPE info (no CR)");
+  return check_msg(info);
+}
+
+static int wire_empty(int port)
+{
+  unsigned char b[16];
+  return h_wire(port, b, sizeof(b)) == 0;
+}
+
+static int expect_display(const char *line, int port)
+{
+  H_ASSERT_INT(1, h_display_n, "one Incoming Data line");
+  H_ASSERT_STR("TX ", h_display[0].a, "display tag");
+  H_ASSERT_INT(port, h_display[0].port, "display port");
+  H_ASSERT_STR(line, h_display[0].b, "display line");
+  return 0;
+}
+
+static int expect_decode(const char *line, int port)
+{
+  H_ASSERT_INT(1, h_decode_n, "decoded locally once");
+  H_ASSERT_STR(line, h_decode[0].b, "string given to decode_ax25_line");
+  H_ASSERT_INT(port, h_decode[0].port, "decode port");
+  H_ASSERT_INT(DECODE_L, h_decode[0].extra, "decoded as DATA_VIA_LOCAL with dbadd");
+  return 0;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* NET_STREAM                                                          */
+/* ------------------------------------------------------------------ */
+
+static int test_net_basic(void)
+{
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_net(0, MSG)) return 1;
+  if (expect_decode(NET_HDR MSG, 1)) return 1;
+  TEST_PASS("NET_STREAM: header + message + CR LF; decoded as from port 1");
+}
+
+static int test_quirk_net_display_empty_path(void)
+{
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_display(H_CALL ">" H_TOCALL ",:" MSG, 0)) return 1;
+  TEST_PASS("QUIRK: NET display line has an empty path ',:'");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Command-mode TNC path selection                                     */
+/* ------------------------------------------------------------------ */
+
+static int test_tnc_null_path_rotation(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  H_ASSERT_INT(1, devices[0].unprotonum, "rotation advanced");
+  TEST_PASS("TNC, no path: next unproto path");
+}
+
+static int test_tnc_empty_path_rotation(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "");
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("TNC, empty path string: same as NULL");
+}
+
+static int test_tnc_custom_path(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "WIDE2-2");
+  if (expect_tnc(0, "WIDE2-2", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE2-2:" MSG, 0)) return 1;
+  H_ASSERT_INT(0, devices[0].unprotonum, "rotation not advanced");
+  TEST_PASS("TNC, custom path: UNPROTO VIA custom");
+}
+
+static int test_tnc_direct_path(void)
+{
+  log_tnc_data = 1;
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  if (expect_tnc(0, NULL, MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ":" MSG, 0)) return 1;
+  H_ASSERT_INT(1, h_log_n, "TNC log line");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ":" MSG, h_log[0].b, "TNC log has no path");
+  TEST_PASS("TNC, DIRECT PATH: UNPROTO without VIA");
+}
+
+static int test_tnc_default_path_keyword(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DEFAULT PATH");
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  TEST_PASS("TNC, DEFAULT PATH: next unproto path");
+}
+
+static int test_tnc_igate_path(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_tnc(0, "WIDE2-1", MSG)) return 1;
+  H_ASSERT_INT(0, devices[0].unprotonum, "rotation not advanced");
+  H_ASSERT_INT(0, h_popup_n, "no warning for a sane igate path");
+  TEST_PASS("TNC, use_igate_path: UNPROTO VIA igate path");
+}
+
+static int test_quirk_tnc_igate_display_empty_path(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_display(H_CALL ">" H_TOCALL ",:" MSG, 0)) return 1;
+  TEST_PASS("QUIRK: igate-path display line shows an empty path");
+}
+
+static int test_tnc_igate_not_requested(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("TNC, igate path configured but not requested: rotation");
+}
+
+static int test_tnc_igate_requested_but_empty(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("TNC, igate path requested but empty: rotation");
+}
+
+static int test_quirk_tnc_custom_overrides_igate(void)
+{
+  /* On TNC ports a caller-supplied path beats the igate path; on AGWPE
+   * ports the igate path wins (see quirk_agwpe_igate_overrides_custom). */
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
+  if (expect_tnc(0, "WIDE3-3", MSG)) return 1;
+  TEST_PASS("QUIRK: TNC custom path overrides igate path");
+}
+
+static int test_quirk_tnc_default_overrides_igate(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "DEFAULT PATH");
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("QUIRK: TNC DEFAULT PATH overrides igate path");
+}
+
+static int test_tnc_direct_overrides_igate(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "DIRECT PATH");
+  if (expect_tnc(0, NULL, MSG)) return 1;
+  TEST_PASS("TNC, DIRECT PATH beats igate path");
+}
+
+static int test_tnc_igate_bad_warns(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE7-7");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_tnc(0, "WIDE7-7", MSG)) return 1;
+  H_ASSERT_INT(1, h_popup_n, "one warning");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
+  H_ASSERT_STR("WPUPCFT043", h_popup[0].b, "igate path warning text");
+  TEST_PASS("TNC, antisocial igate path: warn but still send");
+}
+
+static int test_hsp_gps_dtr(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  H_ASSERT_INT(0, port_data[0].dtr, "DTR dropped to talk to TNC");
+  TEST_PASS("HSP_GPS: DTR dropped, then TNC sequence");
+}
+
+static int test_hsp_gps_loopback_keeps_dtr(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 1, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "loopback sends nothing");
+  H_ASSERT_INT(1, port_data[0].dtr, "DTR untouched in loopback");
+  TEST_PASS("HSP_GPS loopback leaves DTR alone");
+}
+
+static int test_ax25_kernel(void)
+{
+  h_add_port(0, DEVICE_AX25_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "kernel AX.25 port bypasses ring buffer");
+  H_ASSERT_STR(H_CALL, port_data[0].ui_call, "MYCALL parsed");
+  H_ASSERT_INT((long)(strlen("\x03MYCALL " H_CALL "\r") +
+                      strlen("\x03UNPROTO " H_TOCALL " VIA WIDE1-1,WIDE2-1\r") +
+                      strlen("\x03""CONV\r") + strlen(MSG "\r")),
+               (long)port_data[0].bytes_output, "all strings passed to data_out_ax25");
+  TEST_PASS("AX25_TNC: routed through data_out_ax25");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* KISS                                                                */
+/* ------------------------------------------------------------------ */
+
+static int test_kiss_rotation(void)
+{
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  TEST_PASS("KISS, no path: frame with rotation path, no TNC commands");
+}
+
+static int test_kiss_direct(void)
+{
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  if (expect_kiss(0, H_CALL ">" H_TOCALL, MSG)) return 1;
+  TEST_PASS("KISS, DIRECT PATH: no digipeaters");
+}
+
+static int test_kiss_custom(void)
+{
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "wide2-2");
+  if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE2-2", MSG)) return 1;
+  TEST_PASS("KISS, custom path: encoded (upper-cased) digipeater");
+}
+
+static int test_kiss_igate(void)
+{
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE2-1", MSG)) return 1;
+  TEST_PASS("KISS, igate path");
+}
+
+static int test_mkiss(void)
+{
+  h_add_port(0, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_kiss(0, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", MSG)) return 1;
+  TEST_PASS("MKISS behaves as KISS");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* AGWPE                                                               */
+/* ------------------------------------------------------------------ */
+
+static int test_agwpe_rotation(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_agwpe(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  H_ASSERT_INT(1, devices[0].unprotonum, "rotation advanced once");
+  TEST_PASS("AGWPE, no path: 'V' frame with rotation path");
+}
+
+static int test_agwpe_custom(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "WIDE2-2");
+  if (expect_agwpe(0, "WIDE2-2", MSG)) return 1;
+  TEST_PASS("AGWPE, custom path");
+}
+
+static int test_agwpe_default_keyword(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DEFAULT PATH");
+  if (expect_agwpe(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  TEST_PASS("AGWPE, DEFAULT PATH: rotation");
+}
+
+static int test_agwpe_igate(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_agwpe(0, "WIDE2-1", MSG)) return 1;
+  TEST_PASS("AGWPE, igate path");
+}
+
+static int test_quirk_agwpe_igate_overrides_custom(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
+  if (expect_agwpe(0, "WIDE2-1", MSG)) return 1;
+  TEST_PASS("QUIRK: AGWPE igate path overrides custom path (TNC is the reverse)");
+}
+
+static int test_quirk_agwpe_direct_sends_empty_via(void)
+{
+  /* "DIRECT PATH" passes an empty (non-NULL) path to send_agwpe_packet(),
+   * which then builds a 'V' frame with ONE EMPTY via slot instead of an
+   * 'M' frame.  aprs_wire's strict decoder rejects that, so check bytes. */
+  unsigned char raw[512];
+  int n;
+  int i;
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  n = h_wire(0, raw, sizeof(raw));
+  H_ASSERT_INT(36 + 1 + 10 + (int)strlen(MSG), n, "frame length");
+  H_ASSERT_INT('V', raw[4], "frame kind 'V'");
+  H_ASSERT_INT(1 + 10 + (int)strlen(MSG), raw[28] | (raw[29] << 8), "DataLen");
+  H_ASSERT_INT(1, raw[36], "via count 1");
+  for (i = 37; i < 47; i++)
+  {
+    H_ASSERT_INT(0, raw[i], "empty via slot");
+  }
+  H_ASSERT_MEM(MSG, (int)strlen(MSG), &raw[47], n - 47, "info");
+  TEST_PASS("QUIRK: AGWPE DIRECT PATH sends 'V' frame with one empty via");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Raw (igated) data                                                   */
+/* ------------------------------------------------------------------ */
+
+static int test_raw_net(void)
+{
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data("W1AW>APRS,WIDE2-1:" MSG, -1, 1, 0, 0, NULL);
+  H_ASSERT_WIRE(0, "W1AW>APRS,WIDE2-1:" MSG "\r\n", "raw data sent as-is");
+  TEST_PASS("type 1 on NET: no header added");
+}
+
+static int test_raw_tnc(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data("}W1AW>APRS,TCPIP,N7ABC-9*:" MSG, -1, 1, 0, 0, NULL);
+  H_ASSERT_WIRE(0, "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG "\r", "raw data, no TNC commands");
+  TEST_PASS("type 1 on TNC: no MYCALL/UNPROTO/CONV");
+}
+
+static int test_quirk_raw_display_gets_our_header(void)
+{
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data("W1AW>APRS:" MSG, -1, 1, 0, 0, NULL);
+  if (expect_display(H_CALL ">" H_TOCALL ",:W1AW>APRS:" MSG, 0)) return 1;
+  TEST_PASS("QUIRK: raw packet display line gets our header prepended");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Port selection and gates                                            */
+/* ------------------------------------------------------------------ */
+
+static int test_single_port(void)
+{
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(MSG, 0, 0, 0, 0, NULL);
+  if (expect_net(0, MSG)) return 1;
+  TEST_ASSERT(wire_empty(1), "other port untouched");
+  if (expect_decode(NET_HDR MSG, 0)) return 1;
+  TEST_PASS("specific port: only that port, decoded with that port");
+}
+
+static int test_all_ports(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, 1);
+  h_set_paths(2, "WIDE2-2", NULL, NULL, NULL);
+  h_add_port(3, DEVICE_NET_AGWPE, DEVICE_UP, 1);
+  h_set_paths(3, "WIDE1-1", NULL, NULL, NULL);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_net(1, MSG)) return 1;
+  if (expect_kiss(2, H_CALL ">" H_TOCALL ",WIDE2-2", MSG)) return 1;
+  if (expect_agwpe(3, "WIDE1-1", MSG)) return 1;
+  H_ASSERT_INT(4, h_display_n, "one display line per port");
+  TEST_PASS("all ports: each gets its own framing");
+}
+
+static int test_gate_transmit_disable(void)
+{
+  transmit_disable = 1;
+  log_net_data = 1;
+  enable_server_port = 1;
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "nothing sent");
+  H_ASSERT_INT(0, h_display_n + h_log_n + h_decode_n + h_spider_len, "no side effects");
+  TEST_PASS("transmit disabled: nothing at all");
+}
+
+static int test_gate_transmit_disable_loopback(void)
+{
+  transmit_disable = 1;
+  log_net_data = 1;
+  enable_server_port = 1;
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 1, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "nothing sent");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  H_ASSERT_INT(0, h_spider_len, "nothing to x_spider");
+  H_ASSERT_INT(1, h_log_n, "net log written");
+  if (expect_decode(NET_HDR MSG, 1)) return 1;
+  TEST_PASS("transmit disabled + loopback: decode and log only");
+}
+
+static int test_loopback_only(void)
+{
+  log_tnc_data = 1;
+  enable_server_port = 1;
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 1, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "no TNC commands, no data");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  H_ASSERT_INT(0, h_spider_len, "nothing to x_spider");
+  H_ASSERT_INT(1, h_log_n, "TNC log written");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, h_log[0].b, "TNC log line");
+  TEST_PASS("loopback only: nothing on the wire, still logged");
+}
+
+static int test_port_down_or_tx_off(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, 1);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, 0);
+  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_DOWN, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0) && wire_empty(1) && wire_empty(2), "nothing sent");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  TEST_PASS("down / tx-disabled ports get nothing");
+}
+
+static int test_null_and_empty_message(void)
+{
+  log_net_data = 1;
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(NULL, -1, 0, 0, 0, NULL);
+  output_my_data("", -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0), "nothing sent");
+  H_ASSERT_INT(0, h_log_n + h_decode_n + h_display_n, "no side effects");
+  TEST_PASS("NULL / empty message ignored");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Logs, x_spider, local decode                                        */
+/* ------------------------------------------------------------------ */
+
+static int test_log_net(void)
+{
+  log_net_data = 1;
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  H_ASSERT_INT(1, h_log_n, "one log line");
+  H_ASSERT_STR("USER/logs/net.log", h_log[0].a, "net log file");
+  H_ASSERT_STR(NET_HDR MSG, h_log[0].b, "net log line (no CR)");
+  TEST_PASS("net log: TCPIP header + message");
+}
+
+static int test_log_tnc(void)
+{
+  log_tnc_data = 1;
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  H_ASSERT_INT(1, h_log_n, "one log line");
+  H_ASSERT_STR("USER/logs/tnc.log", h_log[0].a, "tnc log file");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, h_log[0].b, "tnc log line");
+  TEST_PASS("TNC log: TNC header + message");
+}
+
+static int test_log_tnc_needs_tnc_port(void)
+{
+  log_tnc_data = 1;
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  H_ASSERT_INT(0, h_log_n, "no TNC log");
+  TEST_PASS("TNC log skipped without a TNC port");
+}
+
+static int test_spider_cooked(void)
+{
+  enable_server_port = 1;
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  H_ASSERT_STR(NET_HDR MSG "\n", h_spider, "x_spider line");
+  TEST_PASS("x_spider gets TCPIP header + message + LF");
+}
+
+static int test_spider_raw(void)
+{
+  enable_server_port = 1;
+  output_my_data("W1AW>APRS:" MSG, -1, 1, 0, 0, NULL);
+  H_ASSERT_STR("W1AW>APRS:" MSG "\n", h_spider, "x_spider raw line");
+  TEST_PASS("x_spider gets raw data unchanged + LF");
+}
+
+static int test_quirk_decode_string_tnc_form(void)
+{
+  /* The loopback decode reuses whatever data_txt last held: with a TNC
+   * port configured that's the TNC-log string, not the TCPIP string. */
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_decode(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 1)) return 1;
+  TEST_PASS("QUIRK: decode string has TNC header when a TNC port is present");
+}
+
+static int test_quirk_decode_string_spider_form(void)
+{
+  enable_server_port = 1;
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, 1);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  if (expect_decode(NET_HDR MSG, 1)) return 1;
+  TEST_PASS("QUIRK: decode string has TCPIP header when x_spider is enabled");
+}
+
+static int test_quirk_decode_string_raw_spider(void)
+{
+  enable_server_port = 1;
+  output_my_data("W1AW>APRS:" MSG, -1, 1, 0, 0, NULL);
+  if (expect_decode("W1AW>APRS:" MSG, 1)) return 1;
+  h_reset();
+  output_my_data("W1AW>APRS:" MSG, -1, 1, 0, 0, NULL);
+  if (expect_decode(NET_HDR "W1AW>APRS:" MSG, 1)) return 1;
+  TEST_PASS("QUIRK: raw decode string depends on whether x_spider is enabled");
+}
+
+
+int main(int argc, char *argv[])
+{
+  static const h_test_t tests[] =
+  {
+    {"net_basic", test_net_basic},
+    {"quirk_net_display_empty_path", test_quirk_net_display_empty_path},
+    {"tnc_null_path_rotation", test_tnc_null_path_rotation},
+    {"tnc_empty_path_rotation", test_tnc_empty_path_rotation},
+    {"tnc_custom_path", test_tnc_custom_path},
+    {"tnc_direct_path", test_tnc_direct_path},
+    {"tnc_default_path_keyword", test_tnc_default_path_keyword},
+    {"tnc_igate_path", test_tnc_igate_path},
+    {"quirk_tnc_igate_display_empty_path", test_quirk_tnc_igate_display_empty_path},
+    {"tnc_igate_not_requested", test_tnc_igate_not_requested},
+    {"tnc_igate_requested_but_empty", test_tnc_igate_requested_but_empty},
+    {"quirk_tnc_custom_overrides_igate", test_quirk_tnc_custom_overrides_igate},
+    {"quirk_tnc_default_overrides_igate", test_quirk_tnc_default_overrides_igate},
+    {"tnc_direct_overrides_igate", test_tnc_direct_overrides_igate},
+    {"tnc_igate_bad_warns", test_tnc_igate_bad_warns},
+    {"hsp_gps_dtr", test_hsp_gps_dtr},
+    {"hsp_gps_loopback_keeps_dtr", test_hsp_gps_loopback_keeps_dtr},
+    {"ax25_kernel", test_ax25_kernel},
+    {"kiss_rotation", test_kiss_rotation},
+    {"kiss_direct", test_kiss_direct},
+    {"kiss_custom", test_kiss_custom},
+    {"kiss_igate", test_kiss_igate},
+    {"mkiss", test_mkiss},
+    {"agwpe_rotation", test_agwpe_rotation},
+    {"agwpe_custom", test_agwpe_custom},
+    {"agwpe_default_keyword", test_agwpe_default_keyword},
+    {"agwpe_igate", test_agwpe_igate},
+    {"quirk_agwpe_igate_overrides_custom", test_quirk_agwpe_igate_overrides_custom},
+    {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},
+    {"raw_net", test_raw_net},
+    {"raw_tnc", test_raw_tnc},
+    {"quirk_raw_display_gets_our_header", test_quirk_raw_display_gets_our_header},
+    {"single_port", test_single_port},
+    {"all_ports", test_all_ports},
+    {"gate_transmit_disable", test_gate_transmit_disable},
+    {"gate_transmit_disable_loopback", test_gate_transmit_disable_loopback},
+    {"loopback_only", test_loopback_only},
+    {"port_down_or_tx_off", test_port_down_or_tx_off},
+    {"null_and_empty_message", test_null_and_empty_message},
+    {"log_net", test_log_net},
+    {"log_tnc", test_log_tnc},
+    {"log_tnc_needs_tnc_port", test_log_tnc_needs_tnc_port},
+    {"spider_cooked", test_spider_cooked},
+    {"spider_raw", test_spider_raw},
+    {"quirk_decode_string_tnc_form", test_quirk_decode_string_tnc_form},
+    {"quirk_decode_string_spider_form", test_quirk_decode_string_spider_form},
+    {"quirk_decode_string_raw_spider", test_quirk_decode_string_raw_spider},
+    {NULL, NULL}
+  };
+
+  return h_run(tests, argc, argv);
+}

@@ -1,0 +1,240 @@
+# output_my_data_tests.at - one AT_SETUP per entry in the test table of test_output_my_data.c.
+# Keep the two in sync when adding tests. On failure the program prints
+# the exact expected and actual bytes (see testsuite.log).
+
+AT_BANNER([output_my_data() wire output])
+
+AT_SETUP([output_my_data: net basic])
+AT_KEYWORDS([interface wire my_data net])
+AT_CHECK([test_output_my_data net_basic], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk net display empty path])
+AT_KEYWORDS([interface wire my_data quirk net path log])
+AT_CHECK([test_output_my_data quirk_net_display_empty_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc null path rotation])
+AT_KEYWORDS([interface wire my_data tnc path])
+AT_CHECK([test_output_my_data tnc_null_path_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc empty path rotation])
+AT_KEYWORDS([interface wire my_data tnc path])
+AT_CHECK([test_output_my_data tnc_empty_path_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc custom path])
+AT_KEYWORDS([interface wire my_data tnc path])
+AT_CHECK([test_output_my_data tnc_custom_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc direct path])
+AT_KEYWORDS([interface wire my_data tnc path])
+AT_CHECK([test_output_my_data tnc_direct_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc default path keyword])
+AT_KEYWORDS([interface wire my_data tnc path])
+AT_CHECK([test_output_my_data tnc_default_path_keyword], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc igate path])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_igate_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk tnc igate display empty path])
+AT_KEYWORDS([interface wire my_data quirk tnc path log gate])
+AT_CHECK([test_output_my_data quirk_tnc_igate_display_empty_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc igate not requested])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_igate_not_requested], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc igate requested but empty])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_igate_requested_but_empty], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk tnc custom overrides igate])
+AT_KEYWORDS([interface wire my_data quirk tnc path gate])
+AT_CHECK([test_output_my_data quirk_tnc_custom_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk tnc default overrides igate])
+AT_KEYWORDS([interface wire my_data quirk tnc path gate])
+AT_CHECK([test_output_my_data quirk_tnc_default_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc direct overrides igate])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_direct_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: tnc igate bad warns])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_igate_bad_warns], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: hsp gps dtr])
+AT_KEYWORDS([interface wire my_data tnc])
+AT_CHECK([test_output_my_data hsp_gps_dtr], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: hsp gps loopback keeps dtr])
+AT_KEYWORDS([interface wire my_data tnc gate])
+AT_CHECK([test_output_my_data hsp_gps_loopback_keeps_dtr], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: ax25 kernel])
+AT_KEYWORDS([interface wire my_data ax25])
+AT_CHECK([test_output_my_data ax25_kernel], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: kiss rotation])
+AT_KEYWORDS([interface wire my_data kiss path])
+AT_CHECK([test_output_my_data kiss_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: kiss direct])
+AT_KEYWORDS([interface wire my_data kiss path])
+AT_CHECK([test_output_my_data kiss_direct], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: kiss custom])
+AT_KEYWORDS([interface wire my_data kiss])
+AT_CHECK([test_output_my_data kiss_custom], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: kiss igate])
+AT_KEYWORDS([interface wire my_data kiss path gate])
+AT_CHECK([test_output_my_data kiss_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: mkiss])
+AT_KEYWORDS([interface wire my_data kiss])
+AT_CHECK([test_output_my_data mkiss], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe rotation])
+AT_KEYWORDS([interface wire my_data agwpe path])
+AT_CHECK([test_output_my_data agwpe_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe custom])
+AT_KEYWORDS([interface wire my_data agwpe])
+AT_CHECK([test_output_my_data agwpe_custom], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe default keyword])
+AT_KEYWORDS([interface wire my_data agwpe])
+AT_CHECK([test_output_my_data agwpe_default_keyword], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe igate])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk agwpe igate overrides custom])
+AT_KEYWORDS([interface wire my_data quirk agwpe path gate])
+AT_CHECK([test_output_my_data quirk_agwpe_igate_overrides_custom], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk agwpe direct sends empty via])
+AT_KEYWORDS([interface wire my_data quirk agwpe path])
+AT_CHECK([test_output_my_data quirk_agwpe_direct_sends_empty_via], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: raw net])
+AT_KEYWORDS([interface wire my_data net])
+AT_CHECK([test_output_my_data raw_net], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: raw tnc])
+AT_KEYWORDS([interface wire my_data tnc])
+AT_CHECK([test_output_my_data raw_tnc], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk raw display gets our header])
+AT_KEYWORDS([interface wire my_data quirk log])
+AT_CHECK([test_output_my_data quirk_raw_display_gets_our_header], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: single port])
+AT_KEYWORDS([interface wire my_data ])
+AT_CHECK([test_output_my_data single_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: all ports])
+AT_KEYWORDS([interface wire my_data ])
+AT_CHECK([test_output_my_data all_ports], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: gate transmit disable])
+AT_KEYWORDS([interface wire my_data gate])
+AT_CHECK([test_output_my_data gate_transmit_disable], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: gate transmit disable loopback])
+AT_KEYWORDS([interface wire my_data gate])
+AT_CHECK([test_output_my_data gate_transmit_disable_loopback], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: loopback only])
+AT_KEYWORDS([interface wire my_data gate])
+AT_CHECK([test_output_my_data loopback_only], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: port down or tx off])
+AT_KEYWORDS([interface wire my_data ])
+AT_CHECK([test_output_my_data port_down_or_tx_off], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: null and empty message])
+AT_KEYWORDS([interface wire my_data ])
+AT_CHECK([test_output_my_data null_and_empty_message], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: log net])
+AT_KEYWORDS([interface wire my_data net log])
+AT_CHECK([test_output_my_data log_net], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: log tnc])
+AT_KEYWORDS([interface wire my_data tnc log])
+AT_CHECK([test_output_my_data log_tnc], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: log tnc needs tnc port])
+AT_KEYWORDS([interface wire my_data tnc log])
+AT_CHECK([test_output_my_data log_tnc_needs_tnc_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: spider cooked])
+AT_KEYWORDS([interface wire my_data log])
+AT_CHECK([test_output_my_data spider_cooked], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: spider raw])
+AT_KEYWORDS([interface wire my_data log])
+AT_CHECK([test_output_my_data spider_raw], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk decode string tnc form])
+AT_KEYWORDS([interface wire my_data quirk tnc log])
+AT_CHECK([test_output_my_data quirk_decode_string_tnc_form], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk decode string spider form])
+AT_KEYWORDS([interface wire my_data quirk log])
+AT_CHECK([test_output_my_data quirk_decode_string_spider_form], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk decode string raw spider])
+AT_KEYWORDS([interface wire my_data quirk log])
+AT_CHECK([test_output_my_data quirk_decode_string_raw_spider], [0], [ignore], [ignore])
+AT_CLEANUP
