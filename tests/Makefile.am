@@ -42,7 +42,7 @@ libtest_xutil_a_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(t
 INTERFACE_TEST_SOURCES = interface_harness.c interface_harness.h aprs_wire.c aprs_wire.h \
       $(top_srcdir)/src/interface.c
 INTERFACE_TEST_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
-INTERFACE_TEST_LDADD = libtest_xutil.a
+INTERFACE_TEST_LDADD = libtest_xutil.a $(PTHREAD_LIBS)
 
 test_interface_encoders_SOURCES = test_interface_encoders.c $(INTERFACE_TEST_SOURCES)
 test_interface_encoders_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)

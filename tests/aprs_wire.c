@@ -462,7 +462,9 @@ int agwpe_decode(const unsigned char *buf, int len, agwpe_frame_t *f, char *err)
     SETERR("AGWPE: user field not zero");
     return -1;
   }
-  if ((int)f->data_len > len - AGWPE_HEADER_LEN)
+  /* Compare as unsigned: a DataLen with the high bit set must not turn
+   * negative and slip past this check. len >= AGWPE_HEADER_LEN here. */
+  if (f->data_len > (unsigned int)(len - AGWPE_HEADER_LEN))
   {
     SETERR("AGWPE: DataLen %u exceeds bytes available (%d)",
            f->data_len, len - AGWPE_HEADER_LEN);
@@ -843,6 +845,11 @@ int aprs_parse_position(const char *info, int len, aprs_pos_t *p, char *err)
       SETERR("APRS: longitude '%.9s' not DDDMM.mm[EW]", lo);
       return -1;
     }
+    /* Longitude may have no blanks even when latitude has some: decoders
+     * differ (FAP takes the ambiguity from latitude alone; aprslib requires
+     * both to match), so this validator accepts either. Blanks that are
+     * present must match the latitude. Xastir blanks both, and the
+     * ambiguity tests check its exact bytes, so a change there still fails. */
     lon_blanks = check_ambiguous_digits(lo, lon_digits, 7, 3);
     if (lon_blanks < 0 || (lon_blanks != 0 && lon_blanks != p->ambiguity))
     {
@@ -1015,7 +1022,15 @@ int aprs_parse_position(const char *info, int len, aprs_pos_t *p, char *err)
         }
       }
       p->has_alt = 1;
-      p->alt_ft = strtol(&a[3], NULL, 10);
+      {
+        /* Exactly the 6 characters after "/A=": the comment may continue
+         * with digits that are not part of the altitude. */
+        char alt[7];
+
+        memcpy(alt, &a[3], 6);
+        alt[6] = '\0';
+        p->alt_ft = strtol(alt, NULL, 10);
+      }
     }
   }
   return 0;

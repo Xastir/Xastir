@@ -696,6 +696,54 @@ static int test_fixed_position_truncation(void)
 
 
 /* ------------------------------------------------------------------ */
+/* The test decoders themselves (aprs_wire.c)                          */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Verifies: agwpe_decode() rejects a header whose DataLen is larger than the
+ *           bytes available, including lengths with the high bit set that
+ *           would be negative as an int.
+ * Source:   [AGWPE] (DataLen is a 32-bit unsigned little-endian count).
+ */
+static int test_wire_agwpe_rejects_huge_datalen(void)
+{
+  unsigned char h[36];
+  agwpe_frame_t f;
+  char err[WIRE_ERR_LEN];
+
+  agw_header(h, 0, 'M', 0xF0, "N7ABC-9", "APZTST", 0);
+  h[31] = 0x80;                                  /* DataLen = 0x80000000 */
+  TEST_ASSERT(agwpe_decode(h, (int)sizeof(h), &f, err) < 0,
+              "DataLen 0x80000000 with no data is rejected");
+  agw_header(h, 0, 'M', 0xF0, "N7ABC-9", "APZTST", 1);
+  TEST_ASSERT(agwpe_decode(h, (int)sizeof(h), &f, err) < 0,
+              "DataLen 1 with no data is rejected");
+  TEST_PASS("agwpe_decode rejects DataLen beyond the buffer");
+}
+
+/*
+ * Verifies: aprs_parse_position() reads only the six characters of the
+ *           /A=aaaaaa altitude, so a comment that continues with digits is
+ *           not taken as part of the altitude.
+ * Source:   [APRS101 ch.6] (altitude is /A= followed by exactly 6 characters).
+ */
+static int test_wire_altitude_six_chars(void)
+{
+  static const char up[] = "!4722.94N/12244.18W>/A=0012342026";
+  static const char down[] = "!4722.94N/12244.18W>/A=-000502026";
+  aprs_pos_t p;
+  char err[WIRE_ERR_LEN];
+
+  TEST_ASSERT(aprs_parse_position(up, (int)strlen(up), &p, err) == 0, "parses");
+  TEST_ASSERT(p.has_alt, "altitude found");
+  H_ASSERT_INT(1234, p.alt_ft, "altitude stops after 6 characters");
+  TEST_ASSERT(aprs_parse_position(down, (int)strlen(down), &p, err) == 0, "parses");
+  H_ASSERT_INT(-50, p.alt_ft, "negative altitude stops after 6 characters");
+  TEST_PASS("altitude is read from exactly six characters");
+}
+
+
+/* ------------------------------------------------------------------ */
 /* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
 /* ------------------------------------------------------------------ */
 
@@ -792,6 +840,8 @@ int main(int argc, char *argv[])
     {"write_ax25_device", test_write_ax25_device},
     {"fixed_position_format", test_fixed_position_format},
     {"fixed_position_truncation", test_fixed_position_truncation},
+    {"wire_agwpe_rejects_huge_datalen", test_wire_agwpe_rejects_huge_datalen},
+    {"wire_altitude_six_chars", test_wire_altitude_six_chars},
     {"bug_agwpe_v_frame_overflow", test_bug_agwpe_v_frame_overflow},
     {NULL, NULL}
   };
