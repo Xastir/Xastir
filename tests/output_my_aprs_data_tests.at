@@ -339,6 +339,16 @@ AT_KEYWORDS([interface wire aprs_data ])
 AT_CHECK([test_output_my_aprs_data multi_port], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: mixed port states])
+AT_KEYWORDS([interface wire aprs_data gate])
+AT_CHECK([test_output_my_aprs_data mixed_port_states], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: quirk tnc log path from skipped port])
+AT_KEYWORDS([interface wire aprs_data quirk gate])
+AT_CHECK([test_output_my_aprs_data quirk_tnc_log_path_from_skipped_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: display tnc])
 AT_KEYWORDS([interface wire aprs_data tnc log])
 AT_CHECK([test_output_my_aprs_data display_tnc], [0], [ignore], [ignore])

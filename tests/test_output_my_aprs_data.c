@@ -1415,6 +1415,66 @@ static int test_multi_port(void)
   TEST_PASS("each port gets its own correctly framed copy");
 }
 
+/* Five ports in mixed states, so each skipped port sits next to a working
+ * one: 0 TNC down, 1 TNC working (default path), 2 NET transmit off,
+ * 3 KISS working (WIDE2-2), 4 TNC transmit off. The skipped TNC ports use
+ * WIDE3-3, a path no working port uses, so a leak from them is visible. */
+static void mixed_ports_setup(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, H_TX_ON);
+  h_set_paths(0, "WIDE3-3", NULL, NULL, NULL);
+  h_add_port(1, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_NET_STREAM, DEVICE_UP, H_TX_OFF);
+  h_add_port(3, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_set_paths(3, "WIDE2-2", NULL, NULL, NULL);
+  h_add_port(4, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
+  h_set_paths(4, "WIDE3-3", NULL, NULL, NULL);
+}
+
+/*
+ * Verifies: With working ports mixed among down and transmit-off ports, only
+ *           the working ports send, each with its own path and framing, and
+ *           only they get display lines. Skipped ports before or after a
+ *           working port do not change its output.
+ * Source:   Xastir behavior (no spec rule). Framing per [TNC2], [KISS],
+ *           [AX25].
+ */
+static int test_mixed_port_states(void)
+{
+  mixed_ports_setup();
+  output_my_aprs_data();
+  TEST_ASSERT(wire_empty(0), "port 0 (down) sends nothing");
+  if (expect_tnc(1, "WIDE1-1,WIDE2-1", "!" POS_U "Test")) return 1;
+  TEST_ASSERT(wire_empty(2), "port 2 (transmit off) sends nothing");
+  if (expect_kiss(3, H_CALL ">" H_TOCALL ",WIDE2-2", "!" POS_U "Test")) return 1;
+  TEST_ASSERT(wire_empty(4), "port 4 (transmit off) sends nothing");
+  H_ASSERT_INT(2, h_display_n, "display lines for the two working ports only");
+  H_ASSERT_INT(1, h_display[0].port, "first display line is port 1");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:!" POS_U "Test", h_display[0].b,
+               "port 1 display line");
+  H_ASSERT_INT(3, h_display[1].port, "second display line is port 3");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE2-2:!" POS_U "Test", h_display[1].b,
+               "port 3 display line");
+  TEST_PASS("mixed port states: only working ports send, each unaffected");
+}
+
+/*
+ * Verifies: The TNC log line takes its path from the last TNC-type port in
+ *           the loop even when that port did not transmit. Here it logs
+ *           WIDE3-3 from port 4 (transmit off); nothing was sent via WIDE3-3.
+ * Source:   Xastir behavior. Pins quirk Q16 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_tnc_log_path_from_skipped_port(void)
+{
+  log_tnc_data = 1;
+  mixed_ports_setup();
+  output_my_aprs_data();
+  H_ASSERT_INT(1, h_log_n, "one TNC log line");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE3-3:!" POS_U "Test\r", h_log[0].b,
+               "TNC log uses the skipped port 4's path");
+  TEST_PASS("QUIRK: TNC log path comes from a port that did not transmit");
+}
+
 /*
  * Verifies: A posit sent on a TNC port is shown once in Incoming Data, tagged
  *           "TX ", as the TNC-2 header plus the info field without the CR.
@@ -1654,6 +1714,8 @@ int main(int argc, char *argv[])
     {"rotation_kiss", test_rotation_kiss},
     {"rotation_agwpe", test_rotation_agwpe},
     {"multi_port", test_multi_port},
+    {"mixed_port_states", test_mixed_port_states},
+    {"quirk_tnc_log_path_from_skipped_port", test_quirk_tnc_log_path_from_skipped_port},
     {"display_tnc", test_display_tnc},
     {"quirk_display_net_double_header", test_quirk_display_net_double_header},
     {"quirk_display_net_reuses_tnc_path", test_quirk_display_net_reuses_tnc_path},

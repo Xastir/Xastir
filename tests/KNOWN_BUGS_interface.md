@@ -494,6 +494,7 @@ designed. Decide which way to go before implementing them:
 |---|---|
 | C1 `select_transmit_path()`: igate path always wins | Q10, Q11, Q12 |
 | G2 `add_packet_to_display()`: one clean display format | Q6, Q7, Q8, Q9, Q14 |
+| G1 `log_transmitted_packet()`: caller passes the header to log | Q16, depending on which header is passed |
 
 ## Position beacons: `output_my_aprs_data()` (`test_output_my_aprs_data`)
 
@@ -636,3 +637,26 @@ The local copy can therefore show a different path than was sent, and raw
 data is sometimes decoded as our own packet. Any refactor that builds the
 decode string in one place changes this table. Decide which row is right
 first.
+
+## Both functions
+
+### Q16. TNC log path comes from a port that did not transmit
+**Tests:** `quirk_tnc_log_path_from_skipped_port` (in both
+`test_output_my_aprs_data` and `test_output_my_data`)
+
+Both functions build a TNC header for every TNC-type port in the loop,
+including ports that are down or have transmit off, and keep the last one
+for the TNC log. With a working TNC port followed by a transmit-off TNC
+port that has a different path, the log records the skipped port's path:
+
+```
+sent (port 1):  N7ABC-9>APZTST,WIDE1-1,WIDE2-1:<info>
+logged:         N7ABC-9>APZTST,WIDE3-3:<info>    (port 4, transmit off)
+```
+
+`output_my_data()` also passes that string to `decode_ax25_line()`, so the
+local copy shows the unsent path too (see Q15). The packets on the wire are
+correct (`mixed_port_states`). Only the log and the local copy are wrong.
+
+What "correct" means needs a decision: log the last port that actually
+transmitted, or one line per transmitting port.
