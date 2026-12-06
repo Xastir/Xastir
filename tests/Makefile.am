@@ -4,7 +4,7 @@
 TESTSUITE = $(srcdir)/testsuite
 AUTOTEST = $(AUTOM4TE) --language=autotest
 
-TESTSUITE_AT = testsuite.at interface_helpers.at db_tests.at object_utils_tests.at output_my_aprs_data_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at
+TESTSUITE_AT = testsuite.at interface_helpers.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at
 
 if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
@@ -13,16 +13,12 @@ endif
 EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
-check_PROGRAMS = test_interface_helpers test_db test_object_utils test_output_my_aprs_data test_util test_objects test_log_utils test_cad_objects
+check_PROGRAMS = test_interface_encoders test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
 check_PROGRAMS += test_nominatim
 endif
-
-test_interface_helpers_SOURCES = test_interface_helpers.c
-test_interface_helpers_CPPFLAGS = -I$(top_srcdir)/src
-
 
 test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
 test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
@@ -32,10 +28,33 @@ test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_build
 test_object_utils_SOURCES = test_object_utils.c test_object_utils_stubs.c $(top_srcdir)/src/object_utils.c
 test_object_utils_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
-test_output_my_aprs_data_SOURCES = test_output_my_aprs_data.c mock_output_my_aprs_data.c \
+# interface.c transmit-path regression tests.
+#
+# These link the REAL interface.c, util.c and ambiguity_utils.c; only the
+# GUI/database/log/x_spider boundary is stubbed (interface_harness.c).
+# util.c is built into its own library with sec_now() renamed so the
+# harness can supply a fixed clock for exact timestamp assertions.
+check_LIBRARIES = libtest_xutil.a
+libtest_xutil_a_SOURCES = $(top_srcdir)/src/util.c $(top_srcdir)/src/ambiguity_utils.c
+libtest_xutil_a_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir) \
+      -Dsec_now=util_sec_now
+
+INTERFACE_TEST_SOURCES = interface_harness.c interface_harness.h aprs_wire.c aprs_wire.h \
       $(top_srcdir)/src/interface.c
-test_output_my_aprs_data_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
-test_output_my_aprs_data_LDADD = -lpthread
+INTERFACE_TEST_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
+INTERFACE_TEST_LDADD = libtest_xutil.a $(PTHREAD_LIBS)
+
+test_interface_encoders_SOURCES = test_interface_encoders.c $(INTERFACE_TEST_SOURCES)
+test_interface_encoders_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
+test_interface_encoders_LDADD = $(INTERFACE_TEST_LDADD)
+
+test_output_my_aprs_data_SOURCES = test_output_my_aprs_data.c $(INTERFACE_TEST_SOURCES)
+test_output_my_aprs_data_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
+test_output_my_aprs_data_LDADD = $(INTERFACE_TEST_LDADD)
+
+test_output_my_data_SOURCES = test_output_my_data.c $(INTERFACE_TEST_SOURCES)
+test_output_my_data_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
+test_output_my_data_LDADD = $(INTERFACE_TEST_LDADD)
 
 test_util_SOURCES = test_util.c test_util_stubs.c $(top_srcdir)/src/util.c
 test_util_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
