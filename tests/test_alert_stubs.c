@@ -38,6 +38,22 @@ long screen_height, screen_width;
 char dangerous_operation[200];
 char my_long[MAX_LONG], my_lat[MAX_LAT];
 
+static time_t test_now;
+
+void alert_test_set_time(time_t now)
+{
+  test_now = now;
+}
+
+time_t alert_test_time(time_t *result)
+{
+  if (result != NULL)
+  {
+    *result = test_now;
+  }
+  return test_now;
+}
+
 int search_station_name(DataRow **station, char *call, int exact)
 {
   (void)station;
