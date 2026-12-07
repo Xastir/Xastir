@@ -378,6 +378,23 @@ static int test_documented_compressed(void)
   TEST_PASS("documented compressed examples");
 }
 
+static int test_red_flag(void)
+{
+  Message message;
+  const char *titles[] = {"NM_F101", "NM_F102", "NM_C001"};
+
+  TEST_ASSERT(reset_harness(TEST_NOW), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "WXSVR", "NWS-WARN",
+    "070245z,RED_FLAG,NM_Z101,NM_Z102,NM_C001", "n10AA"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, ARRAY_COUNT(titles)), "red flag should convert zones but not counties");
+
+  TEST_ASSERT(check_compressed("WXSVR", "NWS_WARN",
+    "070245z,RED_FLAG,NMZ101>102-NMC001", "n10AA", TEST_NOW,
+    titles, ARRAY_COUNT(titles)) == 0, "red flag compressed zones");
+  TEST_PASS("red flag zone titles");
+}
+
 static int test_bom_examples(void)
 {
   static const char *tas[] = {"TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006",
@@ -525,6 +542,7 @@ int main(int argc, char **argv)
     {"solar", test_solar_example},
     {"compressed", test_compressed_examples},
     {"documented", test_documented_compressed},
+    {"red_flag", test_red_flag},
     {"bom", test_bom_examples},
     {"sky", test_sky_continuations},
     {"update_cancel", test_update_cancel},

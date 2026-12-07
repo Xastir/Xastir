@@ -31,6 +31,12 @@ AT_CHECK(["$abs_top_builddir/tests/test_alert" documented], [0], [PASS: document
 ])
 AT_CLEANUP
 
+AT_SETUP([alert_build_list: red flag zone titles])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" red_flag], [0], [PASS: red flag zone titles
+])
+AT_CLEANUP
+
 AT_SETUP([alert_build_list: BOM comment examples])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" bom], [0], [PASS: BOM comment examples
