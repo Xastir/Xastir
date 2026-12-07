@@ -55,6 +55,12 @@ AT_CHECK(["$abs_top_builddir/tests/test_alert" update_cancel], [0], [PASS: alert
 ])
 AT_CLEANUP
 
+AT_SETUP([alert_build_list: cancellation preserves another alert for the same zone])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" cancel_one], [0], [PASS: cancellation preserves other alert
+])
+AT_CLEANUP
+
 AT_SETUP([alert_build_list: issue 436 fixture preflight])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" issue_fixtures], [0], [PASS: issue 436 fixtures

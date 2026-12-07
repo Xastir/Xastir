@@ -157,6 +157,30 @@ static alert_entry *find_alert(const char *title)
   return entry;
 }
 
+static alert_entry *find_alert_by_identity(const char *from, const char *title,
+                                           const char *seq_prefix)
+{
+  struct hashtable_itr *iterator = create_wx_alert_iterator();
+  alert_entry *entry = NULL;
+
+  if (iterator != NULL)
+  {
+    while ((entry = get_next_wx_alert(iterator)) != NULL)
+    {
+      if (strcmp(entry->from, from) == 0 &&
+          strcmp(entry->title, title) == 0 &&
+          strncmp(entry->seq, seq_prefix, 4) == 0)
+      {
+        break;
+      }
+    }
+#ifndef USING_LIBGC
+    free(iterator);
+#endif
+  }
+  return entry;
+}
+
 static int test_smoke(void)
 {
   Message message;
@@ -468,6 +492,44 @@ static int test_update_cancel(void)
   TEST_PASS("alert update and cancellation");
 }
 
+static int test_cancel_one_of_two_alerts(void)
+{
+  Message message;
+  alert_entry *wind, *flood;
+  const char *titles[] = {"CA_Z007", "CA_Z007"};
+
+  TEST_ASSERT(reset_harness(TEST_NOW), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "SFONPW", "NWS-WARN",
+    "070245z,WIND,CA_Z007", "JDIAA"), "wind message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "SFOFFW", "NWS-WARN",
+    "070345z,FLOOD,CA_Z007", "JDIAA"), "flood message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, ARRAY_COUNT(titles)), "both alerts should be stored");
+  wind = find_alert_by_identity("SFONPW", "CA_Z007", "JDIA");
+  flood = find_alert_by_identity("SFOFFW", "CA_Z007", "JDIA");
+  TEST_ASSERT(wind != NULL && flood != NULL, "both alert identities should exist");
+  TEST_ASSERT_STR_EQ("WIND", wind->alert_tag, "wind alert type");
+  TEST_ASSERT_STR_EQ("FLOOD", flood->alert_tag, "flood alert type");
+  TEST_ASSERT(wind->alert_level != 'C' && flood->alert_level != 'C', "both alerts should be active");
+
+  TEST_ASSERT(make_message(&message, "SFONPW", "NWS-CANCL",
+    "070245z,WIND,CA_Z007", "JDIAB"), "cancellation message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, ARRAY_COUNT(titles)), "cancellation should retain both records");
+  wind = find_alert_by_identity("SFONPW", "CA_Z007", "JDIA");
+  flood = find_alert_by_identity("SFOFFW", "CA_Z007", "JDIA");
+  TEST_ASSERT(wind != NULL && flood != NULL, "both alert identities should remain");
+  TEST_ASSERT(wind->alert_level == 'C', "wind alert should be cancelled");
+  TEST_ASSERT_STR_EQ("JDIAB", wind->seq, "wind cancellation should update the sequence");
+  TEST_ASSERT(flood->alert_level != 'C', "flood alert should not be cancelled");
+  TEST_ASSERT_STR_EQ("FLOOD", flood->alert_tag, "flood type should be unchanged");
+  TEST_ASSERT_STR_EQ("NWS-WARN", flood->to, "flood address should be unchanged");
+  TEST_ASSERT_STR_EQ("JDIAA", flood->seq, "flood sequence should be unchanged");
+  TEST_ASSERT(flood->expiration == TEST_NOW + 105 * 60, "flood expiration should be unchanged");
+  TEST_PASS("cancellation preserves other alert");
+}
+
 typedef struct
 {
   const char *from, *to, *body, *seq;
@@ -546,6 +608,7 @@ int main(int argc, char **argv)
     {"bom", test_bom_examples},
     {"sky", test_sky_continuations},
     {"update_cancel", test_update_cancel},
+    {"cancel_one", test_cancel_one_of_two_alerts},
     {"issue_fixtures", test_issue_fixtures},
     {"issue_lmktor", test_issue_lmktor},
     {"issue_gspsvr", test_issue_gspsvr},
