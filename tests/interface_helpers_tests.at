@@ -1,0 +1,41 @@
+# interface_helpers_tests.at - one AT_SETUP per entry in the test table of
+# test_interface_helpers.c.  Keep the two in sync when adding tests.
+# Unit tests for the transmit helpers added to interface.c by the
+# refactor tracked in #241.
+
+AT_BANNER([interface.c transmit helpers])
+
+AT_SETUP([interface helper: truncate shorter than limit])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_shorter_than_limit], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: truncate at limit])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_at_limit], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: truncate over limit])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_over_limit], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: truncate empty info])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_empty], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: truncate full buffer])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_full_buffer], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: truncate NULL or size 0])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers trunc_null_or_zero_size], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: posit length limit constants])
+AT_KEYWORDS([interface helpers truncation])
+AT_CHECK([test_interface_helpers posit_limit_constants], [0], [ignore], [ignore])
+AT_CLEANUP
