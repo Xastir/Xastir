@@ -295,8 +295,6 @@
 
 #include <locale.h>
 
-#include <Xm/XmAll.h>
-
 #include "xastir.h"
 #include "globals.h"
 #include "alert.h"
