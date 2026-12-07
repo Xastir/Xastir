@@ -29,6 +29,7 @@
 #include "alert.h"
 #include "hashtable_itr.h"
 #include "tests/test_framework.h"
+#include "leak_detection.h"
 
 /* These are deliberately kept out of the production headers. */
 void init_wx_alert_hash(int clobber);
