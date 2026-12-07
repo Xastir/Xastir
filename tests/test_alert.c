@@ -96,14 +96,14 @@ static int titles_match(const char *const *expected, size_t count)
   if (seen == NULL)
   {
     perror("calloc");
-    return 0;
+    exit(EXIT_FAILURE);
   }
   iterator = create_wx_alert_iterator();
   if (iterator == NULL)
   {
     fprintf(stderr, "Could not create alert iterator\n");
     free(seen);
-    return 0;
+    exit(EXIT_FAILURE);
   }
   while ((entry = get_next_wx_alert(iterator)) != NULL)
   {
@@ -231,24 +231,326 @@ static int test_reset(void)
   TEST_PASS("alert harness reset");
 }
 
-int main(int argc, char **argv)
+typedef struct
 {
-  if (argc == 2)
+  const char *from, *to, *body, *seq, *tag;
+  char level;
+  const char *titles[6];
+} uncompressed_case_t;
+
+static int test_uncompressed_examples(void)
+{
+  static const uncompressed_case_t cases[] = {
+    {"SFONPW", "NWS-ADVIS", "191700z,WIND,CA_Z007,CA_Z065, ALAMEDA AND CON & NAPA COUNTY ", "JDIAA", "WIND", 'B', {"CA_Z007", "CA_Z065"}},
+    {"SFONPW", "NWS-ADVIS", "WIND,CA_Z007,CA_Z065, ALAMEDA AND CON & NAPA COUNTY ", "JDIAA", "WIND", 'B', {"CA_Z007", "CA_Z065"}},
+    {"TAEFFS", "NWS-ADVIS", "181830z,FLOOD,FL_C013,FL_C037,FL_C045,FL_C077, ", "HHEAA", "FLOOD", 'B', {"FL_C013", "FL_C037", "FL_C045", "FL_C077"}},
+    {"ICTFFS", "NWS-ADVIS", "180200z,FLOOD,KS_C035, ", "HEtAA", "FLOOD", 'B', {"KS_C035"}},
+    {"JANFFS", "NWS-ADVIS", "180200z,FLOOD,MS_C049,MS_C079,MS_C089,MS_C099,MS_C121, ", "HEvAA", "FLOOD", 'B', {"MS_C049", "MS_C079", "MS_C089", "MS_C099", "MS_C121"}},
+    {"DSMFFS", "NWS-ADVIS", "180500z,FLOOD,IA_Z086, ", "HHGAA", "FLOOD", 'B', {"IA_Z086"}},
+    {"EAXFFS", "NWS-ADVIS", "180500z,FLOOD,MO_Z023,MO_Z024,MO_Z028,MO_Z030,MO_Z031, ", "HHIAA", "FLOOD", 'B', {"MO_Z023", "MO_Z024", "MO_Z028", "MO_Z030", "MO_Z031"}},
+    {"SHVFFS", "NWS-ADVIS", "181800z,FLOOD,TX_C005,TX_C073,TX_C347,TX_C365,TX_C401, ", "HF2AA", "FLOOD", 'B', {"TX_C005", "TX_C073", "TX_C347", "TX_C365", "TX_C401"}},
+    {"FWDFFS", "NWS-ADVIS", "180200z,FLOOD,TX_C379,TX_C467, ", "HF5AA", "FLOOD", 'B', {"TX_C379", "TX_C467"}},
+    {"LCHFFS", "NWS-ADVIS", "180400z,FLOOD,LA_C003,LA_C079, ", "HIdAA", "FLOOD", 'B', {"LA_C003", "LA_C079"}},
+    {"GIDFFS", "NWS-ADVIS", "180200z,FLOOD,NE_C125, ", "H2uAA", "FLOOD", 'B', {"NE_C125"}},
+    {"FWDSWO", "NWS-ADVIS", "181100z,SKY,CW_AFWD, -NO Activation Expected ", "HLqAA", "SKY", 'B', {"CW_AFWD"}},
+    {"BGMWSW", "NWS-ADVIS", "180500z,WINTER_WEATHER,NY_Z015,NY_Z016,NY_Z017,NY_Z022,NY_Z023, ", "HKYAA", "WINTER_WEATHER", 'B', {"NY_Z015", "NY_Z016", "NY_Z017", "NY_Z022", "NY_Z023"}},
+    {"AMAWSW", "NWS-WARN", "180400z,WINTER_STORM,OK_Z001,OK_Z002,TX_Z001,TX_Z002,TX_Z003, ", "HLGBA", "WINTER_STORM", 'R', {"OK_Z001", "OK_Z002", "TX_Z001", "TX_Z002", "TX_Z003"}}
+  };
+  size_t i, j;
+  Message message;
+  alert_entry *entry;
+  const time_t now = (time_t)1797552000; /* 2026-12-18 00:00 UTC */
+
+  for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
   {
-    if (strcmp(argv[1], "smoke") == 0)
+    const uncompressed_case_t *c = &cases[i];
+    size_t count = 0;
+    while (c->titles[count] != NULL)
+      count++;
+    TEST_ASSERT(reset_harness(now), "reset should succeed");
+    TEST_ASSERT(make_message(&message, c->from, c->to, c->body, c->seq), "message should fit");
+    alert_build_list(&message);
+    if (!titles_match(c->titles, count))
     {
-      return test_smoke();
+      fprintf(stderr, "Example from %s failed\n", c->from);
+      return 1;
     }
-    if (strcmp(argv[1], "clock") == 0)
+    TEST_ASSERT(message.active == RECORD_CLOSED, "alert message should be closed");
+    for (j = 0; j < count; j++)
     {
-      return test_clock();
-    }
-    if (strcmp(argv[1], "reset") == 0)
-    {
-      return test_reset();
+      entry = find_alert(c->titles[j]);
+      TEST_ASSERT(entry != NULL, "expected alert should exist");
+      TEST_ASSERT_STR_EQ(c->from, entry->from, "source should be retained");
+      TEST_ASSERT_STR_EQ(c->to, entry->to, "address should be retained");
+      TEST_ASSERT_STR_EQ(c->seq, entry->seq, "sequence should be retained");
+      TEST_ASSERT_STR_EQ(c->tag, entry->alert_tag, "alert type should be retained");
+      TEST_ASSERT(entry->alert_level == c->level, "alert level should match address");
     }
   }
+  TEST_PASS("uncompressed examples");
+}
 
-  fprintf(stderr, "Usage: %s {smoke|clock|reset}\n", argv[0]);
+static int test_solar_example(void)
+{
+  Message message;
+  TEST_ASSERT(reset_harness((time_t)1797552000), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "SECIND", "NWS-SOLAR",
+    "Flx134 A004 BK0001232.  PlnK0000232.Ep............Ee........", "HLaAA"),
+    "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(message.active == RECORD_CLOSED, "solar message should be closed");
+  TEST_ASSERT(titles_match(NULL, 0), "solar message should not create area alerts");
+  TEST_PASS("solar comment example");
+}
+
+static int check_compressed(const char *from, const char *to, const char *body,
+                            const char *seq, time_t now,
+                            const char *const *titles, size_t count)
+{
+  Message message;
+  alert_entry *entry;
+  size_t i;
+  TEST_ASSERT(reset_harness(now), "reset should succeed");
+  TEST_ASSERT(make_message(&message, from, to, body, seq), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(message.active == RECORD_CLOSED, "alert message should be closed");
+  TEST_ASSERT(titles_match(titles, count), "expanded titles should match exactly");
+  for (i = 0; i < count; i++)
+  {
+    entry = find_alert(titles[i]);
+    TEST_ASSERT(entry != NULL, "expected alert should exist");
+    TEST_ASSERT_STR_EQ(from, entry->from, "source should be retained");
+    TEST_ASSERT_STR_EQ(to, entry->to, "address should be retained");
+    TEST_ASSERT_STR_EQ(seq, entry->seq, "sequence should be retained");
+  }
+  return 0;
+}
+
+#define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+static int test_compressed_examples(void)
+{
+  static const char *arkansas[] = {
+    "AR_Z003", "AR_Z004", "AR_Z005", "AR_Z006", "AR_Z007",
+    "AR_Z012", "AR_Z013", "AR_Z014", "AR_Z015", "AR_Z016",
+    "AR_Z021", "AR_Z022", "AR_Z023", "AR_Z024", "AR_Z025",
+    "AR_Z030", "AR_Z031", "AR_Z032", "AR_Z033", "AR_Z034",
+    "AR_Z037", "AR_Z038", "AR_Z039", "AR_Z040", "AR_Z041", "AR_Z042",
+    "AR_Z043", "AR_Z044", "AR_Z045", "AR_Z046", "AR_Z047",
+    "AR_Z052", "AR_Z053", "AR_Z054", "AR_Z055", "AR_Z056", "AR_Z057",
+    "AR_Z062", "AR_Z063", "AR_Z064", "AR_Z065", "AR_Z066", "AR_Z067",
+    "AR_Z068", "AR_Z069"
+  };
+  static const char *dvn[] = {"IA_C057", "IA_C095", "IA_C103", "IA_C111", "IA_C115",
+    "IA_C163", "IA_C171", "IL_C001", "IL_C067", "IL_C071", "IL_C131", "MO_C045"};
+  static const char *issue_range[] = {"DE_Z001", "DE_Z002", "DE_Z003", "DE_Z004",
+    "MD_Z012", "MD_Z015", "MD_Z019", "MD_Z020", "NJ_Z001", "NJ_Z007", "NJ_Z008",
+    "NJ_Z009", "NJ_Z010", "NJ_Z012", "NJ_Z013", "NJ_Z014", "NJ_Z015", "NJ_Z016",
+    "NJ_Z017", "NJ_Z018", "NJ_Z019", "NJ_Z020", "NJ_Z021", "NJ_Z022", "NJ_Z023",
+    "NJ_Z024", "NJ_Z025", "NJ_Z026", "NJ_Z027"};
+  const time_t now = (time_t)1797552000;
+
+  TEST_ASSERT(check_compressed("LZKNPW", "NWS-ADVIS",
+    "221000z,WINTER_STORM,ARZ003>007-012>016-021>025-030>034-037>047-052>057-062>069",
+    "LLSAA", now, arkansas, ARRAY_COUNT(arkansas)) == 0, "padded Arkansas ranges");
+  TEST_ASSERT(check_compressed("LZKNPW", "NWS-ADVIS",
+    "221000z,WINTER_STORM,ARZ3>7-12>16-21>25-30>34-37>47-52>57-62>69",
+    "LLSAA", now, arkansas, ARRAY_COUNT(arkansas)) == 0, "unpadded Arkansas ranges");
+  TEST_ASSERT(check_compressed("DVNFFS", "NWS_ADVIS",
+    "022300z,FLOOD,IAC57-95-103-111-115-163-171-ILC1-67-71-131-MOC45 ",
+    "2FsAA", (time_t)1796169600, dvn, ARRAY_COUNT(dvn)) == 0, "multiple state prefixes"); /* Dec 2 */
+  TEST_ASSERT(check_compressed("WXSVR", "NWS_WARN",
+    "072200z,Wind,DEZ001>004-MDZ012-015-019>020-NJZ001-007>010-012>027",
+    "n10AA", TEST_NOW, issue_range, ARRAY_COUNT(issue_range)) == 0, "issue 436 packed ranges");
+  TEST_PASS("compressed comment examples");
+}
+
+static int test_documented_compressed(void)
+{
+  static const char *zones[] = {"CO_Z091", "CO_Z092", "KS_Z027", "KS_Z028",
+    "KS_Z029", "KS_Z041", "KS_Z042"};
+  static const char *counties[] = {"TX_C067", "TX_C183", "TX_C203", "TX_C315",
+    "TX_C459", "LA_C017"};
+  TEST_ASSERT(check_compressed("WXSVR", "NWS_ADVIS", "070245z,WIND,COZ91-92-KSZ27>29-41-42",
+    "n10AA", TEST_NOW, zones, ARRAY_COUNT(zones)) == 0, "documented zones");
+  TEST_ASSERT(check_compressed("WXSVR", "NWS_ADVIS", "070245z,WIND,TXC67-183-203-315-459-LAC17",
+    "n10AA", TEST_NOW, counties, ARRAY_COUNT(counties)) == 0, "documented counties");
+  TEST_PASS("documented compressed examples");
+}
+
+static int test_bom_examples(void)
+{
+  static const char *tas[] = {"TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006",
+    "TAS_MW007", "TAS_MW009"};
+  static const char *sa[] = {"SA_MW005"};
+  const time_t now = (time_t)1797120000; /* 2026-12-13 00:00 UTC */
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN", "141300z,WIND,TAS_MW002>003-005>007-009 ",
+    "D55AG", now, tas, ARRAY_COUNT(tas)) == 0, "BOM ranges");
+  TEST_ASSERT(check_compressed("YKPMWW", "BOM_ADVIS", "131330z,WIND,SA_MW005 ",
+    "D5aAA", now, sa, ARRAY_COUNT(sa)) == 0, "BOM two-letter state");
+  TEST_PASS("BOM comment examples");
+}
+
+static int test_sky_continuations(void)
+{
+  Message message;
+  alert_entry *entry;
+  const char *titles[] = {"WY_Z014"};
+  TEST_ASSERT(reset_harness((time_t)1797552000), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "RIWWSW", "NWS-WARN",
+    "191800z,WINTER_STORM,WY_Z014, GREEN MOUNTAINS ", "JBNBA"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, 1), "original alert should exist");
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW",
+    "WINTER STORM WARNING CONTINUING TODAY ", "JBNBB"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW",
+    "THROUGH SATURDAY ", "JBNBC"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "THIRD LINE", "JBNBD"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "FOURTH LINE", "JBNBE"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "OTHER", "SKYRIW", "NOT A MATCH", "JBNBB"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "NOT A MATCH", "XXXBB"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, 1), "continuations should not add alerts");
+  entry = find_alert("WY_Z014");
+  TEST_ASSERT(entry != NULL, "original alert should remain");
+  TEST_ASSERT_STR_EQ("WINTER STORM WARNING CONTINUING TODAY ", entry->desc0, "first continuation");
+  TEST_ASSERT_STR_EQ("THROUGH SATURDAY ", entry->desc1, "second continuation");
+  TEST_ASSERT_STR_EQ("THIRD LINE", entry->desc2, "third continuation");
+  TEST_ASSERT_STR_EQ("FOURTH LINE", entry->desc3, "fourth continuation");
+  TEST_PASS("SKY comment examples");
+}
+
+static int test_update_cancel(void)
+{
+  Message message;
+  alert_entry *entry;
+  const char *titles[] = {"KY_C027"};
+  TEST_ASSERT(reset_harness(TEST_NOW), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070245z,TORNADO,KY_C027", "n10AA"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,SVR_STORM,KY_C027", "n10AB"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, 1), "update should not duplicate alert");
+  entry = find_alert("KY_C027");
+  TEST_ASSERT(entry != NULL, "updated alert should exist");
+  TEST_ASSERT_STR_EQ("SVR_STORM", entry->alert_tag, "update should replace tag");
+  TEST_ASSERT(entry->expiration == TEST_NOW + 105 * 60, "update should replace expiration");
+  TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-CANCL", "070345z,ADVIS,KY_C027", "n10AC"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, 1), "cancel should match existing alert");
+  entry = find_alert("KY_C027");
+  TEST_ASSERT(entry != NULL && entry->alert_level == 'C', "cancel should take precedence");
+  TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,TORNADO,KY_C027", "n10AD"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(entry->alert_level == 'C', "later update should not undo cancellation");
+  TEST_PASS("alert update and cancellation");
+}
+
+typedef struct
+{
+  const char *from, *to, *body, *seq;
+  const char *titles[11];
+} issue_case_t;
+
+static const issue_case_t issue_cases[] = {
+  {"LMKTOR", "NWS-WARN", "070245z,TORNADO,INC123,KYC027,KYC091", "n10AA",
+    {"IN_C123", "KY_C027", "KY_C091"}},
+  {"GSPSVR", "NWS_WARN", "070345z,SVR_STORM,NCC045,NCC071,NCC109", "v60AA",
+    {"NC_C045", "NC_C071", "NC_C109"}},
+  {"PAHSVR", "NWS_WARN", "070130z,SVR_STORM,INC129,KYC101,KYC225,KYC233", "G60AA",
+    {"IN_C129", "KY_C101", "KY_C225", "KY_C233"}},
+  {"OHXFFW", "NWS-WARN", "070245z,FLOOD,TNC003,TNC005,TNC007,TNC009,TNC011,TNC013,TNC015", "n10AA",
+    {"TN_C003", "TN_C005", "TN_C007", "TN_C009", "TN_C011", "TN_C013", "TN_C015"}}
+};
+
+static int issue_fixture(size_t i)
+{
+  const issue_case_t *c = &issue_cases[i];
+  Message message;
+  alert_entry *entry;
+  TEST_ASSERT(reset_harness(TEST_NOW - 3600), "reset should succeed");
+  TEST_ASSERT(make_message(&message, c->from, c->to, c->body, c->seq), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(message.active == RECORD_CLOSED, "alert message should be closed");
+  entry = find_alert(c->titles[0]);
+  TEST_ASSERT(entry != NULL, "first area should be stored");
+  TEST_ASSERT_STR_EQ(c->from, entry->from, "source should match");
+  TEST_ASSERT_STR_EQ(c->seq, entry->seq, "sequence should match");
+  return 0;
+}
+
+static int test_issue_fixtures(void)
+{
+  size_t i;
+  for (i = 0; i < ARRAY_COUNT(issue_cases); i++)
+    TEST_ASSERT(issue_fixture(i) == 0, "issue fixture should be valid");
+  TEST_PASS("issue 436 fixtures");
+}
+
+/* Return successful execution separately from the semantic result, so the
+ * expected-failure checks cannot hide setup failures. */
+static int issue_output(size_t i)
+{
+  size_t count = 0;
+  TEST_ASSERT(issue_fixture(i) == 0, "issue fixture should be valid");
+  while (issue_cases[i].titles[count] != NULL)
+    count++;
+  puts(titles_match(issue_cases[i].titles, count) ? "correct" : "incorrect");
+  return 0;
+}
+
+static int test_issue_lmktor(void) { return issue_output(0); }
+static int test_issue_gspsvr(void) { return issue_output(1); }
+static int test_issue_pahsvr(void) { return issue_output(2); }
+static int test_issue_many(void) { return issue_output(3); }
+
+typedef struct
+{
+  const char *name;
+  int (*func)(void);
+} test_case_t;
+
+int main(int argc, char **argv)
+{
+  test_case_t tests[] = {
+    {"smoke", test_smoke},
+    {"clock", test_clock},
+    {"reset", test_reset},
+    {"uncompressed", test_uncompressed_examples},
+    {"solar", test_solar_example},
+    {"compressed", test_compressed_examples},
+    {"documented", test_documented_compressed},
+    {"bom", test_bom_examples},
+    {"sky", test_sky_continuations},
+    {"update_cancel", test_update_cancel},
+    {"issue_fixtures", test_issue_fixtures},
+    {"issue_lmktor", test_issue_lmktor},
+    {"issue_gspsvr", test_issue_gspsvr},
+    {"issue_pahsvr", test_issue_pahsvr},
+    {"issue_many", test_issue_many},
+    {NULL, NULL}
+  };
+  int i;
+
+  if (argc != 2)
+  {
+    fprintf(stderr, "Usage: %s <test name>\nAvailable tests:\n", argv[0]);
+    for (i = 0; tests[i].name != NULL; i++)
+      fprintf(stderr, "  %s\n", tests[i].name);
+    return 1;
+  }
+  for (i = 0; tests[i].name != NULL; i++)
+  {
+    if (strcmp(argv[1], tests[i].name) == 0)
+    {
+      return tests[i].func();
+    }
+  }
+  fprintf(stderr, "Unknown test: %s\n", argv[1]);
   return 1;
 }
