@@ -4,7 +4,7 @@
 TESTSUITE = $(srcdir)/testsuite
 AUTOTEST = $(AUTOM4TE) --language=autotest
 
-TESTSUITE_AT = testsuite.at interface_helpers.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at
+TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at
 
 if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
@@ -13,7 +13,7 @@ endif
 EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
-check_PROGRAMS = test_interface_encoders test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects
+check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
@@ -47,6 +47,10 @@ INTERFACE_TEST_LDADD = libtest_xutil.a $(PTHREAD_LIBS)
 test_interface_encoders_SOURCES = test_interface_encoders.c $(INTERFACE_TEST_SOURCES)
 test_interface_encoders_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
 test_interface_encoders_LDADD = $(INTERFACE_TEST_LDADD)
+
+test_interface_helpers_SOURCES = test_interface_helpers.c $(INTERFACE_TEST_SOURCES)
+test_interface_helpers_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
+test_interface_helpers_LDADD = $(INTERFACE_TEST_LDADD)
 
 test_output_my_aprs_data_SOURCES = test_output_my_aprs_data.c $(INTERFACE_TEST_SOURCES)
 test_output_my_aprs_data_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)

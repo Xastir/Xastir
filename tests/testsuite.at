@@ -6,8 +6,8 @@ AT_COPYRIGHT([Copyright (C) 2025-2026 The Xastir Group])
 
 AT_COLOR_TESTS
 
-# Include interface helper function tests
-m4_include([interface_helpers.at])
+# interface.c transmit helpers (unit tests for the output_my_* refactor)
+m4_include([interface_helpers_tests.at])
 
 # interface.c transmit paths: low-level encoders, own posits, messages/objects
 m4_include([interface_encoders_tests.at])

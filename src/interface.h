@@ -243,6 +243,15 @@ extern ioparam devices[];
 #define APRS_MAX_CALLSIGN_LEN 9
 #define APRS_MAX_PACKET_DATA_LEN 256
 
+/* Maximum length of our own posit info field, before the trailing '\r'.
+ * TS: timestamped posits (station types 1, 2, 3 and 5).
+ * FIXED: no timestamp (station type 0, and the fallback when there is no
+ * WX data).  Type 4 (WX, no timestamp) uses APRS_MAX_PACKET_DATA_LEN. */
+#define APRS_MAX_POSIT_TS_COMPRESSED_LEN      61
+#define APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN    70
+#define APRS_MAX_FIXED_COMPRESSED_LEN         54
+#define APRS_MAX_FIXED_UNCOMPRESSED_LEN       63
+
 
 
 /* from interface_gui.c */
@@ -281,6 +290,9 @@ int tnc_get_data_type(char *buf, int port);
 void tnc_data_clean(char *buf);
 extern void output_waypoint_data(char *message);
 extern void send_ax25_frame(int port, char *source, char *destination, char *path, char *data);
+
+/* interface.c transmit helpers; exposed for tests */
+extern void truncate_and_terminate_packet(char *info, size_t info_size, size_t max_len);
 
 extern pid_t getpgid(pid_t pid);
 

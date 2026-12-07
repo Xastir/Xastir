@@ -7166,6 +7166,41 @@ unsigned char *select_unproto_path(int port)
 
 
 //***********************************************************
+// truncate_and_terminate_packet
+//
+// Cut an APRS info field to at most max_len characters, then
+// append '\r'.
+//
+// info       NUL-terminated info field, modified in place
+// info_size  size of the info buffer
+// max_len    maximum info length, not counting the '\r'
+//
+// If the buffer has no room left for the '\r' it is silently
+// dropped, exactly as the code this replaces did.  The caller
+// picks the limit: APRS_MAX_POSIT_TS_*, APRS_MAX_FIXED_* or
+// APRS_MAX_PACKET_DATA_LEN (see interface.h).
+//***********************************************************
+void truncate_and_terminate_packet(char *info, size_t info_size, size_t max_len)
+{
+  if (info == NULL || info_size == 0)
+  {
+    return;
+  }
+
+  // strlen(info) < info_size, so max_len < info_size here.
+  if (strlen(info) > max_len)
+  {
+    info[max_len] = '\0';
+  }
+
+  strncat(info, "\r", info_size - strlen(info) - 1);
+}
+
+
+
+
+
+//***********************************************************
 // output_my_aprs_data
 // This is the function responsible for sending out my own
 // posits.  The next function below this one handles objects,
@@ -7526,32 +7561,14 @@ void output_my_aprs_data(void)
                         output_alt,
                         my_comment_tx);
 
-        //WE7U2:
         // Truncate at max length for this type of APRS
-        // packet.
-        if (transmit_compressed_posit)
-        {
-          if (strlen(data_txt_save) > 61)
-          {
-            data_txt_save[61] = '\0';
-          }
-        }
-        else   // Uncompressed lat/long
-        {
-          if (strlen(data_txt_save) > 70)
-          {
-            data_txt_save[70] = '\0';
-          }
-        }
+        // packet, then add '\r' onto end.
+        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
+                                      transmit_compressed_posit
+                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
 
-        // Add '\r' onto end.
-        strncat(data_txt_save, "\r", sizeof(data_txt_save)-strlen(data_txt_save)-1);
-
-        strcpy(data_txt, output_net);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-
-        strcat(data_txt, data_txt_save);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
 
         break;
 
@@ -7571,32 +7588,14 @@ void output_my_aprs_data(void)
                         output_alt,
                         my_comment_tx);
 
-        //WE7U2:
         // Truncate at max length for this type of APRS
-        // packet.
-        if (transmit_compressed_posit)
-        {
-          if (strlen(data_txt_save) > 61)
-          {
-            data_txt_save[61] = '\0';
-          }
-        }
-        else   // Uncompressed lat/long
-        {
-          if (strlen(data_txt_save) > 70)
-          {
-            data_txt_save[70] = '\0';
-          }
-        }
+        // packet, then add '\r' onto end.
+        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
+                                      transmit_compressed_posit
+                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
 
-        // Add '\r' onto end.
-        strncat(data_txt_save, "\r", sizeof(data_txt_save)-strlen(data_txt_save)-1);
-
-        strcpy(data_txt, output_net);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-
-        strcat(data_txt, data_txt_save);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
 
         break;
 
@@ -7616,32 +7615,14 @@ void output_my_aprs_data(void)
                         output_alt,
                         my_comment_tx);
 
-        //WE7U2:
         // Truncate at max length for this type of APRS
-        // packet.
-        if (transmit_compressed_posit)
-        {
-          if (strlen(data_txt_save) > 61)
-          {
-            data_txt_save[61] = '\0';
-          }
-        }
-        else   // Uncompressed lat/long
-        {
-          if (strlen(data_txt_save) > 70)
-          {
-            data_txt_save[70] = '\0';
-          }
-        }
+        // packet, then add '\r' onto end.
+        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
+                                      transmit_compressed_posit
+                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
 
-        // Add '\r' onto end.
-        strncat(data_txt_save, "\r", sizeof(data_txt_save)-strlen(data_txt_save)-1);
-
-        strcpy(data_txt, output_net);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-
-        strcat(data_txt, data_txt_save);
-        data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
 
         break;
 
@@ -7658,40 +7639,14 @@ void output_my_aprs_data(void)
                           my_pos,
                           wx_data);
 
-          // WE7U2:
-          // There's no limit on the max size for this kind of packet except
-          // for the AX.25 limit of 256 bytes!
-          //
-          // Truncate at max length for this type of APRS
-          // packet.  Left the compressed/uncompressed
-          // "if" statement here in case we need to change
-          // this in the future due to spec changes.
-          // Consistent with the rest of the code in this
-          // function which does similar things.
-          //
-          if (transmit_compressed_posit)
-          {
-            if (strlen(data_txt_save) > APRS_MAX_PACKET_DATA_LEN)
-            {
-              data_txt_save[APRS_MAX_PACKET_DATA_LEN] = '\0';
-            }
-          }
-          else   // Uncompressed lat/long
-          {
-            if (strlen(data_txt_save) > APRS_MAX_PACKET_DATA_LEN)
-            {
-              data_txt_save[APRS_MAX_PACKET_DATA_LEN] = '\0';
-            }
-          }
+          // There's no limit on the max size for this kind of
+          // packet except for the AX.25 limit of 256 bytes, the
+          // same for compressed and uncompressed positions.
+          // Truncate there, then add '\r' onto end.
+          truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
+                                        APRS_MAX_PACKET_DATA_LEN);
 
-          // Add '\r' onto end.
-          strncat(data_txt_save, "\r", sizeof(data_txt_save)-strlen(data_txt_save)-1);
-
-          strcpy(data_txt, output_net);
-          data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-
-          strcat(data_txt, data_txt_save);
-          data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+          xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
         }
         else
         {
@@ -7719,32 +7674,14 @@ void output_my_aprs_data(void)
                           my_pos,
                           wx_data);
 
-          // WE7U2:
           // Truncate at max length for this type of APRS
-          // packet.
-          if (transmit_compressed_posit)
-          {
-            if (strlen(data_txt_save) > 61)
-            {
-              data_txt_save[61] = '\0';
-            }
-          }
-          else   // Uncompressed lat/long
-          {
-            if (strlen(data_txt_save) > 70)
-            {
-              data_txt_save[70] = '\0';
-            }
-          }
+          // packet, then add '\r' onto end.
+          truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
+                                        transmit_compressed_posit
+                                        ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                        : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
 
-          // Add '\r' onto end.
-          strncat(data_txt_save, "\r", sizeof(data_txt_save)-strlen(data_txt_save)-1);
-
-          strcpy(data_txt, output_net);
-          data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-
-          strcat(data_txt, data_txt_save);
-          data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+          xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
         }
         else
         {
@@ -7848,20 +7785,11 @@ void output_my_aprs_data(void)
         // For packets that we're igating we end up with a CR or
         // LF on the end of them.  Remove that so the display
         // looks nice.
-        strcpy(temp, my_callsign);
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, ">");
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, VERSIONFRM);
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, ",");
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, unproto_path);
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, ":");
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
-        strcat(temp, data_txt);
-        temp[sizeof(temp)-1] = '\0';  // Terminate string
+        //
+        // The comma is printed even when unproto_path is empty
+        // (see Q7 in tests/KNOWN_BUGS_interface.md).
+        xastir_snprintf(temp, sizeof(temp), "%s>%s,%s:%s",
+                        my_callsign, VERSIONFRM, unproto_path, data_txt);
 
         makePrintable(temp);
         packet_data_add("TX ", temp, port);
@@ -7915,16 +7843,8 @@ void output_my_aprs_data(void)
   if (log_net_data)
   {
 
-    strcpy(data_txt, my_callsign);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, ">");
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, VERSIONFRM);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, ",TCPIP*:");
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, data_txt_save);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+    xastir_snprintf(data_txt, sizeof(data_txt), "%s>%s,TCPIP*:%s",
+                    my_callsign, VERSIONFRM, data_txt_save);
 
     log_data( get_user_base_dir(LOGFILE_NET, logfile_tmp_path,
                                 sizeof(logfile_tmp_path)),
@@ -7936,16 +7856,8 @@ void output_my_aprs_data(void)
   {
     // Send data to the x_spider server
 
-    strcpy(data_txt, my_callsign);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, ">");
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, VERSIONFRM);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, ",TCPIP*:");
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-    strcat(data_txt, data_txt_save);
-    data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+    xastir_snprintf(data_txt, sizeof(data_txt), "%s>%s,TCPIP*:%s",
+                    my_callsign, VERSIONFRM, data_txt_save);
 
     if (writen(pipe_xastir_to_tcp_server,
                data_txt,
@@ -7975,10 +7887,8 @@ void output_my_aprs_data(void)
     if (header_txt_save[0] != '\0')
     {
 
-      strcpy(data_txt, header_txt_save);
-      data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
-      strcat(data_txt, data_txt_save);
-      data_txt[sizeof(data_txt)-1] = '\0';  // Terminate string
+      xastir_snprintf(data_txt, sizeof(data_txt), "%s%s",
+                      header_txt_save, data_txt_save);
 
       log_data( get_user_base_dir(LOGFILE_TNC, logfile_tmp_path,
                                   sizeof(logfile_tmp_path)),
@@ -8905,28 +8815,11 @@ void output_fixed_position(char *data_txt_save, size_t data_txt_save_size,
                   my_comment_tx);
   
   // Truncate at max length for this type of APRS
-  // packet.
-  if (transmit_compressed_posit)
-    {
-      if (strlen(data_txt_save) > 54)
-        {
-          data_txt_save[54] = '\0';
-        }
-    }
-  else   // Uncompressed lat/long
-    {
-      if (strlen(data_txt_save) > 63)
-        {
-          data_txt_save[63] = '\0';
-        }
-    }
-  
-  // Add '\r' onto end.
-  strncat(data_txt_save, "\r", data_txt_save_size-strlen(data_txt_save)-1);
-  
-  strcpy(data_txt, output_net);
-  data_txt[data_txt_size-1] = '\0';  // Terminate string
-  
-  strcat(data_txt, data_txt_save);
-  data_txt[data_txt_size-1] = '\0';  // Terminate string
+  // packet, then add '\r' onto end.
+  truncate_and_terminate_packet(data_txt_save, data_txt_save_size,
+                                transmit_compressed_posit
+                                ? APRS_MAX_FIXED_COMPRESSED_LEN
+                                : APRS_MAX_FIXED_UNCOMPRESSED_LEN);
+
+  xastir_snprintf(data_txt, data_txt_size, "%s%s", output_net, data_txt_save);
 }
