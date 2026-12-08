@@ -1,0 +1,96 @@
+AT_BANNER([Weather alerts])
+
+AT_SETUP([alert_build_list: harness smoke test])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" smoke], [0], [PASS: alert harness smoke test
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: uncompressed comment examples])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" uncompressed], [0], [PASS: uncompressed examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: solar comment example])
+AT_KEYWORDS([alert alert_build_list])
+# This non-area message currently produces parser diagnostics.
+AT_CHECK(["$abs_top_builddir/tests/test_alert" solar], [0], [PASS: solar comment example
+], [ignore])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: compressed comment examples])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" compressed], [0], [PASS: compressed comment examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: APRS-IS compressed examples])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" documented], [0], [PASS: documented compressed examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: red flag zone titles])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" red_flag], [0], [PASS: red flag zone titles
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: BOM comment examples])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" bom], [0], [PASS: BOM comment examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: SKY continuations])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" sky], [0], [PASS: SKY comment examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: update and cancellation])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" update_cancel], [0], [PASS: alert update and cancellation
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: cancellation preserves another alert for the same zone])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" cancel_one], [0], [PASS: cancellation preserves other alert
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: issue 436 fixture preflight])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" issue_fixtures], [0], [PASS: issue 436 fixtures
+])
+AT_CLEANUP
+
+# Autotest evaluates XFAIL for the whole group. Enable it only if the
+# executable and fixture succeed, so setup failures remain ordinary failures.
+m4_define([ISSUE_436_TEST], [
+AT_SETUP([alert_build_list: issue 436 $1])
+AT_KEYWORDS([alert alert_build_list])
+AT_XFAIL_IF(["$abs_top_builddir/tests/test_alert" $2 >/dev/null 2>&1])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" $2 >actual 2>diagnostics], [0], [], [])
+AT_CHECK([cat actual], [0], [correct
+])
+AT_CLEANUP
+])
+ISSUE_436_TEST([hyphen address and multiple states], [issue_lmktor])
+ISSUE_436_TEST([underscore address], [issue_gspsvr])
+ISSUE_436_TEST([underscore address and multiple states], [issue_pahsvr])
+ISSUE_436_TEST([more than five areas], [issue_many])
+
+AT_SETUP([alert harness: controlled time and expiration])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" clock], [0], [PASS: alert harness controlled clock
+])
+AT_CLEANUP
+
+AT_SETUP([alert harness: reset isolates cases])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" reset], [0], [PASS: alert harness reset
+])
+AT_CLEANUP
