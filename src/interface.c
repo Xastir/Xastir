@@ -7266,6 +7266,179 @@ int can_send_tnc_commands(int port, int suppressed)
 
 
 //***********************************************************
+// build_unproto_command
+//
+// Writes the TNC command that sets the unproto destination and
+// path: "\3UNPROTO <tocall> VIA <path>\r", or "\3UNPROTO <tocall>\r"
+// if path is empty (a direct packet, no digipeaters).
+//
+// No side effects.
+//***********************************************************
+void build_unproto_command(char *dest, size_t dest_size, const char *tocall, const char *path)
+{
+  if (path[0] == '\0')
+  {
+    xastir_snprintf(dest, dest_size, "%c%s %s\r", '\3', "UNPROTO", tocall);
+  }
+  else
+  {
+    xastir_snprintf(dest, dest_size, "%c%s %s VIA %s\r", '\3', "UNPROTO", tocall, path);
+  }
+}
+
+
+
+
+
+//***********************************************************
+// build_aprs_header
+//
+// Writes a TNC-2 monitor-format header: "SRC>DEST,PATH:", or
+// "SRC>DEST:" if path is empty.
+//
+// Used for the TNC log line.  The Incoming Data display line does
+// not use it: that line prints ",:" for an empty path.
+//
+// No side effects.
+//***********************************************************
+void build_aprs_header(char *dest, size_t dest_size,
+                       const char *src, const char *dest_call, const char *path)
+{
+  if (path[0] == '\0')
+  {
+    xastir_snprintf(dest, dest_size, "%s>%s:", src, dest_call);
+  }
+  else
+  {
+    xastir_snprintf(dest, dest_size, "%s>%s,%s:", src, dest_call, path);
+  }
+}
+
+
+
+
+
+//***********************************************************
+// classify_caller_path
+//
+// Says what kind of path a caller of output_my_data() asked for:
+//
+//   NULL or ""        TX_PATH_NONE
+//   "DIRECT PATH"     TX_PATH_DIRECT
+//   "DEFAULT PATH"    TX_PATH_ROTATION
+//   anything else     TX_PATH_CUSTOM
+//
+// The keywords are matched as prefixes, so a path that starts with
+// one of them is treated as that keyword.
+//
+// No side effects.
+//***********************************************************
+enum tx_path_kind classify_caller_path(const char *path)
+{
+  if (path == NULL || path[0] == '\0')
+  {
+    return TX_PATH_NONE;
+  }
+  if (strncmp(path, "DIRECT PATH", 11) == 0)
+  {
+    return TX_PATH_DIRECT;
+  }
+  if (strncmp(path, "DEFAULT PATH", 12) == 0)
+  {
+    return TX_PATH_ROTATION;
+  }
+  return TX_PATH_CUSTOM;
+}
+
+
+
+
+
+//***********************************************************
+// select_transmit_path
+//
+// Chooses the unproto path for one port.  The order is the same
+// for every port type:
+//
+//   1. the caller's path: custom, "DIRECT PATH" (empty path) or
+//      "DEFAULT PATH" (rotation);
+//   2. the port's igate path, if use_igate_path is set and the
+//      port has one;
+//   3. the next path in the port's rotation.
+//
+// port            interface index
+// use_igate_path  non-zero to use devices[port].unproto_igate
+//                 when the caller gave no path
+// path            caller's path, as for classify_caller_path()
+// path_out        always written; empty for TX_PATH_DIRECT.  It
+//                 is a copy, never the static rotation buffer.
+// path_out_size   size of path_out, at least 1
+//
+// Returns the kind of path chosen: TX_PATH_CUSTOM, TX_PATH_DIRECT,
+// TX_PATH_IGATE or TX_PATH_ROTATION.  Never TX_PATH_NONE.
+//
+// Side effects, which callers rely on:
+// - If use_igate_path is set and the port has an igate path,
+//   check_unproto_path() checks it and an antisocial path pops up
+//   WPUPCFT046, even when the caller's path wins and the igate
+//   path is not used (quirk Q17 in tests/KNOWN_BUGS_interface.md).
+// - TX_PATH_ROTATION advances devices[port].unprotonum through
+//   select_unproto_path(), which may pop up WPUPCFT045.
+// The caller decides when to call it: TNC-family ports call it
+// while setting up, for every port, including ports that are down
+// (quirk Q6); AGWPE ports call it only when transmitting.
+//***********************************************************
+enum tx_path_kind select_transmit_path(int port, int use_igate_path, const char *path,
+                                       char *path_out, size_t path_out_size)
+{
+  enum tx_path_kind kind = classify_caller_path(path);
+  int have_igate_path = use_igate_path
+                        && (devices[port].unproto_igate[0] != '\0');
+
+  if (have_igate_path)
+  {
+    // Check whether igate path is socially acceptable.  Output
+    // warning if not, but still allow the transmit.
+    if (check_unproto_path(devices[port].unproto_igate))
+    {
+      popup_message_always(langcode("WPUPCFT046"),
+                           langcode("WPUPCFT043"));
+    }
+  }
+
+  switch (kind)
+  {
+    case TX_PATH_CUSTOM:
+      xastir_snprintf(path_out, path_out_size, "%s", path);
+      return TX_PATH_CUSTOM;
+
+    case TX_PATH_DIRECT:
+      path_out[0] = '\0';
+      return TX_PATH_DIRECT;
+
+    case TX_PATH_NONE:
+      if (have_igate_path)
+      {
+        xastir_snprintf(path_out, path_out_size, "%s",
+                        devices[port].unproto_igate);
+        return TX_PATH_IGATE;
+      }
+      break;
+
+    default:    // TX_PATH_ROTATION ("DEFAULT PATH")
+      break;
+  }
+
+  xastir_snprintf(path_out, path_out_size, "%s",
+                  (char *)select_unproto_path(port));
+  return TX_PATH_ROTATION;
+}
+
+
+
+
+
+//***********************************************************
 // output_my_aprs_data
 // This is the function responsible for sending out my own
 // posits.  The next function below this one handles objects,
@@ -7486,20 +7659,11 @@ void output_my_aprs_data(void)
         // sequence.
         unproto_path = (char *)select_unproto_path(port);
 
-        xastir_snprintf(header_txt,
-                        sizeof(header_txt),
-                        "%c%s %s VIA %s\r",
-                        '\3',
-                        "UNPROTO",
-                        VERSIONFRM,
-                        unproto_path);
+        build_unproto_command(header_txt, sizeof(header_txt),
+                              VERSIONFRM, unproto_path);
 
-        xastir_snprintf(header_txt_save,
-                        sizeof(header_txt_save),
-                        "%s>%s,%s:",
-                        my_callsign,
-                        VERSIONFRM,
-                        unproto_path);
+        build_aprs_header(header_txt_save, sizeof(header_txt_save),
+                          my_callsign, VERSIONFRM, unproto_path);
 
         xastir_snprintf(path_txt,
                         sizeof(path_txt),
@@ -7975,10 +8139,10 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
   char data_txt_save[MAX_LINE_SIZE+5];
   char temp[MAX_LINE_SIZE+5];
   char path_txt[MAX_LINE_SIZE+5];
-  char *unproto_path = "";
+  char rotation_path[MAX_LINE_SIZE+5];   // last rotation path chosen, for the display line
+  enum tx_path_kind caller_path_kind;
   char output_net[APRS_MAX_PACKET_DATA_LEN];
   int ok, start, finish, port;
-  int done;
   char logfile_tmp_path[MAX_VALUE];
 
   // Check whether transmits are disabled globally
@@ -8013,6 +8177,8 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
   }
 
   data_txt_save[0] = '\0';
+  rotation_path[0] = '\0';
+  caller_path_kind = classify_caller_path(path);
 
   if (incoming_port == -1)     // Send out all of the interfaces
   {
@@ -8088,147 +8254,20 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
             usleep(10000);  // 10ms
           }
 
-          done = 0;
-
-          // Set unproto path.  First check whether we're
-          // to use the igate path.  If so and the path
-          // isn't empty, skip the rest of the path selection:
-          if ( (use_igate_path)
-               && (strlen(devices[port].unproto_igate) > 0) )
+          // Set unproto path: the caller's path, else the igate
+          // path, else the next path in the rotation.  This runs for
+          // every TNC-type port, including ports that are down.
+          if (select_transmit_path(port, use_igate_path, path,
+                                   path_txt, sizeof(path_txt)) == TX_PATH_ROTATION)
           {
-
-            // WE7U:  Should we check here and in the following path
-            // selection code to make sure that there are printable characters
-            // in the path?  Also:  Output_my_aprs_data() has nearly identical
-            // path selection code.  Fix it in one place, fix it in the other.
-
-            // Check whether igate path is socially
-            // acceptable.  Output warning if not, but
-            // still allow the transmit.
-            if(check_unproto_path(devices[port].unproto_igate))
-            {
-              popup_message_always(langcode("WPUPCFT046"),
-                                   langcode("WPUPCFT043"));
-            }
-
-            xastir_snprintf(data_txt,
-                            sizeof(data_txt),
-                            "%c%s %s VIA %s\r",
-                            '\3',
-                            "UNPROTO",
-                            VERSIONFRM,
-                            devices[port].unproto_igate);
-
-            xastir_snprintf(data_txt_save,
-                            sizeof(data_txt_save),
-                            "%s>%s,%s:",
-                            my_callsign,
-                            VERSIONFRM,
-                            devices[port].unproto_igate);
-
-            xastir_snprintf(path_txt,
-                            sizeof(path_txt),
-                            "%s",
-                            devices[port].unproto_igate);
-
-            done++;
+            xastir_snprintf(rotation_path, sizeof(rotation_path), "%s", path_txt);
           }
 
+          build_unproto_command(data_txt, sizeof(data_txt),
+                                VERSIONFRM, path_txt);
 
-          // Check whether a path was passed to us as a
-          // parameter:
-          if ( (path != NULL) && (strlen(path) != 0) )
-          {
-
-            if (strncmp(path, "DIRECT PATH", 11) == 0)
-            {
-              // The user has requested a direct path
-
-              xastir_snprintf(data_txt,
-                              sizeof(data_txt),
-                              "%c%s %s\r",
-                              '\3',
-                              "UNPROTO",
-                              VERSIONFRM);
-
-              xastir_snprintf(data_txt_save,
-                              sizeof(data_txt_save),
-                              "%s>%s:",
-                              my_callsign,
-                              VERSIONFRM);
-            }
-            else
-            {
-
-              xastir_snprintf(data_txt,
-                              sizeof(data_txt),
-                              "%c%s %s VIA %s\r",
-                              '\3',
-                              "UNPROTO",
-                              VERSIONFRM,
-                              path);
-
-              xastir_snprintf(data_txt_save,
-                              sizeof(data_txt_save),
-                              "%s>%s,%s:",
-                              my_callsign,
-                              VERSIONFRM,
-                              path);
-            }
-
-            if (strncmp(path, "DIRECT PATH", 11) == 0)
-            {
-              // The user has requested a direct path
-              path_txt[0] = '\0'; // Empty path
-            }
-            else
-            {
-              xastir_snprintf(path_txt,
-                              sizeof(path_txt),
-                              "%s",
-                              path);
-            }
-
-            done++;
-
-            // If "DEFAULT PATH" was passed to us, then
-            // we're not done yet.
-            //
-            if (strncmp(path, "DEFAULT PATH", 12) == 0)
-            {
-              done = 0;
-            }
-          }
-
-          if (!done)
-          {
-
-            // Set unproto path:  Get next unproto path
-            // in sequence.
-            unproto_path = (char *)select_unproto_path(port);
-
-            xastir_snprintf(data_txt,
-                            sizeof(data_txt),
-                            "%c%s %s VIA %s\r",
-                            '\3',
-                            "UNPROTO",
-                            VERSIONFRM,
-                            unproto_path);
-
-            xastir_snprintf(data_txt_save,
-                            sizeof(data_txt_save),
-                            "%s>%s,%s:",
-                            my_callsign,
-                            VERSIONFRM,
-                            unproto_path);
-
-            xastir_snprintf(path_txt,
-                            sizeof(path_txt),
-                            "%s",
-                            unproto_path);
-
-            done++;
-          }
+          build_aprs_header(data_txt_save, sizeof(data_txt_save),
+                            my_callsign, VERSIONFRM, path_txt);
 
 
           if (can_send_tnc_commands(port, loopback_only))
@@ -8287,70 +8326,12 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
         else if (port_data[port].device_type == DEVICE_NET_AGWPE)
         {
 
-          // Set unproto path.  First check whether we're
-          // to use the igate path.  If so and the path
-          // isn't empty, skip the rest of the path selection:
-          if ( (use_igate_path)
-               && (strlen(devices[port].unproto_igate) > 0) )
+          // Set unproto path, in the same order as for TNC ports.
+          // AGWPE ports choose it only when they transmit.
+          if (select_transmit_path(port, use_igate_path, path,
+                                   path_txt, sizeof(path_txt)) == TX_PATH_ROTATION)
           {
-
-            // Check whether igate path is socially
-            // acceptable.  Output warning if not, but
-            // still allow the transmit.
-            if(check_unproto_path(devices[port].unproto_igate))
-            {
-              popup_message_always(langcode("WPUPCFT046"),
-                                   langcode("WPUPCFT043"));
-            }
-
-            xastir_snprintf(path_txt,
-                            sizeof(path_txt),
-                            "%s",
-                            devices[port].unproto_igate);
-          }
-          // Check whether a path was passed to us as a
-          // parameter:
-          else if ( (path != NULL) && (strlen(path) != 0) )
-          {
-
-            if (strncmp(path, "DEFAULT PATH", 12) == 0)
-            {
-              unproto_path = (char *)select_unproto_path(port);
-
-              xastir_snprintf(path_txt,
-                              sizeof(path_txt),
-                              "%s",
-                              unproto_path);
-            }
-
-            else if (strncmp(path, "DIRECT PATH", 11) == 0)
-            {
-              // The user has requested a direct path
-              path_txt[0] = '\0'; // Empty string
-
-              // WE7U
-              // TEST THIS TO SEE IF IT WORKS ON AGWPE TO HAVE NO PATH
-
-            }
-            else
-            {
-              xastir_snprintf(path_txt,
-                              sizeof(path_txt),
-                              "%s",
-                              path);
-            }
-          }
-          else
-          {
-            // Set unproto path:  Get next unproto path in
-            // sequence.
-
-            unproto_path = (char *)select_unproto_path(port);
-
-            xastir_snprintf(path_txt,
-                            sizeof(path_txt),
-                            "%s",
-                            unproto_path);
+            xastir_snprintf(rotation_path, sizeof(rotation_path), "%s", path_txt);
           }
 
           // We need to remove the complete AX.25 header from data_txt before
@@ -8390,34 +8371,12 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
         // LF on the end of them.  Remove that so the display
         // looks nice.
         //
-        // Check whether a path was passed to us as a
-        // parameter:
-
-        if ( (path != NULL) && (strlen(path) != 0) )
+        // The path shown is the caller's path, or else the last
+        // rotation path chosen on any port so far, never the igate
+        // path (quirks Q8 and Q10 in tests/KNOWN_BUGS_interface.md).
+        switch (caller_path_kind)
         {
-
-          if (strncmp(path, "DEFAULT PATH", 12) == 0)
-          {
-            xastir_snprintf(temp,
-                            sizeof(temp),
-                            "%s>%s,%s:%s",
-                            my_callsign,
-                            VERSIONFRM,
-                            unproto_path,
-                            message);
-          }
-          else if (strncmp(path, "DIRECT PATH", 11) == 0)
-          {
-            // The user has requested a direct path
-            xastir_snprintf(temp,
-                            sizeof(temp),
-                            "%s>%s:%s",
-                            my_callsign,
-                            VERSIONFRM,
-                            message);
-          }
-          else
-          {
+          case TX_PATH_CUSTOM:
             xastir_snprintf(temp,
                             sizeof(temp),
                             "%s>%s,%s:%s",
@@ -8425,17 +8384,27 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
                             VERSIONFRM,
                             path,
                             message);
-          }
-        }
-        else
-        {
-          xastir_snprintf(temp,
-                          sizeof(temp),
-                          "%s>%s,%s:%s",
-                          my_callsign,
-                          VERSIONFRM,
-                          unproto_path,
-                          message);
+            break;
+
+          case TX_PATH_DIRECT:
+            // The user has requested a direct path
+            xastir_snprintf(temp,
+                            sizeof(temp),
+                            "%s>%s:%s",
+                            my_callsign,
+                            VERSIONFRM,
+                            message);
+            break;
+
+          default:    // no path, or "DEFAULT PATH"
+            xastir_snprintf(temp,
+                            sizeof(temp),
+                            "%s>%s,%s:%s",
+                            my_callsign,
+                            VERSIONFRM,
+                            rotation_path,
+                            message);
+            break;
         }
         makePrintable(temp);
         packet_data_add("TX ", temp, port);

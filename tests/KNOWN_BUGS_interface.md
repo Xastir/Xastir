@@ -644,7 +644,6 @@ designed. Decide which way to go before implementing them:
 
 | Proposed helper | Quirks it changes |
 |---|---|
-| C1 `select_transmit_path()`: igate path always wins | Q10, Q11, Q12 |
 | G2 `add_packet_to_display()`: one clean display format | Q6, Q7, Q8, Q9, Q14 |
 | G1 `log_transmitted_packet()`: caller passes the header to log | Q16, depending on which header is passed |
 
@@ -741,31 +740,25 @@ path (`UNPROTO APZTST VIA WIDE2-1`). The display line shows an empty path
 AGWPE ports behave the same way. If an earlier port in the loop chose a
 rotation path, the display line shows that path instead.
 
-### Q11. TNC and KISS ports: a caller's path beats the igate path
-**Tests:** `quirk_tnc_custom_overrides_igate`, `quirk_tnc_default_overrides_igate`
+### Q11. (retired) TNC and KISS ports: a caller's path beats the igate path
 
-On command-mode TNC and KISS ports, which share this code, the precedence
-is:
+Now the rule for every port type; see Q12. The tests are ordinary tests:
+`tnc_custom_overrides_igate`, `tnc_default_overrides_igate`,
+`tnc_direct_overrides_igate`.
 
-1. a custom path from the caller, or "DEFAULT PATH" (rotation);
+### Q12. (retired) AGWPE ports: the igate path beat a caller's path
+
+AGWPE ports used to put the igate path ahead of the caller's path, the
+reverse of TNC and KISS ports. `select_transmit_path()` now applies one
+order on every port:
+
+1. the caller's path: custom, "DIRECT PATH" or "DEFAULT PATH" (rotation);
 2. the igate path (when `use_igate_path` is set and it isn't empty);
 3. rotation.
 
-"DIRECT PATH" also beats the igate path (`tnc_direct_overrides_igate`, not
-a quirk test). This is the opposite of AGWPE (Q12).
-
-### Q12. AGWPE ports: the igate path beats a caller's path
-**Test:** `quirk_agwpe_igate_overrides_custom`
-
-The AGWPE branch selects its path separately. Its precedence is:
-
-1. the igate path;
-2. "DEFAULT PATH" / "DIRECT PATH" / custom;
-3. rotation.
-
-The same call can therefore go out via different paths on a TNC port and
-an AGWPE port. Proposed helper C1 adopts the AGWPE order for every port,
-which would change Q11.
+Tests: `agwpe_custom_overrides_igate`, `agwpe_default_overrides_igate`,
+`agwpe_direct_overrides_igate`. No current caller noticed the change:
+callers that set `use_igate_path` pass no path.
 
 ### Q13. AGWPE "DIRECT PATH" bytes
 **Test:** `quirk_agwpe_direct_sends_empty_via`
@@ -826,7 +819,8 @@ What "correct" means needs a decision: log the last port that actually
 transmitted, or one line per transmitting port.
 
 ### Q17. Igate path warning raised when the igate path is not used
-**Test:** `quirk_tnc_igate_warns_when_overridden`
+**Tests:** `quirk_tnc_igate_warns_when_overridden`,
+`quirk_agwpe_igate_warns_when_overridden`
 
 With `use_igate_path` set and an igate path configured, `output_my_data()`
 checks the igate path and raises the WPUPCFT046 warning if it is
