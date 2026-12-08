@@ -22,10 +22,11 @@
 
 /*
  * test_interface_helpers.c - Unit tests for the transmit helpers that
- * the refactor of output_my_aprs_data() / output_my_data() (#241) adds to
+ * the refactor of output_my_aprs_data() / output_my_data() adds to
  * interface.c.
  *
  *   truncate_and_terminate_packet()
+ *   is_kiss_port(), can_transmit_on_port(), can_send_tnc_commands()
  *
  * The wire-level suites (test_output_my_aprs_data, test_interface_encoders)
  * check each limit through the real transmit paths.  These tests check the
@@ -145,6 +146,116 @@ static int test_posit_limit_constants(void)
 }
 
 
+/* ------------------------------------------------------------------ */
+/* is_kiss_port / can_transmit_on_port / can_send_tnc_commands         */
+/* ------------------------------------------------------------------ */
+
+static int test_is_kiss_port(void)
+{
+  int t;
+
+  h_reset();
+  for (t = DEVICE_NONE; t <= DEVICE_SQL_DATABASE; t++)
+  {
+    int expect = (t == DEVICE_SERIAL_KISS_TNC || t == DEVICE_SERIAL_MKISS_TNC);
+
+    h_add_port(0, t, DEVICE_UP, H_TX_ON);
+    if (!is_kiss_port(0) != !expect)
+    {
+      fprintf(stderr, "FAIL: is_kiss_port(device_type %d) = %d, want %d\n",
+              t, is_kiss_port(0), expect);
+      return 1;
+    }
+  }
+  TEST_PASS("is_kiss_port: true only for KISS and MKISS");
+}
+
+static int test_can_transmit_all_true(void)
+{
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(3, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_add_port(4, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+
+  H_ASSERT_INT(1, can_transmit_on_port(0, 0), "serial TNC may transmit");
+  H_ASSERT_INT(1, can_transmit_on_port(1, 0), "KISS may transmit");
+  H_ASSERT_INT(1, can_transmit_on_port(2, 0), "MKISS may transmit");
+  H_ASSERT_INT(1, can_transmit_on_port(3, 0), "AGWPE may transmit");
+  H_ASSERT_INT(1, can_transmit_on_port(4, 0), "NET may transmit");
+  TEST_PASS("can_transmit_on_port: true for every device type when all gates are open");
+}
+
+/* Each of the four conditions, false in turn, blocks transmit. */
+static int test_can_transmit_each_condition(void)
+{
+  h_reset();
+
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, H_TX_ON);
+  H_ASSERT_INT(0, can_transmit_on_port(0, 0), "port down");
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_ERROR, H_TX_ON);
+  H_ASSERT_INT(0, can_transmit_on_port(0, 0), "port in error");
+
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
+  H_ASSERT_INT(0, can_transmit_on_port(0, 0), "port transmit off");
+  devices[0].transmit_data = 2;
+  H_ASSERT_INT(0, can_transmit_on_port(0, 0), "transmit_data must be exactly 1");
+
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  transmit_disable = 1;
+  H_ASSERT_INT(0, can_transmit_on_port(0, 0), "global transmit_disable");
+  transmit_disable = 0;
+
+  H_ASSERT_INT(0, can_transmit_on_port(0, 1), "suppressed");
+  H_ASSERT_INT(0, can_transmit_on_port(0, -1), "any non-zero suppressed");
+  H_ASSERT_INT(1, can_transmit_on_port(0, 0), "all open again");
+  TEST_PASS("can_transmit_on_port: each condition false in turn blocks transmit");
+}
+
+/* The helpers read no hidden state: posit_tx_disable matters only when
+ * passed as `suppressed`. */
+static int test_can_transmit_ignores_posit_tx_disable_global(void)
+{
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  posit_tx_disable = 1;
+  H_ASSERT_INT(1, can_transmit_on_port(0, 0), "global not read");
+  H_ASSERT_INT(1, can_send_tnc_commands(0, 0), "global not read (commands)");
+  H_ASSERT_INT(0, can_transmit_on_port(0, posit_tx_disable), "passed in");
+  posit_tx_disable = 0;
+  TEST_PASS("can_transmit_on_port: posit_tx_disable applies only via suppressed");
+}
+
+static int test_can_send_tnc_commands_kiss(void)
+{
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_SERIAL_MKISS_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(3, DEVICE_SERIAL_TNC_HSP_GPS, DEVICE_UP, H_TX_ON);
+  h_add_port(4, DEVICE_SERIAL_TNC_AUX_GPS, DEVICE_UP, H_TX_ON);
+  h_add_port(5, DEVICE_AX25_TNC, DEVICE_UP, H_TX_ON);
+
+  H_ASSERT_INT(0, can_send_tnc_commands(0, 0), "KISS takes no commands");
+  H_ASSERT_INT(0, can_send_tnc_commands(1, 0), "MKISS takes no commands");
+  H_ASSERT_INT(1, can_send_tnc_commands(2, 0), "serial TNC");
+  H_ASSERT_INT(1, can_send_tnc_commands(3, 0), "HSP GPS TNC");
+  H_ASSERT_INT(1, can_send_tnc_commands(4, 0), "AUX GPS TNC");
+  H_ASSERT_INT(1, can_send_tnc_commands(5, 0), "AX.25 TNC");
+
+  h_add_port(2, DEVICE_SERIAL_TNC, DEVICE_DOWN, H_TX_ON);
+  H_ASSERT_INT(0, can_send_tnc_commands(2, 0), "TNC down");
+  h_add_port(2, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
+  H_ASSERT_INT(0, can_send_tnc_commands(2, 0), "TNC transmit off");
+  h_add_port(2, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  transmit_disable = 1;
+  H_ASSERT_INT(0, can_send_tnc_commands(2, 0), "global transmit_disable");
+  transmit_disable = 0;
+  H_ASSERT_INT(0, can_send_tnc_commands(2, 1), "suppressed");
+  TEST_PASS("can_send_tnc_commands: false for KISS/MKISS and whenever transmit is blocked");
+}
+
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -156,6 +267,11 @@ int main(int argc, char *argv[])
     {"trunc_full_buffer", test_trunc_full_buffer},
     {"trunc_null_or_zero_size", test_trunc_null_or_zero_size},
     {"posit_limit_constants", test_posit_limit_constants},
+    {"is_kiss_port", test_is_kiss_port},
+    {"can_transmit_all_true", test_can_transmit_all_true},
+    {"can_transmit_each_condition", test_can_transmit_each_condition},
+    {"can_transmit_ignores_posit_tx_disable_global", test_can_transmit_ignores_posit_tx_disable_global},
+    {"can_send_tnc_commands_kiss", test_can_send_tnc_commands_kiss},
     {NULL, NULL}
   };
 
