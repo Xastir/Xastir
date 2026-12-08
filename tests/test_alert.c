@@ -217,6 +217,7 @@ static int test_clock(void)
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL, "alert should exist");
   TEST_ASSERT(entry->expiration == TEST_NOW + 45 * 60, "expiration should use the test date and UTC");
+  TEST_ASSERT_STR_EQ("490100z", entry->issue_date_time, "sequence decoding should be retained");
 
   TEST_ASSERT(reset_harness(TEST_NOW + 46 * 60), "reset should succeed");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN",
@@ -231,6 +232,12 @@ static int test_clock(void)
   entry = find_alert("CA_Z007");
   TEST_ASSERT(entry != NULL, "undated alert should exist");
   TEST_ASSERT(entry->expiration == TEST_NOW + 24 * 60 * 60, "undated alert should expire in one day");
+  TEST_ASSERT_STR_EQ("------z", entry->activity, "undated activity should be normalized");
+  TEST_ASSERT_STR_EQ("WIND", entry->alert_tag, "undated alert type should be retained");
+  entry = find_alert("CA_Z065");
+  TEST_ASSERT(entry != NULL, "second undated alert should exist");
+  TEST_ASSERT(entry->expiration == TEST_NOW + 24 * 60 * 60, "second undated alert should expire in one day");
+  TEST_ASSERT_STR_EQ("WIND", entry->alert_tag, "second undated alert type should be retained");
   TEST_PASS("alert harness controlled clock");
 }
 
@@ -522,6 +529,36 @@ static int test_sky_continuations(void)
   TEST_PASS("SKY comment examples");
 }
 
+static int test_sky_multiple_areas(void)
+{
+  Message message;
+  alert_entry *entry;
+  const char *titles[] = {"WY_Z014", "WY_Z015"};
+  size_t i;
+
+  TEST_ASSERT(reset_harness((time_t)1797552000), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "NO MATCH", "JBNBB"),
+              "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(NULL, 0), "SKY without alerts should not create records");
+  TEST_ASSERT(message.active == RECORD_ACTIVE, "SKY message state should not change");
+
+  TEST_ASSERT(make_message(&message, "RIWWSW", "NWS-WARN",
+    "191800z,WINTER_STORM,WY_Z014,WY_Z015", "JBNBA"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "SHARED TEXT", "JBNBB"),
+              "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, ARRAY_COUNT(titles)), "SKY should retain both areas");
+  for (i = 0; i < ARRAY_COUNT(titles); i++)
+  {
+    entry = find_alert(titles[i]);
+    TEST_ASSERT(entry != NULL, "area should exist");
+    TEST_ASSERT_STR_EQ("SHARED TEXT", entry->desc0, "SKY should update each matching area");
+  }
+  TEST_PASS("SKY multiple areas");
+}
+
 static int test_update_cancel(void)
 {
   Message message;
@@ -530,21 +567,27 @@ static int test_update_cancel(void)
   TEST_ASSERT(reset_harness(TEST_NOW), "reset should succeed");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070245z,TORNADO,KY_C027", "n10AA"), "message should fit");
   alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "LMKTOR", "SKYLMK", "ADDITIONAL TEXT", "n10AB"), "SKY message should fit");
+  alert_build_list(&message);
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,SVR_STORM,KY_C027", "n10AB"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(titles_match(titles, 1), "update should not duplicate alert");
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL, "updated alert should exist");
   TEST_ASSERT_STR_EQ("SVR_STORM", entry->alert_tag, "update should replace tag");
+  TEST_ASSERT_STR_EQ("ADDITIONAL TEXT", entry->desc0, "update should retain continuation text");
   TEST_ASSERT(entry->expiration == TEST_NOW + 105 * 60, "update should replace expiration");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-CANCL", "070345z,ADVIS,KY_C027", "n10AC"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(titles_match(titles, 1), "cancel should match existing alert");
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL && entry->alert_level == 'C', "cancel should take precedence");
+  TEST_ASSERT_STR_EQ("ADDITIONAL TEXT", entry->desc0, "cancellation should retain continuation text");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,TORNADO,KY_C027", "n10AD"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(entry->alert_level == 'C', "later update should not undo cancellation");
+  TEST_ASSERT_STR_EQ("n10AC", entry->seq, "later update should not replace the cancellation");
+  TEST_ASSERT_STR_EQ("ADVIS", entry->alert_tag, "later update should not replace the cancellation type");
   TEST_PASS("alert update and cancellation");
 }
 
@@ -666,6 +709,7 @@ int main(int argc, char **argv)
     {"bom_prefixes", test_bom_prefix_transitions},
     {"bom_short_suffixes", test_bom_short_suffixes},
     {"sky", test_sky_continuations},
+    {"sky_multiple", test_sky_multiple_areas},
     {"update_cancel", test_update_cancel},
     {"cancel_one", test_cancel_one_of_two_alerts},
     {"issue_fixtures", test_issue_fixtures},

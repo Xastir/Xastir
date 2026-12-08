@@ -1150,6 +1150,7 @@ int alert_on_screen(void)
 //
 //
 //
+// Helpers used by alert_build_list.
 typedef enum
 {
   COMPRESSED_WX_NWS,
@@ -1394,17 +1395,141 @@ int alert_test_expand_compressed_wx(const char *input,
 #endif
 
 #define TITLE_SIZE 64
+
+static void alert_store_sky_message(Message *fill)
+{
+  struct hashtable_itr *iterator;
+  alert_entry *list_ptr;
+  char *description;
+  size_t description_size;
+  int description_number;
+
+  if (debug_level & 2)
+  {
+    fprintf(stderr, "Sky Message: %s\n", fill->message_line);
+  }
+
+  iterator = create_wx_alert_iterator();
+  for (list_ptr = get_next_wx_alert(iterator); iterator != NULL && list_ptr;
+       list_ptr = get_next_wx_alert(iterator))
+  {
+    if (strcasecmp(list_ptr->from, fill->from_call_sign) != 0 ||
+        strncmp(list_ptr->seq, fill->seq, 4) != 0)
+    {
+      continue;
+    }
+
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "%s:Found a matching alert to a SKY message:\t", list_ptr->seq);
+    }
+
+    switch (fill->seq[4])
+    {
+      case 'B':
+        description = list_ptr->desc0;
+        description_size = sizeof(list_ptr->desc0);
+        description_number = 0;
+        break;
+      case 'C':
+        description = list_ptr->desc1;
+        description_size = sizeof(list_ptr->desc1);
+        description_number = 1;
+        break;
+      case 'D':
+        description = list_ptr->desc2;
+        description_size = sizeof(list_ptr->desc2);
+        description_number = 2;
+        break;
+      case 'E':
+      default:
+        description = list_ptr->desc3;
+        description_size = sizeof(list_ptr->desc3);
+        description_number = 3;
+        break;
+    }
+    memcpy(description, fill->message_line, description_size);
+    description[description_size - 1] = '\0';
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "Wrote into desc%d: %s\n", description_number, fill->message_line);
+    }
+  }
+  if (debug_level & 2)
+  {
+    fprintf(stderr, "alert_build_list return 1\n");
+  }
+#ifndef USING_LIBGC
+  if (iterator)
+  {
+    free(iterator);
+  }
+#endif
+}
+
+static void alert_set_expiration(alert_entry *entry, char title[5][TITLE_SIZE + 1])
+{
+  int jj;
+
+  if (!isdigit((int)entry->activity[0]) && entry->activity[0] != '-')
+  {
+    /* With no expiration, the initial scan placed the tag and titles one field early. */
+    for (jj = 4; jj > 0; jj--)
+    {
+      xastir_snprintf(title[jj], TITLE_SIZE, "%s", title[jj - 1]);
+    }
+    xastir_snprintf(title[0], TITLE_SIZE, "%s", entry->alert_tag);
+    xastir_snprintf(entry->alert_tag, sizeof(entry->alert_tag), "%s", entry->activity);
+    entry->alert_tag[30] = '\0';
+    xastir_snprintf(entry->activity, sizeof(entry->activity), "------z");
+    entry->expiration = sec_now() + (24 * 60 * 60);
+  }
+  else
+  {
+    entry->expiration = time_from_aprsstring(entry->activity);
+  }
+}
+
+static void alert_store_entry(alert_entry *entry)
+{
+  alert_entry *list_ptr;
+
+  alert_fill_unique_string(entry);
+  list_ptr = get_wx_alert_from_hash(entry->unique_string);
+  if (list_ptr)
+  {
+    /* Do not replace a cancellation with a later non-cancelled message. */
+    if (list_ptr->alert_level != 'C' || entry->alert_level == 'C')
+    {
+      list_ptr->expiration = entry->expiration;
+      xastir_snprintf(list_ptr->activity, sizeof(list_ptr->activity), "%s", entry->activity);
+      xastir_snprintf(list_ptr->alert_tag, sizeof(list_ptr->alert_tag), "%s", entry->alert_tag);
+      list_ptr->alert_level = entry->alert_level;
+      xastir_snprintf(list_ptr->seq, sizeof(list_ptr->seq), "%s", entry->seq);
+      xastir_snprintf(list_ptr->from, sizeof(list_ptr->from), "%s", entry->from);
+      xastir_snprintf(list_ptr->to, sizeof(list_ptr->to), "%s", entry->to);
+      xastir_snprintf(list_ptr->issue_date_time, sizeof(list_ptr->issue_date_time),
+                      "%s", entry->issue_date_time);
+    }
+  }
+  else
+  {
+    entry->index = -1;
+    (void)alert_add_entry(entry);
+  }
+
+  (void)alert_active(entry, ALERT_ALL);
+}
+
 void alert_build_list(Message *fill)
 {
-  alert_entry entry, *list_ptr;
+  alert_entry entry;
   char title[5][TITLE_SIZE+1];  // Storage place for zone/county titles
-  int ii, jj;
+  int ii;
   char *ptr;
   DataRow *p_station;
   int compressed_wx_packet = 0;
   char uncompressed_wx[10000];
-  struct hashtable_itr *iterator;
-  int tmp_size;
 
 
   //fprintf(stderr,"Message_line:%s\n",fill->message_line);
@@ -1423,105 +1548,7 @@ void alert_build_list(Message *fill)
   // Check for "SKY" text in the "call_sign" field.
   if (strncmp(fill->call_sign,"SKY",3) == 0)
   {
-    // Special handling for SKY messages only.
-
-    if (debug_level & 2)
-    {
-      fprintf(stderr,"Sky Message: %s\n",fill->message_line);
-    }
-
-    // Find a matching alert_record, check whether or not it is
-    // expired.  If not, add this additional text into the
-    // "desc[0123]" fields, in order.  Check that the
-    // FROM callsign and the first four chars after the curly
-    // brace match.  The next character specifies which message
-    // block to fill in.  In order they should be:
-    //
-    // B = "desc0"
-    // C = "desc1"
-    // D = "desc2"
-    // E = "desc3".
-    //
-    // A matching alert record would have the same "from" field
-    // and the first four characters of the "seq" field would
-    // match.
-    //
-    // Need to make this SKY data expire from the message list
-    // somehow?
-    //
-    // Remember to blank out these fields when we expire an
-    // alert.  Check that all other fields are cleared in this
-    // case as well.
-    //
-
-    // Run through the alert list looking for a match to the
-    // FROM and first four chars of SEQ
-    //WE7U
-    iterator = create_wx_alert_iterator();
-    for (list_ptr = get_next_wx_alert(iterator); iterator != NULL && list_ptr; list_ptr = get_next_wx_alert(iterator))
-    {
-      if ( (strcasecmp(list_ptr->from, fill->from_call_sign) == 0)
-           && ( strncmp(list_ptr->seq,fill->seq,4) == 0 ) )
-      {
-
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"%s:Found a matching alert to a SKY message:\t",list_ptr->seq);
-        }
-
-        switch (fill->seq[4])
-        {
-          case 'B':
-            tmp_size = sizeof(list_ptr->desc0);
-            memcpy(list_ptr->desc0, fill->message_line, tmp_size);
-            list_ptr->desc0[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc0: %s\n",fill->message_line);
-            }
-            break;
-          case 'C':
-            tmp_size = sizeof(list_ptr->desc1);
-            memcpy(list_ptr->desc1, fill->message_line, tmp_size);
-            list_ptr->desc1[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc1: %s\n",fill->message_line);
-            }
-            break;
-          case 'D':
-            tmp_size = sizeof(list_ptr->desc2);
-            memcpy(list_ptr->desc2, fill->message_line, tmp_size);
-            list_ptr->desc2[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc2: %s\n",fill->message_line);
-            }
-            break;
-          case 'E':
-          default:
-            tmp_size = sizeof(list_ptr->desc3);
-            memcpy(list_ptr->desc3, fill->message_line, tmp_size);
-            list_ptr->desc3[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc3: %s\n",fill->message_line);
-            }
-            break;
-        }
-      }
-    }
-    if (debug_level & 2)
-    {
-      fprintf(stderr,"alert_build_list return 1\n");
-    }
-#ifndef USING_LIBGC
-    //fprintf(stderr,"free iterator a4\n");
-    if (iterator)
-    {
-      free(iterator);
-    }
-#endif  // USING_LIBGC
+    alert_store_sky_message(fill);
     return;
   }
 
@@ -1741,54 +1768,8 @@ void alert_build_list(Message *fill)
       fprintf(stderr,"3\n");
     }
 
-    // Terminate the strings
     entry.activity[20] = entry.alert_tag[30] = '\0';
-
-    // If the expire time is missing, shift fields to the right
-    // by one field.  Evidently we can have an alert come across
-    // that doesn't have an expire time.  The code shuffles the
-    // titles to the next record before fixing up the title and
-    // alert_tag for entry.
-    if (!isdigit((int)entry.activity[0]) && entry.activity[0] != '-')
-    {
-
-      if (title[0][0] == '\0')
-      {
-        // No alerts in this message
-      }
-
-      // If it's a trashed packet, we may have entries here
-      // that are too long.  Assure that we don't overwrite
-      // the strings.
-      for (jj = 4; jj > 0; jj--)
-      {
-        xastir_snprintf(&title[jj][0],
-                        TITLE_SIZE,
-                        "%s",
-                        &title[jj-1][0]);
-      }
-
-      xastir_snprintf(&title[0][0],
-                      TITLE_SIZE,
-                      "%s",
-                      entry.alert_tag);
-
-      xastir_snprintf(entry.alert_tag,
-                      sizeof(entry.alert_tag),
-                      "%s",
-                      entry.activity);
-      entry.alert_tag[30] = '\0';
-
-      // Shouldn't we clear out entry.activity in this
-      // case???  We've determined it's not a date/time value.
-      xastir_snprintf(entry.activity,sizeof(entry.activity),"------z");
-      entry.expiration = sec_now() + (24 * 60 * 60);   // Add a day
-    }
-    else
-    {
-      // Compute expiration time_t from zulu time
-      entry.expiration = time_from_aprsstring(entry.activity);
-    }
+    alert_set_expiration(&entry, title);
 
     if (debug_level & 2)
     {
@@ -2041,91 +2022,8 @@ void alert_build_list(Message *fill)
           entry.title[3] = 'F';
         }
       }
-      // Look for a similar alert
 
-
-      // We need some improvements here.  We compare these fields:
-      //
-      // from         SFONPW      SFONPW
-      // to           NWS-ADVIS   NWS-CANCL
-      // alert_tag    WIND        WIND_ADVIS_CANCEL
-      // title        CA_Z007     CA_Z007
-      //
-      // Of these, "from" and "title" should remain the same between an
-      // alert and a cancelled alert.  "to" and "alert_tag" change.  Since
-      // we're comparing all four fields, the cancels don't match any
-      // existing alerts.
-
-
-      //WE7U
-      // Fill in the unique_string variable.  We need this for
-      // our hash code.
-      alert_fill_unique_string(&entry);
-
-      if ((list_ptr = get_wx_alert_from_hash(entry.unique_string)))
-      {
-        //fprintf(stderr,"alert_build_list: found match: %s\n",entry.unique_string);
-
-
-        // We found a match!  We probably need to copy some more data across
-        // between the records:  seq, alert_tag, alert_level, from, to,
-        // issue_date_time, expiration?
-        // If it's a CANCL or CANCEL, we need to make sure the cancel
-        // packet's information is kept and the other's info is tossed, so
-        // that the alert doesn't get drawn anymore.
-
-        // If we're not trying to replace a cancelled alert with
-        // a new non-cancelled alert, go ahead and copy the
-        // fields across.
-        if ( (list_ptr->alert_level != 'C') // Stored alert is _not_ a CANCEL
-             || (entry.alert_level == 'C') )
-        {
-          // Or new one _is_ a CANCEL
-          list_ptr->expiration = entry.expiration;
-          xastir_snprintf(list_ptr->activity,
-                          sizeof(list_ptr->activity),
-                          "%s",
-                          entry.activity);
-          xastir_snprintf(list_ptr->alert_tag,
-                          sizeof(list_ptr->alert_tag),
-                          "%s",
-                          entry.alert_tag);
-          list_ptr->alert_level = entry.alert_level;
-          xastir_snprintf(list_ptr->seq,
-                          sizeof(list_ptr->seq),
-                          "%s",
-                          entry.seq);
-          xastir_snprintf(list_ptr->from,
-                          sizeof(list_ptr->from),
-                          "%s",
-                          entry.from);
-          xastir_snprintf(list_ptr->to,
-                          sizeof(list_ptr->to),
-                          "%s",
-                          entry.to);
-          xastir_snprintf(list_ptr->issue_date_time,
-                          sizeof(list_ptr->issue_date_time),
-                          "%s",
-                          entry.issue_date_time);
-        }
-        else
-        {
-          // Don't copy the info across, as we'd be making a
-          // cancelled alert active again if we did.
-        }
-      }
-      else
-      {
-        // No similar alert, add a new one to the list
-        entry.index = -1;    // Haven't found it in a file yet
-
-        (void)alert_add_entry(&entry);
-      }
-
-      if (alert_active(&entry, ALERT_ALL))
-      {
-        // Empty "if" body here?????  LCLINT caught this.
-      }
+      alert_store_entry(&entry);
 
     }   // End of for loop
 
