@@ -34,6 +34,8 @@
 /* These are deliberately kept out of the production headers. */
 void init_wx_alert_hash(int clobber);
 void alert_test_set_time(time_t now);
+int alert_test_expand_compressed_wx(const char *input, char *output,
+                                    size_t output_size, int bom_format);
 
 /* 2026-12-07 02:00:00 UTC */
 #define TEST_NOW ((time_t)1796608800)
@@ -390,6 +392,24 @@ static int test_compressed_examples(void)
   TEST_PASS("compressed comment examples");
 }
 
+static int test_compressed_expander(void)
+{
+  char expanded[512];
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "COZ91-92-KSZ27>29-41-42", expanded, sizeof(expanded), 0),
+    "NWS compressed list should expand");
+  TEST_ASSERT_STR_EQ(",CO_Z091,CO_Z092,KS_Z027,KS_Z028,KS_Z029,KS_Z041,KS_Z042",
+                     expanded, "NWS expansion");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "TAS_MW002>003-005>007-009-SA_MW005", expanded, sizeof(expanded), 1),
+    "BOM compressed list should expand");
+  TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009,SA_MW005",
+                     expanded, "BOM expansion with changing state prefix");
+  TEST_PASS("compressed area expansion helper");
+}
+
 static int test_documented_compressed(void)
 {
   static const char *zones[] = {"CO_Z091", "CO_Z092", "KS_Z027", "KS_Z028",
@@ -639,6 +659,7 @@ int main(int argc, char **argv)
     {"uncompressed", test_uncompressed_examples},
     {"solar", test_solar_example},
     {"compressed", test_compressed_examples},
+    {"compressed_helper", test_compressed_expander},
     {"documented", test_documented_compressed},
     {"red_flag", test_red_flag},
     {"bom", test_bom_examples},

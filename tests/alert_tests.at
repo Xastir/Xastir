@@ -25,6 +25,12 @@ AT_CHECK(["$abs_top_builddir/tests/test_alert" compressed], [0], [PASS: compress
 ])
 AT_CLEANUP
 
+AT_SETUP([alert_build_list: compressed area expansion helper])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" compressed_helper], [0], [PASS: compressed area expansion helper
+])
+AT_CLEANUP
+
 AT_SETUP([alert_build_list: APRS-IS compressed examples])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" documented], [0], [PASS: documented compressed examples
