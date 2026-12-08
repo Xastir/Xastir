@@ -414,6 +414,18 @@ static int test_compressed_expander(void)
     "BOM compressed list should expand");
   TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009,SA_MW005",
                      expanded, "BOM expansion with changing state prefix");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "SA_MW005-TAS_MW002>003-005>007-009", expanded, sizeof(expanded), 1),
+    "BOM list with two-letter to three-letter state prefix should expand");
+  TEST_ASSERT_STR_EQ(",SA_MW005,TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009",
+                     expanded, "BOM expansion with reverse state prefix transition");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "TAS_MW2>3-5>7-9", expanded, sizeof(expanded), 1),
+    "BOM list with one-digit suffixes should expand");
+  TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009",
+                     expanded, "BOM expansion should pad one-digit suffixes");
   TEST_PASS("compressed area expansion helper");
 }
 
