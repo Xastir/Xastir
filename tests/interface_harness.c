@@ -59,7 +59,7 @@ time_t my_last_altitude_time = 0;
 int my_position_valid = 1;
 int using_gps_position = 0;
 int transmit_compressed_posit = 0;
-int output_station_type = 0;
+OutputStationType output_station_type = OUTPUT_STATION_TYPE_FIXED;
 char aprs_station_message_type = '!';
 int debug_level = 0;
 
@@ -337,7 +337,7 @@ void h_reset(void)
   my_last_altitude = 0;
   my_last_altitude_time = 0;
   transmit_compressed_posit = 0;
-  output_station_type = 0;
+  output_station_type = OUTPUT_STATION_TYPE_FIXED;
   aprs_station_message_type = '!';
   position_amb_chars = 0;
   debug_level = 0;

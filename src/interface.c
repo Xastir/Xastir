@@ -7545,7 +7545,7 @@ void output_my_aprs_data(void)
     // And set up still more strings for later transmission
     switch (output_station_type)
     {
-      case(1):
+      case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
         /* APRS_MOBILE LOCAL TIME */
 
         day_time = localtime(&sec);
@@ -7572,7 +7572,7 @@ void output_my_aprs_data(void)
 
         break;
 
-      case(2):
+      case OUTPUT_STATION_TYPE_MOBILE_ZULU:
         /* APRS_MOBILE ZULU DATE-TIME */
 
         day_time = gmtime(&sec);
@@ -7599,7 +7599,7 @@ void output_my_aprs_data(void)
 
         break;
 
-      case(3):
+      case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
         /* APRS_MOBILE ZULU TIME w/SEC */
 
         day_time = gmtime(&sec);
@@ -7626,7 +7626,7 @@ void output_my_aprs_data(void)
 
         break;
 
-      case(4):
+      case OUTPUT_STATION_TYPE_WEATHER:
         /* APRS position with WX data, no timestamp */
         sec = wx_tx_data1(wx_data, sizeof(wx_data));
         if (sec != 0)
@@ -7658,7 +7658,7 @@ void output_my_aprs_data(void)
 
         break;
 
-      case(5):
+      case OUTPUT_STATION_TYPE_WEATHER_ZULU:
         /* APRS position with ZULU DATE-TIME and WX data */
         sec = wx_tx_data1(wx_data,sizeof(wx_data));
         if (sec != 0)
@@ -7693,7 +7693,7 @@ void output_my_aprs_data(void)
         break;
 
       /* default to APRS FIXED if no wx data */
-      case(0):
+      case OUTPUT_STATION_TYPE_FIXED:
       default:
         /* APRS_FIXED */
         output_fixed_position(data_txt_save, sizeof(data_txt_save),

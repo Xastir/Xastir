@@ -186,7 +186,47 @@ extern int draw_labeled_grid_border;  // used to turn on or off border on map
 
 extern int my_trail_diff_color;  // trails for mycall with different ssids have the same or a different color
 
-extern int output_station_type;
+typedef enum
+{
+  OUTPUT_STATION_TYPE_FIXED = 0,
+  OUTPUT_STATION_TYPE_MOBILE_LOCAL = 1,
+  OUTPUT_STATION_TYPE_MOBILE_ZULU = 2,
+  OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS = 3,
+  OUTPUT_STATION_TYPE_WEATHER = 4,
+  OUTPUT_STATION_TYPE_WEATHER_ZULU = 5
+} OutputStationType;
+
+static inline int output_station_type_is_valid(int station_type)
+{
+  switch (station_type)
+  {
+    case OUTPUT_STATION_TYPE_FIXED:
+    case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU:
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
+    case OUTPUT_STATION_TYPE_WEATHER:
+    case OUTPUT_STATION_TYPE_WEATHER_ZULU:
+      return 1;
+
+    default:
+      return 0;
+  }
+}
+
+static inline int output_station_type_is_mobile(OutputStationType station_type)
+{
+  return station_type == OUTPUT_STATION_TYPE_MOBILE_LOCAL
+         || station_type == OUTPUT_STATION_TYPE_MOBILE_ZULU
+         || station_type == OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS;
+}
+
+static inline int output_station_type_is_weather(OutputStationType station_type)
+{
+  return station_type == OUTPUT_STATION_TYPE_WEATHER
+         || station_type == OUTPUT_STATION_TYPE_WEATHER_ZULU;
+}
+
+extern OutputStationType output_station_type;
 
 extern int emergency_beacon;
 

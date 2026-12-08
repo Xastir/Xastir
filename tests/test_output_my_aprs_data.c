@@ -225,7 +225,7 @@ static int test_fixed_compressed(void)
  */
 static int test_mobile_local_uncompressed(void)
 {
-  output_station_type = 1;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_LOCAL;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050208/" POS_U "000/000Test")) return 1;
@@ -240,7 +240,7 @@ static int test_mobile_local_uncompressed(void)
  */
 static int test_mobile_local_compressed(void)
 {
-  output_station_type = 1;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_LOCAL;
   transmit_compressed_posit = 1;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
@@ -255,7 +255,7 @@ static int test_mobile_local_compressed(void)
  */
 static int test_mobile_zulu_dhm_uncompressed(void)
 {
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
@@ -269,7 +269,7 @@ static int test_mobile_zulu_dhm_uncompressed(void)
  */
 static int test_mobile_zulu_dhm_compressed(void)
 {
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   transmit_compressed_posit = 1;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
@@ -283,7 +283,7 @@ static int test_mobile_zulu_dhm_compressed(void)
  */
 static int test_mobile_zulu_hms_uncompressed(void)
 {
-  output_station_type = 3;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@070809h" POS_U "000/000Test")) return 1;
@@ -297,7 +297,7 @@ static int test_mobile_zulu_hms_uncompressed(void)
  */
 static int test_mobile_zulu_hms_compressed(void)
 {
-  output_station_type = 3;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS;
   transmit_compressed_posit = 1;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
@@ -313,7 +313,7 @@ static int test_mobile_zulu_hms_compressed(void)
  */
 static int test_wx_uncompressed(void)
 {
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -337,7 +337,7 @@ static int test_wx_uncompressed(void)
  */
 static int test_wx_compressed(void)
 {
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);
@@ -354,7 +354,7 @@ static int test_wx_compressed(void)
  */
 static int test_wx_none_falls_back_fixed(void)
 {
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   h_set_wx("", 0);
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
@@ -370,7 +370,7 @@ static int test_wx_none_falls_back_fixed(void)
  */
 static int test_wx_zulu_uncompressed(void)
 {
-  output_station_type = 5;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 3600);          /* WX sample time, not now */
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -388,7 +388,7 @@ static int test_wx_zulu_uncompressed(void)
  */
 static int test_wx_zulu_compressed(void)
 {
-  output_station_type = 5;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 3600);
@@ -405,7 +405,7 @@ static int test_wx_zulu_compressed(void)
  */
 static int test_wx_zulu_none_falls_back_fixed(void)
 {
-  output_station_type = 5;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   h_set_wx("", 0);
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
@@ -437,7 +437,7 @@ static int test_quirk_timestamp_ignores_message_type(void)
    * Xastir always sends '@' for timestamped posits, even when configured
    * as non-messaging ('!'). */
   aprs_station_message_type = '!';
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
@@ -825,7 +825,7 @@ static int test_phg_too_short_dropped(void)
 static int test_phg_not_on_mobile(void)
 {
   snprintf(my_phg, sizeof(my_phg), "PHG5132");
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
   if (expect_net(0, "@050708z" POS_U "000/000Test")) return 1;
@@ -856,7 +856,7 @@ static int test_phg_compressed_range(void)
  */
 static int test_course_speed_uncompressed(void)
 {
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   my_last_course = 90;
   my_last_speed = 36;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -872,7 +872,7 @@ static int test_course_speed_uncompressed(void)
  */
 static int test_course_360(void)
 {
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   my_last_course = 360;
   my_last_speed = 10;
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -888,7 +888,7 @@ static int test_course_360(void)
  */
 static int test_course_speed_compressed(void)
 {
-  output_station_type = 2;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
   transmit_compressed_posit = 1;
   my_last_course = 90;
   my_last_speed = 36;
@@ -948,7 +948,7 @@ static int test_altitude_fixed_with_phg(void)
  */
 static int test_altitude_mobile(void)
 {
-  output_station_type = 3;
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS;
   my_last_altitude = 1234;
   my_last_altitude_time = h_clock();
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -1034,7 +1034,7 @@ static int trunc_case(const char *prefix, int clen, int max)
   return 0;
 }
 
-static int trunc_boundaries(int type, int compressed, const char *prefix, int max);
+static int trunc_boundaries(OutputStationType type, int compressed, const char *prefix, int max);
 
 /*
  * Verifies: Uncompressed report without timestamp: at most 63 characters (DTI
@@ -1043,7 +1043,7 @@ static int trunc_boundaries(int type, int compressed, const char *prefix, int ma
  */
 static int test_trunc_fixed_uncompressed(void)
 {
-  if (trunc_boundaries(0, 0, "!" POS_U, APRS_SPEC_FIXED_UNCOMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_FIXED, 0, "!" POS_U, APRS_SPEC_FIXED_UNCOMP_MAX)) return 1;
   TEST_PASS("fixed uncompressed info capped at 63");
 }
 
@@ -1054,13 +1054,13 @@ static int test_trunc_fixed_uncompressed(void)
  */
 static int test_trunc_fixed_compressed(void)
 {
-  if (trunc_boundaries(0, 1, "!" POS_C, APRS_SPEC_FIXED_COMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_FIXED, 1, "!" POS_C, APRS_SPEC_FIXED_COMP_MAX)) return 1;
   TEST_PASS("fixed compressed info capped at 54");
 }
 
 /* For one station type and encoding, check comments that make the info
  * field one short of, exactly at, and one over the limit. */
-static int trunc_boundaries(int type, int compressed, const char *prefix, int max)
+static int trunc_boundaries(OutputStationType type, int compressed, const char *prefix, int max)
 {
   int room = max - (int)strlen(prefix);
   int d;
@@ -1087,9 +1087,9 @@ static int trunc_boundaries(int type, int compressed, const char *prefix, int ma
  */
 static int test_trunc_mobile_uncompressed(void)
 {
-  if (trunc_boundaries(1, 0, "@050208/" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
-  if (trunc_boundaries(2, 0, "@050708z" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
-  if (trunc_boundaries(3, 0, "@070809h" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_LOCAL, 0, "@050208/" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_ZULU, 0, "@050708z" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS, 0, "@070809h" POS_U "000/000", APRS_SPEC_TS_UNCOMP_MAX)) return 1;
   TEST_PASS("timestamped uncompressed info capped at 70 (types 1-3)");
 }
 
@@ -1100,9 +1100,9 @@ static int test_trunc_mobile_uncompressed(void)
  */
 static int test_trunc_mobile_compressed(void)
 {
-  if (trunc_boundaries(1, 1, "@050208/" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
-  if (trunc_boundaries(2, 1, "@050708z" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
-  if (trunc_boundaries(3, 1, "@070809h" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_LOCAL, 1, "@050208/" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_ZULU, 1, "@050708z" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
+  if (trunc_boundaries(OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS, 1, "@070809h" POS_C, APRS_SPEC_TS_COMP_MAX)) return 1;
   TEST_PASS("timestamped compressed info capped at 61 (types 1-3)");
 }
 
@@ -1118,7 +1118,7 @@ static int test_wx_long_not_truncated(void)
   memset(wx, 'x', 199);
   wx[199] = '\0';
   memcpy(wx, WX, strlen(WX));
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -1145,7 +1145,7 @@ static int test_wx_long_compressed_not_truncated(void)
   memset(wx, 'x', 199);
   wx[199] = '\0';
   memcpy(wx, WX, strlen(WX));
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
@@ -1170,7 +1170,7 @@ static int test_quirk_wx_zulu_truncated_at_70(void)
   char wx[100], info[200];
 
   snprintf(wx, sizeof(wx), "%s%s", WX, "s000L1234#456F7890");
-  output_station_type = 5;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
@@ -1191,7 +1191,7 @@ static int test_quirk_wx_zulu_compressed_truncated_at_61(void)
   char wx[100], info[200];
 
   snprintf(wx, sizeof(wx), "%s", WX "s000L1234");
-  output_station_type = 5;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
@@ -1628,7 +1628,7 @@ static int test_bug_wx_compressed_wind_in_cs(void)
   char line[600], *info;
   int n;
 
-  output_station_type = 4;
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(WX, h_clock() - 600);              /* wind 090 deg, 5 */
