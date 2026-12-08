@@ -1075,7 +1075,7 @@ void save_data(void)
     store_long (fout, "UPDATE_DR_RATE", (long)update_DR_rate);
 
     /* station broadcast type */
-    store_int (fout, "BST_TYPE", output_station_type);
+    store_int (fout, "BST_TYPE", (int)output_station_type);
 
 #ifdef TRANSMIT_RAW_WX
     store_int (fout, "BST_WX_RAW", transmit_raw_wx);
@@ -1102,7 +1102,7 @@ void save_data(void)
     /* -dk7in- variable beacon interval */
     /*         mobile:   max  2 min */
     /*         fixed:    max 15 min  */
-    if ((output_station_type >= 1) && (output_station_type <= 3))
+    if (output_station_type_is_mobile(output_station_type))
     {
       max_transmit_time = (time_t)120l;  /*  2 min @ mobile */
     }
@@ -2418,7 +2418,11 @@ void load_data_or_default(void)
   update_DR_rate = (time_t) get_long ("UPDATE_DR_RATE", 1l, 86400l, 30l);
 
   /* station broadcast type */
-  output_station_type = get_int ("BST_TYPE", 0,5,0);
+  output_station_type = (OutputStationType)get_int (
+      "BST_TYPE",
+      OUTPUT_STATION_TYPE_FIXED,
+      OUTPUT_STATION_TYPE_WEATHER_ZULU,
+      OUTPUT_STATION_TYPE_FIXED);
 
 #ifdef TRANSMIT_RAW_WX
   /* raw wx transmit */

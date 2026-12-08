@@ -344,7 +344,7 @@ Widget cad_draw_button;
 
 Widget CAD_close_polygon_menu_item;
 
-int Station_transmit_type;
+OutputStationType Station_transmit_type;
 int Igate_type;
 
 Widget Display_data_dialog  = (Widget)NULL;
@@ -1063,7 +1063,7 @@ int dead_reckoning_timeout = 60 * 10;   // 10 minutes;
 int transmit_compressed_posit;  // transmit location in compressed format?
 int transmit_compressed_objects_items;  // Same for objects & items
 
-int output_station_type;        /* Broadcast station type */
+OutputStationType output_station_type;  /* Broadcast station type */
 
 int Configure_station_pos_amb;  /* Broadcast station position ambiguity */
 
@@ -1978,7 +1978,7 @@ void Index_Maps_Now(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(cal
 void check_weather_symbol(void)
 {
   // Check for weather station, if so, make sure symbol is proper type
-  if ( (output_station_type == 4) || (output_station_type == 5) )
+  if (output_station_type_is_weather(output_station_type))
   {
     // Need one of these symbols if a weather station: /_   \_   /W   \W
     if ( ( (my_symbol != '_') && (my_symbol != 'W') )
@@ -15874,7 +15874,7 @@ void SetMyPosition( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UN
   long my_new_latl, my_new_lonl;
 
   // check for fixed station
-  //if ( (output_station_type == 0) || (output_station_type > 3)) {
+  //if (!output_station_type_is_mobile(output_station_type)) {
   //  popup_message( "Modify fixed position", "Are you sure you want to modify your position?");
   //}
   // check for position ambiguity
@@ -24623,7 +24623,7 @@ void Configure_defaults_change_data(Widget widget, XtPointer clientData, XtPoint
 
 
   output_station_type = Station_transmit_type;
-  if ((output_station_type >= 1) && (output_station_type <= 3))
+  if (output_station_type_is_mobile(output_station_type))
   {
     next_time = 60;
     max_transmit_time = (time_t)120l;       // shorter beacon interval for mobile stations
@@ -24744,11 +24744,15 @@ void station_type_toggle( Widget UNUSED(widget), XtPointer clientData, XtPointer
 
   if(state->set)
   {
-    Station_transmit_type = atoi(which);
+    int station_type = atoi(which);
+
+    Station_transmit_type = output_station_type_is_valid(station_type)
+                            ? (OutputStationType)station_type
+                            : OUTPUT_STATION_TYPE_FIXED;
   }
   else
   {
-    Station_transmit_type = 0;
+    Station_transmit_type = OUTPUT_STATION_TYPE_FIXED;
   }
 
 }
@@ -25291,39 +25295,39 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
 
     switch(output_station_type)
     {
-      case(0):
+      case OUTPUT_STATION_TYPE_FIXED:
         XmToggleButtonSetState(styp1,TRUE,FALSE);
-        Station_transmit_type=0;
+        Station_transmit_type=OUTPUT_STATION_TYPE_FIXED;
         break;
 
-      case(1):
+      case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
         XmToggleButtonSetState(styp2,TRUE,FALSE);
-        Station_transmit_type=1;
+        Station_transmit_type=OUTPUT_STATION_TYPE_MOBILE_LOCAL;
         break;
 
-      case(2):
+      case OUTPUT_STATION_TYPE_MOBILE_ZULU:
         XmToggleButtonSetState(styp3,TRUE,FALSE);
-        Station_transmit_type=2;
+        Station_transmit_type=OUTPUT_STATION_TYPE_MOBILE_ZULU;
         break;
 
-      case(3):
+      case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
         XmToggleButtonSetState(styp4,TRUE,FALSE);
-        Station_transmit_type=3;
+        Station_transmit_type=OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS;
         break;
 
-      case(4):
+      case OUTPUT_STATION_TYPE_WEATHER:
         XmToggleButtonSetState(styp5,TRUE,FALSE);
-        Station_transmit_type=4;
+        Station_transmit_type=OUTPUT_STATION_TYPE_WEATHER;
         break;
 
-      case(5):
+      case OUTPUT_STATION_TYPE_WEATHER_ZULU:
         XmToggleButtonSetState(styp6,TRUE,FALSE);
-        Station_transmit_type=5;
+        Station_transmit_type=OUTPUT_STATION_TYPE_WEATHER_ZULU;
         break;
 
       default:
         XmToggleButtonSetState(styp1,TRUE,FALSE);
-        Station_transmit_type=0;
+        Station_transmit_type=OUTPUT_STATION_TYPE_FIXED;
         break;
     }
 
