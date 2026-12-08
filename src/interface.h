@@ -293,6 +293,9 @@ extern void send_ax25_frame(int port, char *source, char *destination, char *pat
 
 /* interface.c transmit helpers; exposed for tests */
 extern void truncate_and_terminate_packet(char *info, size_t info_size, size_t max_len);
+extern int is_kiss_port(int port);
+extern int can_transmit_on_port(int port, int suppressed);
+extern int can_send_tnc_commands(int port, int suppressed);
 
 extern pid_t getpgid(pid_t pid);
 

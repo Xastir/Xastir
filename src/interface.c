@@ -7201,6 +7201,71 @@ void truncate_and_terminate_packet(char *info, size_t info_size, size_t max_len)
 
 
 //***********************************************************
+// is_kiss_port
+//
+// Returns 1 if the port is a KISS or MKISS TNC.  Those ports take
+// AX.25 frames (send_ax25_frame()) and never TNC command strings
+// such as MYCALL, UNPROTO or the converse command.
+//***********************************************************
+int is_kiss_port(int port)
+{
+  return ( (port_data[port].device_type == DEVICE_SERIAL_KISS_TNC)
+           || (port_data[port].device_type == DEVICE_SERIAL_MKISS_TNC) );
+}
+
+
+
+
+
+//***********************************************************
+// can_transmit_on_port
+//
+// Returns 1 if a packet may be transmitted on the port now:
+// the port is up, transmit is enabled for it, transmit is not
+// disabled globally, and the caller has not suppressed it.
+//
+// suppressed  caller-specific extra gate: posit_tx_disable in
+//             output_my_aprs_data(), loopback_only in
+//             output_my_data().  Non-zero blocks transmit.
+//
+// No side effects.  Does not check the device type: KISS ports
+// transmit too (see can_send_tnc_commands()).  The HSP GPS DTR
+// gates are different conditions and do not use this.
+//***********************************************************
+int can_transmit_on_port(int port, int suppressed)
+{
+  return ( (port_data[port].status == DEVICE_UP)
+           && (devices[port].transmit_data == 1)
+           && !transmit_disable
+           && !suppressed );
+}
+
+
+
+
+
+//***********************************************************
+// can_send_tnc_commands
+//
+// Returns 1 if TNC command strings (MYCALL, UNPROTO, converse)
+// may be written to the port now: can_transmit_on_port() holds
+// and the port is not a KISS/MKISS TNC.
+//
+// suppressed  as for can_transmit_on_port().
+//
+// No side effects.
+//***********************************************************
+int can_send_tnc_commands(int port, int suppressed)
+{
+  return ( !is_kiss_port(port)
+           && can_transmit_on_port(port, suppressed) );
+}
+
+
+
+
+
+//***********************************************************
 // output_my_aprs_data
 // This is the function responsible for sending out my own
 // posits.  The next function below this one handles objects,
@@ -7412,12 +7477,7 @@ void output_my_aprs_data(void)
 
         // Send the callsign out to the TNC only if the interface is up and tx is enabled???
         // We don't set it this way for KISS TNC interfaces.
-        if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-             && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-             && (port_data[port].status == DEVICE_UP)
-             && (devices[port].transmit_data == 1)
-             && !transmit_disable
-             && !posit_tx_disable)
+        if (can_send_tnc_commands(port, posit_tx_disable))
         {
           port_write_string(port,header_txt);
         }
@@ -7450,12 +7510,7 @@ void output_my_aprs_data(void)
         // Send the header data to the TNC.  This sets the
         // unproto path that'll be used by the next packet.
         // We don't set it this way for KISS TNC interfaces.
-        if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-             && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-             && (port_data[port].status == DEVICE_UP)
-             && (devices[port].transmit_data == 1)
-             && !transmit_disable
-             && !posit_tx_disable)
+        if (can_send_tnc_commands(port, posit_tx_disable))
         {
           port_write_string(port,header_txt);
         }
@@ -7465,12 +7520,7 @@ void output_my_aprs_data(void)
         //
         xastir_snprintf(header_txt, sizeof(header_txt), "%c%s\r", '\3', devices[port].device_converse_string);
 
-        if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-             && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-             && (port_data[port].status == DEVICE_UP)
-             && (devices[port].transmit_data == 1)
-             && !transmit_disable
-             && !posit_tx_disable)
+        if (can_send_tnc_commands(port, posit_tx_disable))
         {
           port_write_string(port,header_txt);
         }
@@ -7709,10 +7759,7 @@ void output_my_aprs_data(void)
       // transmit string has been set up in "data_txt" by this point.
 
       // If transmit or posits have been turned off, don't transmit posit
-      if ( (port_data[port].status == DEVICE_UP)
-           && (devices[port].transmit_data == 1)
-           && !transmit_disable
-           && !posit_tx_disable)
+      if (can_transmit_on_port(port, posit_tx_disable))
       {
 
         interfaces_ok_for_transmit++;
@@ -8035,12 +8082,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
                           "MYCALL",
                           my_callsign);
 
-          if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-               && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-               && (port_data[port].status == DEVICE_UP)
-               && (devices[port].transmit_data == 1)
-               && !transmit_disable
-               && !loopback_only)
+          if (can_send_tnc_commands(port, loopback_only))
           {
             port_write_string(port,data_txt);
             usleep(10000);  // 10ms
@@ -8189,12 +8231,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
           }
 
 
-          if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-               && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-               && (port_data[port].status == DEVICE_UP)
-               && (devices[port].transmit_data == 1)
-               && !transmit_disable
-               && !loopback_only)
+          if (can_send_tnc_commands(port, loopback_only))
           {
             port_write_string(port,data_txt);
             usleep(10000);  // 10ms
@@ -8205,12 +8242,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
 
 
 
-          if ( (port_data[port].device_type != DEVICE_SERIAL_KISS_TNC)
-               && (port_data[port].device_type != DEVICE_SERIAL_MKISS_TNC)
-               && (port_data[port].status == DEVICE_UP)
-               && (devices[port].transmit_data == 1)
-               && !transmit_disable
-               && !loopback_only)
+          if (can_send_tnc_commands(port, loopback_only))
           {
             port_write_string(port,data_txt);
             usleep(20000); // 20ms
@@ -8232,10 +8264,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
     {
       /* send data */
       xastir_snprintf(data_txt, sizeof(data_txt), "%s%s\r", output_net, message);
-      if ( (port_data[port].status == DEVICE_UP)
-           && (devices[port].transmit_data == 1)
-           && !transmit_disable
-           && !loopback_only)
+      if (can_transmit_on_port(port, loopback_only))
       {
 
         // WE7U:  Change so that path is passed as well for KISS TNC
@@ -8422,10 +8451,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
       {
         xastir_snprintf(data_txt, sizeof(data_txt), "\n");
 
-        if ( (port_data[port].status == DEVICE_UP)
-             && (devices[port].transmit_data == 1)
-             && !transmit_disable
-             && !loopback_only)
+        if (can_transmit_on_port(port, loopback_only))
         {
           port_write_string(port,data_txt);
         }

@@ -1,7 +1,7 @@
 # interface_helpers_tests.at - one AT_SETUP per entry in the test table of
 # test_interface_helpers.c.  Keep the two in sync when adding tests.
 # Unit tests for the transmit helpers added to interface.c by the
-# refactor tracked in #241.
+# refactor of output_my_aprs_data() / output_my_data().
 
 AT_BANNER([interface.c transmit helpers])
 
@@ -38,4 +38,29 @@ AT_CLEANUP
 AT_SETUP([interface helper: posit length limit constants])
 AT_KEYWORDS([interface helpers truncation])
 AT_CHECK([test_interface_helpers posit_limit_constants], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: is_kiss_port])
+AT_KEYWORDS([interface helpers gate])
+AT_CHECK([test_interface_helpers is_kiss_port], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: can_transmit_on_port all gates open])
+AT_KEYWORDS([interface helpers gate])
+AT_CHECK([test_interface_helpers can_transmit_all_true], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: can_transmit_on_port each condition])
+AT_KEYWORDS([interface helpers gate])
+AT_CHECK([test_interface_helpers can_transmit_each_condition], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: can_transmit_on_port reads no posit_tx_disable])
+AT_KEYWORDS([interface helpers gate])
+AT_CHECK([test_interface_helpers can_transmit_ignores_posit_tx_disable_global], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: can_send_tnc_commands KISS and gates])
+AT_KEYWORDS([interface helpers gate])
+AT_CHECK([test_interface_helpers can_send_tnc_commands_kiss], [0], [ignore], [ignore])
 AT_CLEANUP
