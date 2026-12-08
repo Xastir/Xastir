@@ -433,6 +433,41 @@ static int test_bom_examples(void)
   TEST_PASS("BOM comment examples");
 }
 
+static int test_bom_prefix_transitions(void)
+{
+  static const char *tas_then_sa[] = {
+    "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006", "TAS_MW007",
+    "TAS_MW009", "SA_MW005"
+  };
+  static const char *sa_then_tas[] = {
+    "SA_MW005", "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006",
+    "TAS_MW007", "TAS_MW009"
+  };
+  const time_t now = (time_t)1797120000; /* 2026-12-13 00:00 UTC */
+
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,TAS_MW002>003-005>007-009-SA_MW005", "D55AG", now,
+    tas_then_sa, ARRAY_COUNT(tas_then_sa)) == 0, "BOM three-letter to two-letter prefix");
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,SA_MW005-TAS_MW002>003-005>007-009", "D55AG", now,
+    sa_then_tas, ARRAY_COUNT(sa_then_tas)) == 0, "BOM two-letter to three-letter prefix");
+  TEST_PASS("BOM state prefix transitions");
+}
+
+static int test_bom_short_suffixes(void)
+{
+  static const char *titles[] = {
+    "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006", "TAS_MW007",
+    "TAS_MW009"
+  };
+  const time_t now = (time_t)1797120000; /* 2026-12-13 00:00 UTC */
+
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,TAS_MW2>3-5>7-9", "D55AG", now,
+    titles, ARRAY_COUNT(titles)) == 0, "BOM shortened suffixes");
+  TEST_PASS("BOM shortened suffixes");
+}
+
 static int test_sky_continuations(void)
 {
   Message message;
@@ -607,6 +642,8 @@ int main(int argc, char **argv)
     {"documented", test_documented_compressed},
     {"red_flag", test_red_flag},
     {"bom", test_bom_examples},
+    {"bom_prefixes", test_bom_prefix_transitions},
+    {"bom_short_suffixes", test_bom_short_suffixes},
     {"sky", test_sky_continuations},
     {"update_cancel", test_update_cancel},
     {"cancel_one", test_cancel_one_of_two_alerts},
