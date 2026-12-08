@@ -688,13 +688,18 @@ puts no position-comment limit on weather data.
 The same as Q4 for the compressed form, with the 61-character limit.
 
 ### Q6. Down or transmit-disabled ports still advance the path rotation
-**Test:** `quirk_down_port_still_rotates_path`
+**Test:** `quirk_down_port_still_rotates_path` (in both
+`test_output_my_aprs_data` and `test_output_my_data`)
 
 `select_unproto_path()` is called for every TNC-type port before the "is
 this port up and allowed to transmit" check. A port that is down or has
 transmit off still steps through its unproto paths. So when it comes back,
 its first beacon doesn't use path 1, and the rotation drifts relative to
-the beacons actually sent.
+the beacons actually sent. Messages (`output_my_data()`) do the same.
+
+AGWPE ports are the exception: they rotate only when they transmit, so a
+down AGWPE port keeps its place (`agwpe_down_port_no_rotation`, in both
+programs).
 
 ### Q7. NET display line has an empty path and a doubled header
 **Test:** `quirk_display_net_double_header`
@@ -708,11 +713,15 @@ N7ABC-9>APZTST,:N7ABC-9>APZTST,TCPIP*:!4722.94N/12244.18W>Test
 ```
 
 ### Q8. NET display line reuses the previous TNC port's path
-**Test:** `quirk_display_net_reuses_tnc_path`
+**Tests:** `quirk_display_net_reuses_tnc_path` (posits),
+`quirk_display_after_tnc_default_path` (messages)
 
 When a TNC port comes before the NET port, the NET display line shows that
 TNC port's path (`…,WIDE1-1,WIDE2-1:N7ABC-9>APZTST,TCPIP*:…`). The path
 variable is shared across loop iterations and never cleared.
+
+Messages sent with "DEFAULT PATH" do the same: the NET port's display line
+shows the rotation path the TNC port before it chose.
 
 ## Messages, objects and igated data: `output_my_data()` (`test_output_my_data`)
 
@@ -723,11 +732,14 @@ As Q7, a message sent on an APRS-IS port is displayed as
 `N7ABC-9>APZTST,:<message>`, with a trailing comma and no path.
 
 ### Q10. Igate path is used on the wire but not shown in the display line
-**Test:** `quirk_tnc_igate_display_empty_path`
+**Tests:** `quirk_tnc_igate_display_empty_path`,
+`quirk_agwpe_igate_display_empty_path`
 
 With `use_igate_path`, a command-mode TNC really transmits via the igate
 path (`UNPROTO APZTST VIA WIDE2-1`). The display line shows an empty path
 (`N7ABC-9>APZTST,:…`), so the operator can't see which path was used.
+AGWPE ports behave the same way. If an earlier port in the loop chose a
+rotation path, the display line shows that path instead.
 
 ### Q11. TNC and KISS ports: a caller's path beats the igate path
 **Tests:** `quirk_tnc_custom_overrides_igate`, `quirk_tnc_default_overrides_igate`
@@ -812,3 +824,11 @@ correct (`mixed_port_states`). Only the log and the local copy are wrong.
 
 What "correct" means needs a decision: log the last port that actually
 transmitted, or one line per transmitting port.
+
+### Q17. Igate path warning raised when the igate path is not used
+**Test:** `quirk_tnc_igate_warns_when_overridden`
+
+With `use_igate_path` set and an igate path configured, `output_my_data()`
+checks the igate path and raises the WPUPCFT046 warning if it is
+antisocial, even when a caller's path is sent instead. No current caller
+reaches this: callers that set `use_igate_path` pass no path.

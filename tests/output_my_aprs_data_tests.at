@@ -309,6 +309,11 @@ AT_KEYWORDS([interface wire aprs_data quirk path])
 AT_CHECK([test_output_my_aprs_data quirk_down_port_still_rotates_path], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: agwpe down port no rotation])
+AT_KEYWORDS([interface wire aprs_data agwpe path gate])
+AT_CHECK([test_output_my_aprs_data agwpe_down_port_no_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: emergency sent])
 AT_KEYWORDS([interface wire aprs_data gate])
 AT_CHECK([test_output_my_aprs_data emergency_sent], [0], [ignore], [ignore])

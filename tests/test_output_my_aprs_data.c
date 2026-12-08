@@ -1289,6 +1289,25 @@ static int test_quirk_down_port_still_rotates_path(void)
 }
 
 /*
+ * Verifies: An AGWPE port that is down or has transmit off does not advance
+ *           its unproto rotation: AGWPE rotates only when it transmits.
+ * Source:   Xastir behavior (no spec rule). Compare quirk Q6 for TNC ports.
+ */
+static int test_agwpe_down_port_no_rotation(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_DOWN, H_TX_ON);
+  h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  h_add_port(1, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_OFF);
+  h_set_paths(1, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  output_my_aprs_data();
+  TEST_ASSERT(wire_empty(0) && wire_empty(1), "down / tx-off ports send nothing");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  H_ASSERT_INT(0, devices[0].unprotonum, "down port's path not rotated");
+  H_ASSERT_INT(0, devices[1].unprotonum, "tx-off port's path not rotated");
+  TEST_PASS("AGWPE: down / tx-off ports do not advance unproto rotation");
+}
+
+/*
  * Verifies: An emergency beacon replaces the comment with "EMERGENCY" and shows
  *           the POPEM00048/POPEM00049 notice.
  * Source:   Xastir behavior (no spec rule).
@@ -1725,6 +1744,7 @@ int main(int argc, char *argv[])
     {"gate_transmit_disable_emergency", test_gate_transmit_disable_emergency},
     {"gate_posit_tx_disable", test_gate_posit_tx_disable},
     {"quirk_down_port_still_rotates_path", test_quirk_down_port_still_rotates_path},
+    {"agwpe_down_port_no_rotation", test_agwpe_down_port_no_rotation},
     {"emergency_sent", test_emergency_sent},
     {"emergency_not_sent", test_emergency_not_sent},
     {"rotation_tnc", test_rotation_tnc},
