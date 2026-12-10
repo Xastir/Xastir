@@ -34,6 +34,8 @@
 /* These are deliberately kept out of the production headers. */
 void init_wx_alert_hash(int clobber);
 void alert_test_set_time(time_t now);
+int alert_test_expand_compressed_wx(const char *input, char *output,
+                                    size_t output_size, int bom_format);
 
 /* 2026-12-07 02:00:00 UTC */
 #define TEST_NOW ((time_t)1796608800)
@@ -215,6 +217,7 @@ static int test_clock(void)
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL, "alert should exist");
   TEST_ASSERT(entry->expiration == TEST_NOW + 45 * 60, "expiration should use the test date and UTC");
+  TEST_ASSERT_STR_EQ("490100z", entry->issue_date_time, "sequence decoding should be retained");
 
   TEST_ASSERT(reset_harness(TEST_NOW + 46 * 60), "reset should succeed");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN",
@@ -229,6 +232,12 @@ static int test_clock(void)
   entry = find_alert("CA_Z007");
   TEST_ASSERT(entry != NULL, "undated alert should exist");
   TEST_ASSERT(entry->expiration == TEST_NOW + 24 * 60 * 60, "undated alert should expire in one day");
+  TEST_ASSERT_STR_EQ("------z", entry->activity, "undated activity should be normalized");
+  TEST_ASSERT_STR_EQ("WIND", entry->alert_tag, "undated alert type should be retained");
+  entry = find_alert("CA_Z065");
+  TEST_ASSERT(entry != NULL, "second undated alert should exist");
+  TEST_ASSERT(entry->expiration == TEST_NOW + 24 * 60 * 60, "second undated alert should expire in one day");
+  TEST_ASSERT_STR_EQ("WIND", entry->alert_tag, "second undated alert type should be retained");
   TEST_PASS("alert harness controlled clock");
 }
 
@@ -390,6 +399,36 @@ static int test_compressed_examples(void)
   TEST_PASS("compressed comment examples");
 }
 
+static int test_compressed_expander(void)
+{
+  char expanded[512];
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "COZ91-92-KSZ27>29-41-42", expanded, sizeof(expanded), 0),
+    "NWS compressed list should expand");
+  TEST_ASSERT_STR_EQ(",CO_Z091,CO_Z092,KS_Z027,KS_Z028,KS_Z029,KS_Z041,KS_Z042",
+                     expanded, "NWS expansion");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "TAS_MW002>003-005>007-009-SA_MW005", expanded, sizeof(expanded), 1),
+    "BOM compressed list should expand");
+  TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009,SA_MW005",
+                     expanded, "BOM expansion with changing state prefix");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "SA_MW005-TAS_MW002>003-005>007-009", expanded, sizeof(expanded), 1),
+    "BOM list with two-letter to three-letter state prefix should expand");
+  TEST_ASSERT_STR_EQ(",SA_MW005,TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009",
+                     expanded, "BOM expansion with reverse state prefix transition");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "TAS_MW2>3-5>7-9", expanded, sizeof(expanded), 1),
+    "BOM list with one-digit suffixes should expand");
+  TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009",
+                     expanded, "BOM expansion should pad one-digit suffixes");
+  TEST_PASS("compressed area expansion helper");
+}
+
 static int test_documented_compressed(void)
 {
   static const char *zones[] = {"CO_Z091", "CO_Z092", "KS_Z027", "KS_Z028",
@@ -433,6 +472,41 @@ static int test_bom_examples(void)
   TEST_PASS("BOM comment examples");
 }
 
+static int test_bom_prefix_transitions(void)
+{
+  static const char *tas_then_sa[] = {
+    "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006", "TAS_MW007",
+    "TAS_MW009", "SA_MW005"
+  };
+  static const char *sa_then_tas[] = {
+    "SA_MW005", "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006",
+    "TAS_MW007", "TAS_MW009"
+  };
+  const time_t now = (time_t)1797120000; /* 2026-12-13 00:00 UTC */
+
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,TAS_MW002>003-005>007-009-SA_MW005", "D55AG", now,
+    tas_then_sa, ARRAY_COUNT(tas_then_sa)) == 0, "BOM three-letter to two-letter prefix");
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,SA_MW005-TAS_MW002>003-005>007-009", "D55AG", now,
+    sa_then_tas, ARRAY_COUNT(sa_then_tas)) == 0, "BOM two-letter to three-letter prefix");
+  TEST_PASS("BOM state prefix transitions");
+}
+
+static int test_bom_short_suffixes(void)
+{
+  static const char *titles[] = {
+    "TAS_MW002", "TAS_MW003", "TAS_MW005", "TAS_MW006", "TAS_MW007",
+    "TAS_MW009"
+  };
+  const time_t now = (time_t)1797120000; /* 2026-12-13 00:00 UTC */
+
+  TEST_ASSERT(check_compressed("NECMWW", "BOM_WARN",
+    "141300z,WIND,TAS_MW2>3-5>7-9", "D55AG", now,
+    titles, ARRAY_COUNT(titles)) == 0, "BOM shortened suffixes");
+  TEST_PASS("BOM shortened suffixes");
+}
+
 static int test_sky_continuations(void)
 {
   Message message;
@@ -467,6 +541,36 @@ static int test_sky_continuations(void)
   TEST_PASS("SKY comment examples");
 }
 
+static int test_sky_multiple_areas(void)
+{
+  Message message;
+  alert_entry *entry;
+  const char *titles[] = {"WY_Z014", "WY_Z015"};
+  size_t i;
+
+  TEST_ASSERT(reset_harness((time_t)1797552000), "reset should succeed");
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "NO MATCH", "JBNBB"),
+              "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(NULL, 0), "SKY without alerts should not create records");
+  TEST_ASSERT(message.active == RECORD_ACTIVE, "SKY message state should not change");
+
+  TEST_ASSERT(make_message(&message, "RIWWSW", "NWS-WARN",
+    "191800z,WINTER_STORM,WY_Z014,WY_Z015", "JBNBA"), "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "RIWWSW", "SKYRIW", "SHARED TEXT", "JBNBB"),
+              "message should fit");
+  alert_build_list(&message);
+  TEST_ASSERT(titles_match(titles, ARRAY_COUNT(titles)), "SKY should retain both areas");
+  for (i = 0; i < ARRAY_COUNT(titles); i++)
+  {
+    entry = find_alert(titles[i]);
+    TEST_ASSERT(entry != NULL, "area should exist");
+    TEST_ASSERT_STR_EQ("SHARED TEXT", entry->desc0, "SKY should update each matching area");
+  }
+  TEST_PASS("SKY multiple areas");
+}
+
 static int test_update_cancel(void)
 {
   Message message;
@@ -475,21 +579,27 @@ static int test_update_cancel(void)
   TEST_ASSERT(reset_harness(TEST_NOW), "reset should succeed");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070245z,TORNADO,KY_C027", "n10AA"), "message should fit");
   alert_build_list(&message);
+  TEST_ASSERT(make_message(&message, "LMKTOR", "SKYLMK", "ADDITIONAL TEXT", "n10AB"), "SKY message should fit");
+  alert_build_list(&message);
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,SVR_STORM,KY_C027", "n10AB"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(titles_match(titles, 1), "update should not duplicate alert");
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL, "updated alert should exist");
   TEST_ASSERT_STR_EQ("SVR_STORM", entry->alert_tag, "update should replace tag");
+  TEST_ASSERT_STR_EQ("ADDITIONAL TEXT", entry->desc0, "update should retain continuation text");
   TEST_ASSERT(entry->expiration == TEST_NOW + 105 * 60, "update should replace expiration");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-CANCL", "070345z,ADVIS,KY_C027", "n10AC"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(titles_match(titles, 1), "cancel should match existing alert");
   entry = find_alert("KY_C027");
   TEST_ASSERT(entry != NULL && entry->alert_level == 'C', "cancel should take precedence");
+  TEST_ASSERT_STR_EQ("ADDITIONAL TEXT", entry->desc0, "cancellation should retain continuation text");
   TEST_ASSERT(make_message(&message, "LMKTOR", "NWS-WARN", "070345z,TORNADO,KY_C027", "n10AD"), "message should fit");
   alert_build_list(&message);
   TEST_ASSERT(entry->alert_level == 'C', "later update should not undo cancellation");
+  TEST_ASSERT_STR_EQ("n10AC", entry->seq, "later update should not replace the cancellation");
+  TEST_ASSERT_STR_EQ("ADVIS", entry->alert_tag, "later update should not replace the cancellation type");
   TEST_PASS("alert update and cancellation");
 }
 
@@ -604,10 +714,14 @@ int main(int argc, char **argv)
     {"uncompressed", test_uncompressed_examples},
     {"solar", test_solar_example},
     {"compressed", test_compressed_examples},
+    {"compressed_helper", test_compressed_expander},
     {"documented", test_documented_compressed},
     {"red_flag", test_red_flag},
     {"bom", test_bom_examples},
+    {"bom_prefixes", test_bom_prefix_transitions},
+    {"bom_short_suffixes", test_bom_short_suffixes},
     {"sky", test_sky_continuations},
+    {"sky_multiple", test_sky_multiple_areas},
     {"update_cancel", test_update_cancel},
     {"cancel_one", test_cancel_one_of_two_alerts},
     {"issue_fixtures", test_issue_fixtures},

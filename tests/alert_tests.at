@@ -25,6 +25,12 @@ AT_CHECK(["$abs_top_builddir/tests/test_alert" compressed], [0], [PASS: compress
 ])
 AT_CLEANUP
 
+AT_SETUP([alert_build_list: compressed area expansion helper])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" compressed_helper], [0], [PASS: compressed area expansion helper
+])
+AT_CLEANUP
+
 AT_SETUP([alert_build_list: APRS-IS compressed examples])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" documented], [0], [PASS: documented compressed examples
@@ -43,9 +49,27 @@ AT_CHECK(["$abs_top_builddir/tests/test_alert" bom], [0], [PASS: BOM comment exa
 ])
 AT_CLEANUP
 
+AT_SETUP([alert_build_list: BOM state prefix transitions])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" bom_prefixes], [0], [PASS: BOM state prefix transitions
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: BOM shortened numeric suffixes])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" bom_short_suffixes], [0], [PASS: BOM shortened suffixes
+])
+AT_CLEANUP
+
 AT_SETUP([alert_build_list: SKY continuations])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" sky], [0], [PASS: SKY comment examples
+])
+AT_CLEANUP
+
+AT_SETUP([alert_build_list: SKY continuations update multiple areas])
+AT_KEYWORDS([alert alert_build_list])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" sky_multiple], [0], [PASS: SKY multiple areas
 ])
 AT_CLEANUP
 

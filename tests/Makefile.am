@@ -77,7 +77,7 @@ test_alert_SOURCES = test_alert.c test_alert_stubs.c $(top_srcdir)/src/alert.c \
       $(top_srcdir)/src/snprintf.c
 # The alert and utility code use time() directly as well as through sec_now().
 test_alert_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir) \
-      -Dtime=alert_test_time
+      -Dtime=alert_test_time -DALERT_UNIT_TEST
 
 # Nominatim tests (conditional on HAVE_NOMINATIM)
 if HAVE_NOMINATIM

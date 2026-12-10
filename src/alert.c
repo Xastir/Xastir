@@ -1150,18 +1150,386 @@ int alert_on_screen(void)
 //
 //
 //
+// Helpers used by alert_build_list.
+typedef enum
+{
+  COMPRESSED_WX_NWS,
+  COMPRESSED_WX_BOM
+} compressed_wx_format;
+
+static char *compressed_wx_read_prefix(char *ptr, char prefix[7],
+                                       compressed_wx_format format)
+{
+  if (format == COMPRESSED_WX_NWS)
+  {
+    xastir_snprintf(prefix, 5, "%s", ptr);
+    ptr += 2;
+    prefix[2] = '_';
+    prefix[3] = ptr[0];
+    prefix[4] = '\0';
+    ptr++;
+  }
+  else
+  {
+    xastir_snprintf(prefix, 7, "%s", ptr);
+    ptr += 3;
+    if (prefix[2] == '_')
+    {
+      prefix[3] = ptr[0];
+      prefix[5] = '\0';
+      ptr += 3;
+    }
+    else
+    {
+      prefix[3] = ptr[0];
+      prefix[6] = '\0';
+      ptr += 3;
+    }
+  }
+  return ptr;
+}
+
+static void compressed_wx_pad_suffix(char suffix[4], char temp_suffix[4])
+{
+  xastir_snprintf(suffix, 4, "000");
+  switch (strlen(temp_suffix))
+  {
+    case 1:
+      suffix[2] = temp_suffix[0];
+      break;
+    case 2:
+      suffix[1] = temp_suffix[0];
+      suffix[2] = temp_suffix[1];
+      break;
+    case 3:
+      xastir_snprintf(suffix, 4, "%s", temp_suffix);
+      break;
+  }
+  suffix[3] = '\0';
+}
+
+static void compressed_wx_append_title(char *uncompressed_wx,
+                                       size_t output_size,
+                                       const char *prefix,
+                                       const char *suffix)
+{
+  strncat(uncompressed_wx, ",",
+          output_size - 1 - strlen(uncompressed_wx));
+  strncat(uncompressed_wx, prefix,
+          output_size - 1 - strlen(uncompressed_wx));
+  strncat(uncompressed_wx, suffix,
+          output_size - 1 - strlen(uncompressed_wx));
+  uncompressed_wx[output_size - 1] = '\0';
+}
+
+static int expand_compressed_wx(char *compressed_wx,
+                                char *uncompressed_wx,
+                                size_t output_size,
+                                compressed_wx_format format)
+{
+  char *ptr = compressed_wx;
+
+  while (ptr < (compressed_wx + strlen(compressed_wx)))
+  {
+    char prefix[7];
+    char suffix[4];
+    char temp_suffix[4];
+    char ending[4];
+    int iterations = 0;
+
+    ptr = compressed_wx_read_prefix(ptr, prefix, format);
+
+    xastir_snprintf(temp_suffix, sizeof(temp_suffix), "%s", ptr);
+    temp_suffix[3] = '\0';
+    if (temp_suffix[1] == '-' || temp_suffix[1] == '>')
+    {
+      temp_suffix[1] = '\0';
+      ptr += 1;
+    }
+    else if (temp_suffix[1] != '\0' &&
+             (temp_suffix[2] == '-' || temp_suffix[2] == '>'))
+    {
+      temp_suffix[2] = '\0';
+      ptr += 2;
+    }
+    else
+    {
+      ptr += 3;
+    }
+
+    compressed_wx_pad_suffix(suffix, temp_suffix);
+
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "1Zone:%s%s\n", prefix, suffix);
+    }
+    compressed_wx_append_title(uncompressed_wx, output_size, prefix, suffix);
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "uncompressed_wx:%s\n", uncompressed_wx);
+    }
+
+    while ((ptr < (compressed_wx + strlen(compressed_wx))) &&
+           (is_num_chr(ptr[1])))
+    {
+      iterations++;
+      if (iterations > 30)
+      {
+        break;
+      }
+
+      if (ptr[0] == '>' || ptr[0] == '<')
+      {
+        int start_number;
+        int end_number;
+        int kk;
+
+        ptr++;
+        xastir_snprintf(ending, sizeof(ending), "%s", ptr);
+        if (!is_num_chr(ending[0]))
+        {
+          return 0;
+        }
+        else if (!is_num_chr(ending[1]))
+        {
+          ending[1] = '\0';
+          ptr++;
+        }
+        else if (!is_num_chr(ending[2]))
+        {
+          ending[2] = '\0';
+          ptr += 2;
+        }
+        else
+        {
+          ending[3] = '\0';
+          ptr += 3;
+        }
+
+        if (debug_level & 2)
+        {
+          fprintf(stderr, "Ending:%s\n", ending);
+        }
+
+        start_number = (int)atoi(suffix);
+        end_number = (int)atoi(ending);
+        for (kk = start_number + 1; kk <= end_number; kk++)
+        {
+          xastir_snprintf(suffix, 4, "%03d", kk);
+          if (debug_level & 2)
+          {
+            fprintf(stderr, "2Zone:%s%s\n", prefix, suffix);
+          }
+          compressed_wx_append_title(uncompressed_wx, output_size,
+                                     prefix, suffix);
+        }
+      }
+      else if (ptr[0] == '-')
+      {
+        ptr++;
+        if (is_num_chr(ptr[0]))
+        {
+          xastir_snprintf(temp_suffix, sizeof(temp_suffix), "%s", ptr);
+          if (!is_num_chr(temp_suffix[0]))
+          {
+            return 0;
+          }
+          else if (!is_num_chr(temp_suffix[1]))
+          {
+            temp_suffix[1] = '\0';
+            ptr++;
+          }
+          else if (!is_num_chr(temp_suffix[2]))
+          {
+            temp_suffix[2] = '\0';
+            ptr += 2;
+          }
+          else
+          {
+            temp_suffix[3] = '\0';
+            ptr += 3;
+          }
+
+          compressed_wx_pad_suffix(suffix, temp_suffix);
+          if (debug_level & 2)
+          {
+            fprintf(stderr, "3Zone:%s%s\n", prefix, suffix);
+          }
+          compressed_wx_append_title(uncompressed_wx, output_size,
+                                     prefix, suffix);
+        }
+      }
+    }
+
+    if ((ptr < (compressed_wx + strlen(compressed_wx))) && (ptr[0] == '-'))
+    {
+      ptr++;
+    }
+  }
+
+  if (debug_level & 2)
+  {
+    fprintf(stderr, "Uncompressed: %s\n", uncompressed_wx);
+  }
+  return 1;
+}
+
+#ifdef ALERT_UNIT_TEST
+int alert_test_expand_compressed_wx(const char *input,
+                                    char *output,
+                                    size_t output_size,
+                                    int bom_format)
+{
+  char compressed_wx[512];
+  size_t input_size = strlen(input);
+
+  if (input_size >= sizeof(compressed_wx) || output_size == 0)
+  {
+    return 0;
+  }
+  memcpy(compressed_wx, input, input_size + 1);
+  output[0] = '\0';
+  return expand_compressed_wx(compressed_wx, output, output_size,
+                              bom_format ? COMPRESSED_WX_BOM : COMPRESSED_WX_NWS);
+}
+#endif
+
 #define TITLE_SIZE 64
+
+static void alert_store_sky_message(Message *fill)
+{
+  struct hashtable_itr *iterator;
+  alert_entry *list_ptr;
+  char *description;
+  size_t description_size;
+  int description_number;
+
+  if (debug_level & 2)
+  {
+    fprintf(stderr, "Sky Message: %s\n", fill->message_line);
+  }
+
+  iterator = create_wx_alert_iterator();
+  for (list_ptr = get_next_wx_alert(iterator); iterator != NULL && list_ptr;
+       list_ptr = get_next_wx_alert(iterator))
+  {
+    if (strcasecmp(list_ptr->from, fill->from_call_sign) != 0 ||
+        strncmp(list_ptr->seq, fill->seq, 4) != 0)
+    {
+      continue;
+    }
+
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "%s:Found a matching alert to a SKY message:\t", list_ptr->seq);
+    }
+
+    switch (fill->seq[4])
+    {
+      case 'B':
+        description = list_ptr->desc0;
+        description_size = sizeof(list_ptr->desc0);
+        description_number = 0;
+        break;
+      case 'C':
+        description = list_ptr->desc1;
+        description_size = sizeof(list_ptr->desc1);
+        description_number = 1;
+        break;
+      case 'D':
+        description = list_ptr->desc2;
+        description_size = sizeof(list_ptr->desc2);
+        description_number = 2;
+        break;
+      case 'E':
+      default:
+        description = list_ptr->desc3;
+        description_size = sizeof(list_ptr->desc3);
+        description_number = 3;
+        break;
+    }
+    memcpy(description, fill->message_line, description_size);
+    description[description_size - 1] = '\0';
+    if (debug_level & 2)
+    {
+      fprintf(stderr, "Wrote into desc%d: %s\n", description_number, fill->message_line);
+    }
+  }
+  if (debug_level & 2)
+  {
+    fprintf(stderr, "alert_build_list return 1\n");
+  }
+#ifndef USING_LIBGC
+  if (iterator)
+  {
+    free(iterator);
+  }
+#endif
+}
+
+static void alert_set_expiration(alert_entry *entry, char title[5][TITLE_SIZE + 1])
+{
+  int jj;
+
+  if (!isdigit((int)entry->activity[0]) && entry->activity[0] != '-')
+  {
+    /* With no expiration, the initial scan placed the tag and titles one field early. */
+    for (jj = 4; jj > 0; jj--)
+    {
+      xastir_snprintf(title[jj], TITLE_SIZE, "%s", title[jj - 1]);
+    }
+    xastir_snprintf(title[0], TITLE_SIZE, "%s", entry->alert_tag);
+    xastir_snprintf(entry->alert_tag, sizeof(entry->alert_tag), "%s", entry->activity);
+    entry->alert_tag[30] = '\0';
+    xastir_snprintf(entry->activity, sizeof(entry->activity), "------z");
+    entry->expiration = sec_now() + (24 * 60 * 60);
+  }
+  else
+  {
+    entry->expiration = time_from_aprsstring(entry->activity);
+  }
+}
+
+static void alert_store_entry(alert_entry *entry)
+{
+  alert_entry *list_ptr;
+
+  alert_fill_unique_string(entry);
+  list_ptr = get_wx_alert_from_hash(entry->unique_string);
+  if (list_ptr)
+  {
+    /* Do not replace a cancellation with a later non-cancelled message. */
+    if (list_ptr->alert_level != 'C' || entry->alert_level == 'C')
+    {
+      list_ptr->expiration = entry->expiration;
+      xastir_snprintf(list_ptr->activity, sizeof(list_ptr->activity), "%s", entry->activity);
+      xastir_snprintf(list_ptr->alert_tag, sizeof(list_ptr->alert_tag), "%s", entry->alert_tag);
+      list_ptr->alert_level = entry->alert_level;
+      xastir_snprintf(list_ptr->seq, sizeof(list_ptr->seq), "%s", entry->seq);
+      xastir_snprintf(list_ptr->from, sizeof(list_ptr->from), "%s", entry->from);
+      xastir_snprintf(list_ptr->to, sizeof(list_ptr->to), "%s", entry->to);
+      xastir_snprintf(list_ptr->issue_date_time, sizeof(list_ptr->issue_date_time),
+                      "%s", entry->issue_date_time);
+    }
+  }
+  else
+  {
+    entry->index = -1;
+    (void)alert_add_entry(entry);
+  }
+
+  (void)alert_active(entry, ALERT_ALL);
+}
+
 void alert_build_list(Message *fill)
 {
-  alert_entry entry, *list_ptr;
+  alert_entry entry;
   char title[5][TITLE_SIZE+1];  // Storage place for zone/county titles
-  int ii, jj;
+  int ii;
   char *ptr;
   DataRow *p_station;
   int compressed_wx_packet = 0;
   char uncompressed_wx[10000];
-  struct hashtable_itr *iterator;
-  int tmp_size;
 
 
   //fprintf(stderr,"Message_line:%s\n",fill->message_line);
@@ -1180,105 +1548,7 @@ void alert_build_list(Message *fill)
   // Check for "SKY" text in the "call_sign" field.
   if (strncmp(fill->call_sign,"SKY",3) == 0)
   {
-    // Special handling for SKY messages only.
-
-    if (debug_level & 2)
-    {
-      fprintf(stderr,"Sky Message: %s\n",fill->message_line);
-    }
-
-    // Find a matching alert_record, check whether or not it is
-    // expired.  If not, add this additional text into the
-    // "desc[0123]" fields, in order.  Check that the
-    // FROM callsign and the first four chars after the curly
-    // brace match.  The next character specifies which message
-    // block to fill in.  In order they should be:
-    //
-    // B = "desc0"
-    // C = "desc1"
-    // D = "desc2"
-    // E = "desc3".
-    //
-    // A matching alert record would have the same "from" field
-    // and the first four characters of the "seq" field would
-    // match.
-    //
-    // Need to make this SKY data expire from the message list
-    // somehow?
-    //
-    // Remember to blank out these fields when we expire an
-    // alert.  Check that all other fields are cleared in this
-    // case as well.
-    //
-
-    // Run through the alert list looking for a match to the
-    // FROM and first four chars of SEQ
-    //WE7U
-    iterator = create_wx_alert_iterator();
-    for (list_ptr = get_next_wx_alert(iterator); iterator != NULL && list_ptr; list_ptr = get_next_wx_alert(iterator))
-    {
-      if ( (strcasecmp(list_ptr->from, fill->from_call_sign) == 0)
-           && ( strncmp(list_ptr->seq,fill->seq,4) == 0 ) )
-      {
-
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"%s:Found a matching alert to a SKY message:\t",list_ptr->seq);
-        }
-
-        switch (fill->seq[4])
-        {
-          case 'B':
-            tmp_size = sizeof(list_ptr->desc0);
-            memcpy(list_ptr->desc0, fill->message_line, tmp_size);
-            list_ptr->desc0[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc0: %s\n",fill->message_line);
-            }
-            break;
-          case 'C':
-            tmp_size = sizeof(list_ptr->desc1);
-            memcpy(list_ptr->desc1, fill->message_line, tmp_size);
-            list_ptr->desc1[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc1: %s\n",fill->message_line);
-            }
-            break;
-          case 'D':
-            tmp_size = sizeof(list_ptr->desc2);
-            memcpy(list_ptr->desc2, fill->message_line, tmp_size);
-            list_ptr->desc2[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc2: %s\n",fill->message_line);
-            }
-            break;
-          case 'E':
-          default:
-            tmp_size = sizeof(list_ptr->desc3);
-            memcpy(list_ptr->desc3, fill->message_line, tmp_size);
-            list_ptr->desc3[tmp_size-1] = '\0'; // Terminate string
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Wrote into desc3: %s\n",fill->message_line);
-            }
-            break;
-        }
-      }
-    }
-    if (debug_level & 2)
-    {
-      fprintf(stderr,"alert_build_list return 1\n");
-    }
-#ifndef USING_LIBGC
-    //fprintf(stderr,"free iterator a4\n");
-    if (iterator)
-    {
-      free(iterator);
-    }
-#endif  // USING_LIBGC
+    alert_store_sky_message(fill);
     return;
   }
 
@@ -1363,7 +1633,6 @@ void alert_build_list(Message *fill)
     {
 
       char compressed_wx[512];
-      char *ptr;
 
       /////////////////////////////////////////////////////////////////////
       // Compressed weather alert special code
@@ -1411,321 +1680,10 @@ void alert_build_list(Message *fill)
       // this validation.
 
 
-      // Scan through entire string
-      ptr = compressed_wx;
-      while (ptr < (compressed_wx + strlen(compressed_wx)))
+      if (!expand_compressed_wx(compressed_wx, uncompressed_wx,
+                                sizeof(uncompressed_wx), COMPRESSED_WX_NWS))
       {
-        char prefix[5];
-        char suffix[4];
-        char temp_suffix[4];
-        char ending[4];
-        int iterations = 0;
-
-
-        // Snag the ALPHA portion
-        xastir_snprintf(prefix,
-                        sizeof(prefix),
-                        "%s",
-                        ptr);
-        ptr += 2;
-        prefix[2] = '_';
-        prefix[3] = ptr[0];
-        prefix[4] = '\0';   // Terminate the string
-        ptr += 1;
-
-        // prefix should now contain something like "MN_Z"
-
-        // Snag the NUMERIC portion.  Note that the field
-        // width can vary between 1 and 3.  The leading
-        // zeroes have been removed.
-        xastir_snprintf(temp_suffix,
-                        sizeof(temp_suffix),
-                        "%s",
-                        ptr);
-
-        temp_suffix[3] = '\0';   // Terminate the string
-        if (temp_suffix[1] == '-' || temp_suffix[1] == '>')
-        {
-          temp_suffix[1] = '\0';
-          ptr += 1;
-        }
-        else if (temp_suffix[1] != '\0' &&
-                 (temp_suffix[2] == '-' || temp_suffix[2] == '>'))
-        {
-          temp_suffix[2] = '\0';
-          ptr += 2;
-        }
-        else
-        {
-          ptr += 3;
-        }
-
-        // temp_suffix should now contain something like
-        // "039" or "45" or "2".  Add leading zeroes to give
-        // "suffix" a length of 3.
-        xastir_snprintf(suffix,
-                        sizeof(suffix),
-                        "000");
-        switch (strlen(temp_suffix))
-        {
-          case 1: // Copy one char across
-            suffix[2] = temp_suffix[0];
-            break;
-          case 2: // Copy two chars across
-            suffix[1] = temp_suffix[0];
-            suffix[2] = temp_suffix[1];
-            break;
-          case 3: // Copy all three chars across
-            xastir_snprintf(suffix,
-                            sizeof(suffix),
-                            "%s",
-                            temp_suffix);
-            break;
-        }
-        // Make sure suffix is terminated properly
-        suffix[3] = '\0';
-
-        // We have our first zone (of this loop) extracted!
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"1Zone:%s%s\n",prefix,suffix);
-        }
-
-        // Add it to our zone string.  In this case we know
-        // that the lengths of the strings we're working
-        // with are quite short.  Little danger of
-        // overrunning our destination string.
-        strncat(uncompressed_wx,
-                ",",
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        strncat(uncompressed_wx,
-                prefix,
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        strncat(uncompressed_wx,
-                suffix,
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        // Terminate it every time
-        uncompressed_wx[9999] = '\0';
-
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"uncompressed_wx:%s\n",uncompressed_wx);
-        }
-
-        // Here we keep looping until we hit another alpha
-        // portion.  We need to look at the field separator
-        // to determine whether we have another separate
-        // field coming up or a range to enumerate.
-        while ( (ptr < (compressed_wx + strlen(compressed_wx)))
-                && ( is_num_chr(ptr[1]) ) )
-        {
-
-          iterations++;
-
-          // Break out of this loop if we don't find an
-          // alpha character fairly quickly.  That way the
-          // Xastir main thread can't hang in this loop
-          // forever if the input string is malformed.
-          if (iterations > 30)
-          {
-            break;
-          }
-
-          // Look for '>' or '-' character.  If former, we
-          // have a numeric sequence to ennumerate.  If the
-          // latter, we either have another zone number or
-          // another prefix coming up.
-          if (ptr[0] == '>' || ptr[0] == '<')
-          {
-            // Numeric zone sequence
-            int start_number;
-            int end_number;
-            int kk;
-
-
-            ptr++;  // Skip past the '>' or '<' characters
-
-            // Snag the NUMERIC portion.  May be between
-            // 1 and three digits long.
-            xastir_snprintf(ending,
-                            sizeof(ending),
-                            "%s",
-                            ptr);
-
-            // Terminate the string and advance the
-            // pointer past it.
-            if (!is_num_chr(ending[0]))
-            {
-              // We have a problem, 'cuz we didn't
-              // find at least one number.  Packet is
-              // badly formatted.
-              return;
-            }
-            else if (!is_num_chr(ending[1]))
-            {
-              ending[1] = '\0';
-              ptr++;
-            }
-            else if (!is_num_chr(ending[2]))
-            {
-              ending[2] = '\0';
-              ptr+=2;
-            }
-            else
-            {
-              ending[3] = '\0';
-              ptr+=3;
-            }
-
-            // ending should now contain something like
-            // "046" or "35" or "2"
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Ending:%s\n",ending);
-            }
-
-            start_number = (int)atoi(suffix);
-            end_number = (int)atoi(ending);
-            for ( kk=start_number+1; kk<=end_number; kk++)
-            {
-              xastir_snprintf(suffix,4,"%03d",kk);
-
-              if (debug_level & 2)
-              {
-                fprintf(stderr,"2Zone:%s%s\n",prefix,suffix);
-              }
-
-              // And another zone... Ennumerate
-              // through the sequence, adding each
-              // new zone to our zone string.  In this
-              // case we know that the lengths of the
-              // strings we're working with are quite
-              // short.  Little danger of overrunning
-              // our destination string.
-              strncat(uncompressed_wx,
-                      ",",
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      prefix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      suffix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              // Terminate it every time
-              uncompressed_wx[9999] = '\0';
-            }
-          }
-
-          // Wasn't a '>' character, so check for a '-'
-          else if (ptr[0] == '-')
-          {
-            // New zone number, not a numeric sequence.
-
-            ptr++;  // Skip past the '-' character
-
-            if ( is_num_chr(ptr[0]) )
-            {
-              // Found another number.  Use the prefix
-              // stored from last time.
-
-              // Snag the NUMERIC portion.  Note that the field
-              // width can vary between 1 and 3.  The leading
-              // zeroes have been removed.
-              xastir_snprintf(temp_suffix,
-                              sizeof(temp_suffix),
-                              "%s",
-                              ptr);
-
-              // Terminate the string and advance the
-              // pointer past it.
-              if (!is_num_chr(temp_suffix[0]))
-              {
-                // We have a problem, 'cuz we didn't
-                // find at least one number.  Packet is
-                // badly formatted.
-                return;
-              }
-              else if (!is_num_chr(temp_suffix[1]))
-              {
-                temp_suffix[1] = '\0';
-                ptr++;
-              }
-              else if (!is_num_chr(temp_suffix[2]))
-              {
-                temp_suffix[2] = '\0';
-                ptr+=2;
-              }
-              else
-              {
-                temp_suffix[3] = '\0';
-                ptr+=3;
-              }
-
-              // temp_suffix should now contain something like
-              // "039" or "45" or "2".  Add leading zeroes to give
-              // "suffix" a length of 3.
-              xastir_snprintf(suffix,
-                              sizeof(suffix),
-                              "000");
-              switch (strlen(temp_suffix))
-              {
-                case 1: // Copy one char across
-                  suffix[2] = temp_suffix[0];
-                  break;
-                case 2: // Copy two chars across
-                  suffix[1] = temp_suffix[0];
-                  suffix[2] = temp_suffix[1];
-                  break;
-                case 3: // Copy all three chars across
-                  xastir_snprintf(suffix,
-                                  sizeof(suffix),
-                                  "%s",
-                                  temp_suffix);
-                  break;
-              }
-
-              if (debug_level & 2)
-              {
-                fprintf(stderr,"3Zone:%s%s\n",prefix,suffix);
-              }
-
-              // And another zone...
-              // Add it to our zone string.  In this
-              // case we know that the lengths of the
-              // strings we're working with are quite
-              // short.  Little danger of overrunning
-              // our destination string.
-              strncat(uncompressed_wx,
-                      ",",
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      prefix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      suffix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              // Terminate it every time
-              uncompressed_wx[9999] = '\0';
-            }
-            else
-            {
-              // New prefix (not a number)
-              // Start at the top of the outer loop again
-            }
-          }
-        }
-        // Skip past '-' character, if any, so that we can
-        // get to the next prefix
-        // RZG:Added the ptr check, so we don't read a byte off the end
-        if ( (ptr < (compressed_wx + strlen(compressed_wx))) && (ptr[0] == '-') )
-        {
-          ptr++;
-        }
-      }
-
-      if (debug_level & 2)
-      {
-        fprintf(stderr,"Uncompressed: %s\n", uncompressed_wx);
+        return;
       }
     }
     /////////////////////////////////////////////////////////////////////
@@ -1746,7 +1704,6 @@ void alert_build_list(Message *fill)
     {
 
       char compressed_wx[512];
-      char *ptr;
 
       /////////////////////////////////////////////////////////////////////
       // Compressed weather alert (BOM) special code
@@ -1794,331 +1751,10 @@ void alert_build_list(Message *fill)
       // this validation.
 
 
-      // Scan through entire string
-      ptr = compressed_wx;
-      while (ptr < (compressed_wx + strlen(compressed_wx)))
+      if (!expand_compressed_wx(compressed_wx, uncompressed_wx,
+                                sizeof(uncompressed_wx), COMPRESSED_WX_BOM))
       {
-        char prefix[7];
-        char suffix[4];
-        char temp_suffix[4];
-        char ending[4];
-        int iterations = 0;
-
-
-        // Snag the ALPHA portion
-        xastir_snprintf(prefix,
-                        sizeof(prefix),
-                        "%s",
-                        ptr);
-        ptr += 3;
-        // Handle a 2 letter state abbreviation (SA/WA/NT)
-        if (prefix[2] == '_' )
-        {
-          prefix[3] = ptr[0];
-          prefix[5] = '\0';   // Terminate the string
-          ptr += 3;
-        }
-        // All other cases are 3 letter states (NSW/VIC/TAS/QLD)
-        else
-        {
-          prefix[3] = ptr[0];
-          prefix[6] = '\0';   // Terminate the string
-          ptr += 3;
-        }
-
-        // prefix should now contain something like "TAS_CW" or "SA_PW"
-
-        // Snag the NUMERIC portion.  Note that the field
-        // width can vary between 1 and 3.  The leading
-        // zeroes have been removed.
-        xastir_snprintf(temp_suffix,
-                        sizeof(temp_suffix),
-                        "%s",
-                        ptr);
-
-        temp_suffix[3] = '\0';   // Terminate the string
-        if (temp_suffix[1] == '-' || temp_suffix[1] == '>')
-        {
-          temp_suffix[1] = '\0';
-          ptr += 1;
-        }
-        else if (temp_suffix[1] != '\0' &&
-                 (temp_suffix[2] == '-' || temp_suffix[2] == '>'))
-        {
-          temp_suffix[2] = '\0';
-          ptr += 2;
-        }
-        else
-        {
-          ptr += 3;
-        }
-
-        // temp_suffix should now contain something like
-        // "039" or "45" or "2".  Add leading zeroes to give
-        // "suffix" a length of 3.
-        xastir_snprintf(suffix,
-                        sizeof(suffix),
-                        "000");
-        switch (strlen(temp_suffix))
-        {
-          case 1: // Copy one char across
-            suffix[2] = temp_suffix[0];
-            break;
-          case 2: // Copy two chars across
-            suffix[1] = temp_suffix[0];
-            suffix[2] = temp_suffix[1];
-            break;
-          case 3: // Copy all three chars across
-            xastir_snprintf(suffix,
-                            sizeof(suffix),
-                            "%s",
-                            temp_suffix);
-            break;
-        }
-        // Make sure suffix is terminated properly
-        suffix[3] = '\0';
-
-        // We have our first zone (of this loop) extracted!
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"1Zone:%s%s\n",prefix,suffix);
-        }
-
-        // Add it to our zone string.  In this case we know
-        // that the lengths of the strings we're working
-        // with are quite short.  Little danger of
-        // overrunning our destination string.
-        strncat(uncompressed_wx,
-                ",",
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        strncat(uncompressed_wx,
-                prefix,
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        strncat(uncompressed_wx,
-                suffix,
-                sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-        // Terminate it every time
-        uncompressed_wx[9999] = '\0';
-
-        if (debug_level & 2)
-        {
-          fprintf(stderr,"uncompressed_wx:%s\n",uncompressed_wx);
-        }
-
-        // Here we keep looping until we hit another alpha
-        // portion.  We need to look at the field separator
-        // to determine whether we have another separate
-        // field coming up or a range to enumerate.
-        while ( (ptr < (compressed_wx + strlen(compressed_wx)))
-                && ( is_num_chr(ptr[1]) ) )
-        {
-
-          iterations++;
-
-          // Break out of this loop if we don't find an
-          // alpha character fairly quickly.  That way the
-          // Xastir main thread can't hang in this loop
-          // forever if the input string is malformed.
-          if (iterations > 30)
-          {
-            break;
-          }
-
-          // Look for '>' or '-' character.  If former, we
-          // have a numeric sequence to ennumerate.  If the
-          // latter, we either have another zone number or
-          // another prefix coming up.
-          if (ptr[0] == '>' || ptr[0] == '<')
-          {
-            // Numeric zone sequence
-            int start_number;
-            int end_number;
-            int kk;
-
-
-            ptr++;  // Skip past the '>' or '<' characters
-
-            // Snag the NUMERIC portion.  May be between
-            // 1 and three digits long.
-            xastir_snprintf(ending,
-                            sizeof(ending),
-                            "%s",
-                            ptr);
-
-            // Terminate the string and advance the
-            // pointer past it.
-            if (!is_num_chr(ending[0]))
-            {
-              // We have a problem, 'cuz we didn't
-              // find at least one number.  Packet is
-              // badly formatted.
-              return;
-            }
-            else if (!is_num_chr(ending[1]))
-            {
-              ending[1] = '\0';
-              ptr++;
-            }
-            else if (!is_num_chr(ending[2]))
-            {
-              ending[2] = '\0';
-              ptr+=2;
-            }
-            else
-            {
-              ending[3] = '\0';
-              ptr+=3;
-            }
-
-            // ending should now contain something like
-            // "046" or "35" or "2"
-            if (debug_level & 2)
-            {
-              fprintf(stderr,"Ending:%s\n",ending);
-            }
-
-            start_number = (int)atoi(suffix);
-            end_number = (int)atoi(ending);
-            for ( kk=start_number+1; kk<=end_number; kk++)
-            {
-              xastir_snprintf(suffix,4,"%03d",kk);
-
-              if (debug_level & 2)
-              {
-                fprintf(stderr,"2Zone:%s%s\n",prefix,suffix);
-              }
-
-              // And another zone... Ennumerate
-              // through the sequence, adding each
-              // new zone to our zone string.  In this
-              // case we know that the lengths of the
-              // strings we're working with are quite
-              // short.  Little danger of overrunning
-              // our destination string.
-              strncat(uncompressed_wx,
-                      ",",
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      prefix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      suffix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              // Terminate it every time
-              uncompressed_wx[9999] = '\0';
-            }
-          }
-
-          // Wasn't a '>' character, so check for a '-'
-          else if (ptr[0] == '-')
-          {
-            // New zone number, not a numeric sequence.
-
-            ptr++;  // Skip past the '-' character
-
-            if ( is_num_chr(ptr[0]) )
-            {
-              // Found another number.  Use the prefix
-              // stored from last time.
-
-              // Snag the NUMERIC portion.  Note that the field
-              // width can vary between 1 and 3.  The leading
-              // zeroes have been removed.
-              xastir_snprintf(temp_suffix,
-                              sizeof(temp_suffix),
-                              "%s",
-                              ptr);
-
-              // Terminate the string and advance the
-              // pointer past it.
-              if (!is_num_chr(temp_suffix[0]))
-              {
-                // We have a problem, 'cuz we didn't
-                // find at least one number.  Packet is
-                // badly formatted.
-                return;
-              }
-              else if (!is_num_chr(temp_suffix[1]))
-              {
-                temp_suffix[1] = '\0';
-                ptr++;
-              }
-              else if (!is_num_chr(temp_suffix[2]))
-              {
-                temp_suffix[2] = '\0';
-                ptr+=2;
-              }
-              else
-              {
-                temp_suffix[3] = '\0';
-                ptr+=3;
-              }
-
-              // temp_suffix should now contain something like
-              // "039" or "45" or "2".  Add leading zeroes to give
-              // "suffix" a length of 3.
-              xastir_snprintf(suffix,
-                              sizeof(suffix),
-                              "000");
-              switch (strlen(temp_suffix))
-              {
-                case 1: // Copy one char across
-                  suffix[2] = temp_suffix[0];
-                  break;
-                case 2: // Copy two chars across
-                  suffix[1] = temp_suffix[0];
-                  suffix[2] = temp_suffix[1];
-                  break;
-                case 3: // Copy all three chars across
-                  xastir_snprintf(suffix,
-                                  sizeof(suffix),
-                                  "%s",
-                                  temp_suffix);
-                  break;
-              }
-
-              if (debug_level & 2)
-              {
-                fprintf(stderr,"3Zone:%s%s\n",prefix,suffix);
-              }
-
-              // And another zone...
-              // Add it to our zone string.  In this
-              // case we know that the lengths of the
-              // strings we're working with are quite
-              // short.  Little danger of overrunning
-              // our destination string.
-              strncat(uncompressed_wx,
-                      ",",
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      prefix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              strncat(uncompressed_wx,
-                      suffix,
-                      sizeof(uncompressed_wx) - 1 - strlen(uncompressed_wx));
-              // Terminate it every time
-              uncompressed_wx[9999] = '\0';
-            }
-            else
-            {
-              // New prefix (not a number)
-              // Start at the top of the outer loop again
-            }
-          }
-        }
-        // Skip past '-' character, if any, so that we can
-        // get to the next prefix
-        // RZG:Added the ptr check, so we don't read a byte off the end
-        if ( (ptr < (compressed_wx + strlen(compressed_wx))) && (ptr[0] == '-') )
-        {
-          ptr++;
-        }
-      }
-
-      if (debug_level & 2)
-      {
-        fprintf(stderr,"Uncompressed: %s\n", uncompressed_wx);
+        return;
       }
     }
     /////////////////////////////////////////////////////////////////////
@@ -2132,54 +1768,8 @@ void alert_build_list(Message *fill)
       fprintf(stderr,"3\n");
     }
 
-    // Terminate the strings
     entry.activity[20] = entry.alert_tag[30] = '\0';
-
-    // If the expire time is missing, shift fields to the right
-    // by one field.  Evidently we can have an alert come across
-    // that doesn't have an expire time.  The code shuffles the
-    // titles to the next record before fixing up the title and
-    // alert_tag for entry.
-    if (!isdigit((int)entry.activity[0]) && entry.activity[0] != '-')
-    {
-
-      if (title[0][0] == '\0')
-      {
-        // No alerts in this message
-      }
-
-      // If it's a trashed packet, we may have entries here
-      // that are too long.  Assure that we don't overwrite
-      // the strings.
-      for (jj = 4; jj > 0; jj--)
-      {
-        xastir_snprintf(&title[jj][0],
-                        TITLE_SIZE,
-                        "%s",
-                        &title[jj-1][0]);
-      }
-
-      xastir_snprintf(&title[0][0],
-                      TITLE_SIZE,
-                      "%s",
-                      entry.alert_tag);
-
-      xastir_snprintf(entry.alert_tag,
-                      sizeof(entry.alert_tag),
-                      "%s",
-                      entry.activity);
-      entry.alert_tag[30] = '\0';
-
-      // Shouldn't we clear out entry.activity in this
-      // case???  We've determined it's not a date/time value.
-      xastir_snprintf(entry.activity,sizeof(entry.activity),"------z");
-      entry.expiration = sec_now() + (24 * 60 * 60);   // Add a day
-    }
-    else
-    {
-      // Compute expiration time_t from zulu time
-      entry.expiration = time_from_aprsstring(entry.activity);
-    }
+    alert_set_expiration(&entry, title);
 
     if (debug_level & 2)
     {
@@ -2432,91 +2022,8 @@ void alert_build_list(Message *fill)
           entry.title[3] = 'F';
         }
       }
-      // Look for a similar alert
 
-
-      // We need some improvements here.  We compare these fields:
-      //
-      // from         SFONPW      SFONPW
-      // to           NWS-ADVIS   NWS-CANCL
-      // alert_tag    WIND        WIND_ADVIS_CANCEL
-      // title        CA_Z007     CA_Z007
-      //
-      // Of these, "from" and "title" should remain the same between an
-      // alert and a cancelled alert.  "to" and "alert_tag" change.  Since
-      // we're comparing all four fields, the cancels don't match any
-      // existing alerts.
-
-
-      //WE7U
-      // Fill in the unique_string variable.  We need this for
-      // our hash code.
-      alert_fill_unique_string(&entry);
-
-      if ((list_ptr = get_wx_alert_from_hash(entry.unique_string)))
-      {
-        //fprintf(stderr,"alert_build_list: found match: %s\n",entry.unique_string);
-
-
-        // We found a match!  We probably need to copy some more data across
-        // between the records:  seq, alert_tag, alert_level, from, to,
-        // issue_date_time, expiration?
-        // If it's a CANCL or CANCEL, we need to make sure the cancel
-        // packet's information is kept and the other's info is tossed, so
-        // that the alert doesn't get drawn anymore.
-
-        // If we're not trying to replace a cancelled alert with
-        // a new non-cancelled alert, go ahead and copy the
-        // fields across.
-        if ( (list_ptr->alert_level != 'C') // Stored alert is _not_ a CANCEL
-             || (entry.alert_level == 'C') )
-        {
-          // Or new one _is_ a CANCEL
-          list_ptr->expiration = entry.expiration;
-          xastir_snprintf(list_ptr->activity,
-                          sizeof(list_ptr->activity),
-                          "%s",
-                          entry.activity);
-          xastir_snprintf(list_ptr->alert_tag,
-                          sizeof(list_ptr->alert_tag),
-                          "%s",
-                          entry.alert_tag);
-          list_ptr->alert_level = entry.alert_level;
-          xastir_snprintf(list_ptr->seq,
-                          sizeof(list_ptr->seq),
-                          "%s",
-                          entry.seq);
-          xastir_snprintf(list_ptr->from,
-                          sizeof(list_ptr->from),
-                          "%s",
-                          entry.from);
-          xastir_snprintf(list_ptr->to,
-                          sizeof(list_ptr->to),
-                          "%s",
-                          entry.to);
-          xastir_snprintf(list_ptr->issue_date_time,
-                          sizeof(list_ptr->issue_date_time),
-                          "%s",
-                          entry.issue_date_time);
-        }
-        else
-        {
-          // Don't copy the info across, as we'd be making a
-          // cancelled alert active again if we did.
-        }
-      }
-      else
-      {
-        // No similar alert, add a new one to the list
-        entry.index = -1;    // Haven't found it in a file yet
-
-        (void)alert_add_entry(&entry);
-      }
-
-      if (alert_active(&entry, ALERT_ALL))
-      {
-        // Empty "if" body here?????  LCLINT caught this.
-      }
+      alert_store_entry(&entry);
 
     }   // End of for loop
 
