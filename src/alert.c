@@ -1157,6 +1157,19 @@ typedef enum
   COMPRESSED_WX_BOM
 } compressed_wx_format;
 
+// compressed_wx_read_prefix
+//
+// Helper function to extract the state prefix from a compressed
+// zone/county specifier
+//
+// Snag alpha characters (should be three) at the start
+// of the string.  Use those until we hit more alpha
+// characters.  First two characters of each 3-letter
+// alpha group are the state, last character is the
+// zone/county/marine-zone indicator.
+//
+// BOM alerts could have three-letter state identifiers and so
+// could have four alpha characters at the start of the string.
 static char *compressed_wx_read_prefix(char *ptr, char prefix[7],
                                        compressed_wx_format format)
 {
@@ -1189,6 +1202,9 @@ static char *compressed_wx_read_prefix(char *ptr, char prefix[7],
   return ptr;
 }
 
+// compressed_wx_pad_suffix
+//
+// pad suffix with zeros to three characters
 static void compressed_wx_pad_suffix(char suffix[4], char temp_suffix[4])
 {
   xastir_snprintf(suffix, 4, "000");
@@ -1208,6 +1224,12 @@ static void compressed_wx_pad_suffix(char suffix[4], char temp_suffix[4])
   suffix[3] = '\0';
 }
 
+// compressed_wx_append_title
+//
+// When uncompressing a compressed wx alert, we construct an uncompressed
+// representation for each.   This function appends the uncompressed version
+// of one compressed zone specifier to the full uncompressed version of
+// the entire alert.
 static void compressed_wx_append_title(char *uncompressed_wx,
                                        size_t output_size,
                                        const char *prefix,
@@ -1239,6 +1261,12 @@ static int expand_compressed_wx(char *compressed_wx,
 
     ptr = compressed_wx_read_prefix(ptr, prefix, format);
 
+    // prefix should now contain something like "MN_Z"
+
+    // Snag the NUMERIC portion.  Note that the field
+    // width can vary between 1 and 3.  The leading
+    // zeroes have been removed.
+
     xastir_snprintf(temp_suffix, sizeof(temp_suffix), "%s", ptr);
     temp_suffix[3] = '\0';
     if (temp_suffix[1] == '-' || temp_suffix[1] == '>')
@@ -1257,12 +1285,17 @@ static int expand_compressed_wx(char *compressed_wx,
       ptr += 3;
     }
 
+    // temp_suffix should now contain something like
+    // "039" or "45" or "2".  Add leading zeroes to give
+    // "suffix" a length of 3.
     compressed_wx_pad_suffix(suffix, temp_suffix);
 
     if (debug_level & 2)
     {
       fprintf(stderr, "1Zone:%s%s\n", prefix, suffix);
     }
+
+    // Add it to our zone string.
     compressed_wx_append_title(uncompressed_wx, output_size, prefix, suffix);
     if (debug_level & 2)
     {
@@ -1396,6 +1429,9 @@ int alert_test_expand_compressed_wx(const char *input,
 
 #define TITLE_SIZE 64
 
+// alert_store_sky_message()
+//
+// Special handling for SKY messages only
 static void alert_store_sky_message(Message *fill)
 {
   struct hashtable_itr *iterator;
@@ -1408,6 +1444,30 @@ static void alert_store_sky_message(Message *fill)
   {
     fprintf(stderr, "Sky Message: %s\n", fill->message_line);
   }
+
+  // Find a matching alert_record, check whether or not it is
+  // expired.  If not, add this additional text into the
+  // "desc[0123]" fields, in order.  Check that the
+  // FROM callsign and the first four chars after the curly
+  // brace match.  The next character specifies which message
+  // block to fill in.  In order they should be:
+  //
+  // B = "desc0"
+  // C = "desc1"
+  // D = "desc2"
+  // E = "desc3".
+  //
+  // A matching alert record would have the same "from" field
+  // and the first four characters of the "seq" field would
+  // match.
+  //
+  // Need to make this SKY data expire from the message list
+  // somehow?
+  //
+  // Remember to blank out these fields when we expire an
+  // alert.  Check that all other fields are cleared in this
+  // case as well.
+  //
 
   iterator = create_wx_alert_iterator();
   for (list_ptr = get_next_wx_alert(iterator); iterator != NULL && list_ptr;
@@ -1626,7 +1686,16 @@ void alert_build_list(Message *fill)
     // Also check for NWS- where title[0] does not contain
     // an underscore.  This is to identify AE5PL's compressed
     // alerts in uncompressed clothing.
+    // Note added 10 Dec 2026:  The "compressed alerts in uncompressed
+    // clothing" seems to have been a bug on AE5PL's part which was the
+    // result of NWS changing their API and his script not accounting for
+    // the change.   As of 9 Dec 2026, "NWS-" alerts are supposed to have
+    // only uncompressed alerts in them, so this change might be unnecessary
+    // and need to be undone.
 
+    // The compressed alert is expanded into an equivalent uncompressed
+    // alert in "uncompressed_wx", which is later split up into individual
+    // titles and processed the same way as uncompressed titles are.
     if ((strncmp(fill->call_sign,"NWS_",4) == 0) ||
         ((strncmp(fill->call_sign,"NWS-",4) == 0) &&
          (strstr(title[0], "_") == NULL)))
@@ -1666,19 +1735,6 @@ void alert_build_list(Message *fill)
       }
 
       compressed_wx[255] = '\0';
-
-      //fprintf(stderr,"Line:%s\n",compressed_wx);
-
-      // Snag alpha characters (should be three) at the start
-      // of the string.  Use those until we hit more alpha
-      // characters.  First two characters of each 3-letter
-      // alpha group are the state, last character is the
-      // zone/county/marine-zone indicator.
-
-      // Need to be very careful here to validate the letters/numbers, and
-      // to not run off the end of the string.  Need more code here to do
-      // this validation.
-
 
       if (!expand_compressed_wx(compressed_wx, uncompressed_wx,
                                 sizeof(uncompressed_wx), COMPRESSED_WX_NWS))
@@ -1737,19 +1793,6 @@ void alert_build_list(Message *fill)
       }
 
       compressed_wx[255] = '\0';
-
-      //fprintf(stderr,"Line:%s\n",compressed_wx);
-
-      // Snag alpha characters (should be five) at the start
-      // of the string.  Use those until we hit more alpha
-      // characters.  First two/three characters of each 5-letter
-      // alpha group are the state, last two characters are the
-      // zone/county/marine-zone indicator.
-
-      // Need to be very careful here to validate the letters/numbers, and
-      // to not run off the end of the string.  Need more code here to do
-      // this validation.
-
 
       if (!expand_compressed_wx(compressed_wx, uncompressed_wx,
                                 sizeof(uncompressed_wx), COMPRESSED_WX_BOM))
@@ -1884,7 +1927,10 @@ void alert_build_list(Message *fill)
       // weather alert.
 
       // Feed &uncompressed_wx[1] to split_string to fill in
-      // an array with the various zone names.
+      // an array with the various zone names.  title_ptr is an array
+      // of string pointers that point to each title in the full string.
+      // uncompressed_wx is modified by this operation with null terminators
+      // replacing all the commas.
       split_string(&uncompressed_wx[1],
                    title_ptr,
                    MAX_SUB_ALERTS,
