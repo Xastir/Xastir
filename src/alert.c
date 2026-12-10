@@ -1302,23 +1302,42 @@ static int expand_compressed_wx(char *compressed_wx,
       fprintf(stderr, "uncompressed_wx:%s\n", uncompressed_wx);
     }
 
+    // Here we keep looping until we hit another alpha
+    // portion.  We need to look at the field separator
+    // to determine whether we have another separate
+    // field coming up or a range to enumerate.
     while ((ptr < (compressed_wx + strlen(compressed_wx))) &&
            (is_num_chr(ptr[1])))
     {
       iterations++;
+
+      // Break out of this loop if we don't find an
+      // alpha character fairly quickly.  That way the
+      // Xastir main thread can't hang in this loop
+      // forever if the input string is malformed.
       if (iterations > 30)
       {
         break;
       }
 
+      // Look for '>' or '-' character.  If former, we
+      // have a numeric sequence to ennumerate.  If the
+      // latter, we either have another zone number or
+      // another prefix coming up.
       if (ptr[0] == '>' || ptr[0] == '<')
       {
         int start_number;
         int end_number;
         int kk;
 
-        ptr++;
+        ptr++;  // Skip past the '>' or '<' characters
+
+        // Snag the NUMERIC portion.  May be between
+        // 1 and three digits long.
         xastir_snprintf(ending, sizeof(ending), "%s", ptr);
+
+        // Terminate the string and advance the
+        // pointer past it.
         if (!is_num_chr(ending[0]))
         {
           return 0;
@@ -1339,6 +1358,8 @@ static int expand_compressed_wx(char *compressed_wx,
           ptr += 3;
         }
 
+        // ending should now contain something like
+        // "046" or "35" or "2"
         if (debug_level & 2)
         {
           fprintf(stderr, "Ending:%s\n", ending);
@@ -1353,18 +1374,32 @@ static int expand_compressed_wx(char *compressed_wx,
           {
             fprintf(stderr, "2Zone:%s%s\n", prefix, suffix);
           }
+          // And another zone... Iterate through the sequence, adding
+          // each new zone to our zone string.
           compressed_wx_append_title(uncompressed_wx, output_size,
                                      prefix, suffix);
         }
       }
+      // Wasn't a '>' character, so check for a '-'
       else if (ptr[0] == '-')
       {
-        ptr++;
+        // New zone number, not a numeric sequence.
+        ptr++;  // Skip past the '-' character
+
         if (is_num_chr(ptr[0]))
         {
+          // Found another number.  Use the prefix
+          // stored from last time.
+
+          // Snag the NUMERIC portion.  Note that the field
+          // width can vary between 1 and 3.  The leading
+          // zeroes have been removed.
           xastir_snprintf(temp_suffix, sizeof(temp_suffix), "%s", ptr);
           if (!is_num_chr(temp_suffix[0]))
           {
+            // We have a problem, 'cuz we didn't
+            // find at least one number.  Packet is
+            // badly formatted.
             return 0;
           }
           else if (!is_num_chr(temp_suffix[1]))
@@ -1383,17 +1418,24 @@ static int expand_compressed_wx(char *compressed_wx,
             ptr += 3;
           }
 
+          // temp_suffix should now contain something like
+          // "039" or "45" or "2".  Add leading zeroes to give
+          // "suffix" a length of 3.
           compressed_wx_pad_suffix(suffix, temp_suffix);
           if (debug_level & 2)
           {
             fprintf(stderr, "3Zone:%s%s\n", prefix, suffix);
           }
+          // And another zone...
+          // Add it to our zone string.
           compressed_wx_append_title(uncompressed_wx, output_size,
                                      prefix, suffix);
         }
       }
     }
 
+    // Skip past '-' character, if any, so that we can
+    // get to the next prefix
     if ((ptr < (compressed_wx + strlen(compressed_wx))) && (ptr[0] == '-'))
     {
       ptr++;
