@@ -64,3 +64,38 @@ AT_SETUP([interface helper: can_send_tnc_commands KISS and gates])
 AT_KEYWORDS([interface helpers gate])
 AT_CHECK([test_interface_helpers can_send_tnc_commands_kiss], [0], [ignore], [ignore])
 AT_CLEANUP
+
+AT_SETUP([interface helper: build_unproto_command])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers unproto_command], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_aprs_header])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers aprs_header], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: classify_caller_path keywords])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers classify_caller_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: select_transmit_path caller path first])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers select_path_caller_first], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: select_transmit_path igate then rotation])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers select_path_igate_then_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: select_transmit_path copies])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers select_path_copies], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: select_transmit_path warnings])
+AT_KEYWORDS([interface helpers path])
+AT_CHECK([test_interface_helpers select_path_popups], [0], [ignore], [ignore])
+AT_CLEANUP

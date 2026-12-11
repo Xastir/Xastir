@@ -369,36 +369,34 @@ static int test_tnc_igate_requested_but_empty(void)
 /*
  * Verifies: On a command-mode TNC port a caller-supplied path beats the igate
  *           path.
- * Source:   Xastir behavior. Pins quirk Q11 in KNOWN_BUGS_interface.md.
+ * Source:   Xastir behavior (no spec rule). Every port type uses this order
+ *           (see agwpe_custom_overrides_igate).
  */
-static int test_quirk_tnc_custom_overrides_igate(void)
+static int test_tnc_custom_overrides_igate(void)
 {
-  /* On TNC ports a caller-supplied path beats the igate path; on AGWPE
-   * ports the igate path wins (see quirk_agwpe_igate_overrides_custom). */
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
   output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
   if (expect_tnc(0, "WIDE3-3", MSG)) return 1;
-  TEST_PASS("QUIRK: TNC custom path overrides igate path");
+  TEST_PASS("TNC custom path overrides igate path");
 }
 
 /*
  * Verifies: On a command-mode TNC port "DEFAULT PATH" beats the igate path.
- * Source:   Xastir behavior. Pins quirk Q11 in KNOWN_BUGS_interface.md.
+ * Source:   Xastir behavior (no spec rule).
  */
-static int test_quirk_tnc_default_overrides_igate(void)
+static int test_tnc_default_overrides_igate(void)
 {
   h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
   output_my_data(MSG, -1, 0, 0, 1, "DEFAULT PATH");
   if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
-  TEST_PASS("QUIRK: TNC DEFAULT PATH overrides igate path");
+  TEST_PASS("TNC DEFAULT PATH overrides igate path");
 }
 
 /*
  * Verifies: "DIRECT PATH" beats the igate path: UNPROTO with no VIA.
- * Source:   Xastir behavior (no spec rule). See Q11 for the
- *           precedence.
+ * Source:   Xastir behavior (no spec rule).
  */
 static int test_tnc_direct_overrides_igate(void)
 {
@@ -424,6 +422,61 @@ static int test_tnc_igate_bad_warns(void)
   H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
   H_ASSERT_STR("WPUPCFT043", h_popup[0].b, "igate path warning text");
   TEST_PASS("TNC, antisocial igate path: warn but still send");
+}
+
+/*
+ * Verifies: The igate path warning is raised whenever use_igate_path is set
+ *           and the port has an igate path, even when a caller-supplied path
+ *           is sent instead of it.
+ * Source:   Xastir behavior. Pins quirk Q17 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_tnc_igate_warns_when_overridden(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE7-7");
+  output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
+  if (expect_tnc(0, "WIDE3-3", MSG)) return 1;
+  H_ASSERT_INT(1, h_popup_n, "one warning");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
+  TEST_PASS("QUIRK: TNC igate path warning raised though a custom path is sent");
+}
+
+/*
+ * Verifies: A TNC port that is down or has transmit off still advances its
+ *           unproto rotation in output_my_data(), as in output_my_aprs_data().
+ * Source:   Xastir behavior. Pins quirk Q6 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_down_port_still_rotates_path(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_DOWN, H_TX_ON);
+  h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  h_add_port(1, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_OFF);
+  h_set_paths(1, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  TEST_ASSERT(wire_empty(0) && wire_empty(1), "down / tx-off ports send nothing");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  H_ASSERT_INT(1, devices[0].unprotonum, "down port's path still rotated");
+  H_ASSERT_INT(1, devices[1].unprotonum, "tx-off port's path still rotated");
+  TEST_PASS("QUIRK: down / tx-off TNC ports still advance unproto rotation");
+}
+
+/*
+ * Verifies: With "DEFAULT PATH", a NET port after a TNC port shows the TNC
+ *           port's rotation path in its display line.
+ * Source:   Xastir behavior. Pins quirk Q8 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_display_after_tnc_default_path(void)
+{
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_data(MSG, -1, 0, 0, 0, "DEFAULT PATH");
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_net(1, MSG)) return 1;
+  H_ASSERT_INT(2, h_display_n, "one display line per port");
+  H_ASSERT_INT(1, h_display[1].port, "second display line is the NET port");
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, h_display[1].b,
+               "NET display line shows the TNC port's rotation path");
+  TEST_PASS("QUIRK: NET display after a TNC port shows its DEFAULT PATH rotation");
 }
 
 /*
@@ -642,17 +695,114 @@ static int test_agwpe_igate_bad_warns(void)
 }
 
 /*
- * Verifies: On an AGWPE port the igate path beats a caller-supplied path, the
- *           reverse of the TNC order.
- * Source:   Xastir behavior. Pins quirk Q12 in KNOWN_BUGS_interface.md.
+ * Verifies: An AGWPE port that is down or has transmit off does not advance
+ *           its unproto rotation, with no path or with "DEFAULT PATH".
+ * Source:   Xastir behavior (no spec rule). Compare quirk Q6 for TNC ports.
  */
-static int test_quirk_agwpe_igate_overrides_custom(void)
+static int test_agwpe_down_port_no_rotation(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_DOWN, H_TX_ON);
+  h_set_paths(0, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  h_add_port(1, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_OFF);
+  h_set_paths(1, "WIDE1-1", "WIDE2-1", "WIDE2-2", NULL);
+  output_my_data(MSG, -1, 0, 0, 0, NULL);
+  output_my_data(MSG, -1, 0, 0, 0, "DEFAULT PATH");
+  TEST_ASSERT(wire_empty(0) && wire_empty(1), "down / tx-off ports send nothing");
+  H_ASSERT_INT(0, h_display_n, "nothing displayed");
+  H_ASSERT_INT(0, devices[0].unprotonum, "down port's path not rotated");
+  H_ASSERT_INT(0, devices[1].unprotonum, "tx-off port's path not rotated");
+  TEST_PASS("AGWPE: down / tx-off ports do not advance unproto rotation");
+}
+
+/*
+ * Verifies: With use_igate_path, an AGWPE port sends via the igate path but
+ *           its display line shows an empty path, as on TNC ports.
+ * Source:   Xastir behavior. Pins quirk Q10 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_agwpe_igate_display_empty_path(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, NULL);
+  if (expect_agwpe(0, "WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",:" MSG, 0)) return 1;
+  TEST_PASS("QUIRK: AGWPE igate-path display line shows an empty path");
+}
+
+/*
+ * Verifies: On an AGWPE port a caller-supplied path beats the igate path, as
+ *           on TNC and KISS ports.
+ * Source:   Xastir behavior (no spec rule).
+ */
+static int test_agwpe_custom_overrides_igate(void)
 {
   h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
   h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
   output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
-  if (expect_agwpe(0, "WIDE2-1", MSG)) return 1;
-  TEST_PASS("QUIRK: AGWPE igate path overrides custom path (TNC is the reverse)");
+  if (expect_agwpe(0, "WIDE3-3", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE3-3:" MSG, 0)) return 1;
+  H_ASSERT_INT(0, devices[0].unprotonum, "rotation not advanced");
+  TEST_PASS("AGWPE custom path overrides igate path");
+}
+
+/*
+ * Verifies: On an AGWPE port "DEFAULT PATH" beats the igate path: the next
+ *           rotation path is sent and shown.
+ * Source:   Xastir behavior (no spec rule).
+ */
+static int test_agwpe_default_overrides_igate(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "DEFAULT PATH");
+  if (expect_agwpe(0, "WIDE1-1,WIDE2-1", MSG)) return 1;
+  if (expect_display(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1:" MSG, 0)) return 1;
+  H_ASSERT_INT(1, devices[0].unprotonum, "rotation advanced once");
+  TEST_PASS("AGWPE DEFAULT PATH overrides igate path");
+}
+
+/*
+ * Verifies: On an AGWPE port "DIRECT PATH" beats the igate path: the frame is
+ *           byte for byte the one sent without an igate path.
+ * Source:   Xastir behavior (no spec rule). The frame itself is bug 2 in
+ *           KNOWN_BUGS_interface.md (quirk_agwpe_direct_sends_empty_via).
+ */
+static int test_agwpe_direct_overrides_igate(void)
+{
+  unsigned char want[512], got[512];
+  int want_n, got_n;
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  want_n = h_wire(0, want, sizeof(want));
+
+  h_reset();
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE2-1");
+  output_my_data(MSG, -1, 0, 0, 1, "DIRECT PATH");
+  got_n = h_wire(0, got, sizeof(got));
+
+  TEST_ASSERT(want_n > 0, "a frame is sent");
+  H_ASSERT_MEM(want, want_n, got, got_n, "same frame as without an igate path");
+  if (expect_display(H_CALL ">" H_TOCALL ":" MSG, 0)) return 1;
+  TEST_PASS("AGWPE DIRECT PATH overrides igate path");
+}
+
+/*
+ * Verifies: On an AGWPE port, as on TNC ports, the igate path warning is
+ *           raised when use_igate_path is set and the port has an igate
+ *           path, even when a caller-supplied path is sent instead of it.
+ * Source:   Xastir behavior. Pins quirk Q17 in KNOWN_BUGS_interface.md.
+ */
+static int test_quirk_agwpe_igate_warns_when_overridden(void)
+{
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", NULL, NULL, "WIDE7-7");
+  output_my_data(MSG, -1, 0, 0, 1, "WIDE3-3");
+  if (expect_agwpe(0, "WIDE3-3", MSG)) return 1;
+  H_ASSERT_INT(1, h_popup_n, "one warning");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
+  TEST_PASS("QUIRK: AGWPE igate path warning raised though a custom path is sent");
 }
 
 /*
@@ -1183,10 +1333,13 @@ int main(int argc, char *argv[])
     {"quirk_tnc_igate_display_empty_path", test_quirk_tnc_igate_display_empty_path},
     {"tnc_igate_not_requested", test_tnc_igate_not_requested},
     {"tnc_igate_requested_but_empty", test_tnc_igate_requested_but_empty},
-    {"quirk_tnc_custom_overrides_igate", test_quirk_tnc_custom_overrides_igate},
-    {"quirk_tnc_default_overrides_igate", test_quirk_tnc_default_overrides_igate},
+    {"tnc_custom_overrides_igate", test_tnc_custom_overrides_igate},
+    {"tnc_default_overrides_igate", test_tnc_default_overrides_igate},
     {"tnc_direct_overrides_igate", test_tnc_direct_overrides_igate},
     {"tnc_igate_bad_warns", test_tnc_igate_bad_warns},
+    {"quirk_tnc_igate_warns_when_overridden", test_quirk_tnc_igate_warns_when_overridden},
+    {"quirk_down_port_still_rotates_path", test_quirk_down_port_still_rotates_path},
+    {"quirk_display_after_tnc_default_path", test_quirk_display_after_tnc_default_path},
     {"hsp_gps_dtr", test_hsp_gps_dtr},
     {"hsp_gps_loopback_keeps_dtr", test_hsp_gps_loopback_keeps_dtr},
     {"ax25_kernel", test_ax25_kernel},
@@ -1201,7 +1354,12 @@ int main(int argc, char *argv[])
     {"agwpe_igate", test_agwpe_igate},
     {"agwpe_radio_port", test_agwpe_radio_port},
     {"agwpe_igate_bad_warns", test_agwpe_igate_bad_warns},
-    {"quirk_agwpe_igate_overrides_custom", test_quirk_agwpe_igate_overrides_custom},
+    {"agwpe_down_port_no_rotation", test_agwpe_down_port_no_rotation},
+    {"quirk_agwpe_igate_display_empty_path", test_quirk_agwpe_igate_display_empty_path},
+    {"agwpe_custom_overrides_igate", test_agwpe_custom_overrides_igate},
+    {"agwpe_default_overrides_igate", test_agwpe_default_overrides_igate},
+    {"agwpe_direct_overrides_igate", test_agwpe_direct_overrides_igate},
+    {"quirk_agwpe_igate_warns_when_overridden", test_quirk_agwpe_igate_warns_when_overridden},
     {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},
     {"raw_net", test_raw_net},
     {"raw_tnc", test_raw_tnc},

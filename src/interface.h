@@ -297,6 +297,21 @@ extern int is_kiss_port(int port);
 extern int can_transmit_on_port(int port, int suppressed);
 extern int can_send_tnc_commands(int port, int suppressed);
 
+enum tx_path_kind
+{
+  TX_PATH_NONE,       // caller gave no path; only from classify_caller_path()
+  TX_PATH_ROTATION,   // next rotation path; also "DEFAULT PATH"
+  TX_PATH_IGATE,      // devices[port].unproto_igate
+  TX_PATH_CUSTOM,     // caller's path, as given
+  TX_PATH_DIRECT      // "DIRECT PATH": empty path
+};
+extern void build_unproto_command(char *dest, size_t dest_size, const char *tocall, const char *path);
+extern void build_aprs_header(char *dest, size_t dest_size,
+                              const char *src, const char *dest_call, const char *path);
+extern enum tx_path_kind classify_caller_path(const char *path);
+extern enum tx_path_kind select_transmit_path(int port, int use_igate_path, const char *path,
+                                              char *path_out, size_t path_out_size);
+
 extern pid_t getpgid(pid_t pid);
 
 

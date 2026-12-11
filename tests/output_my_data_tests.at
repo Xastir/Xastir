@@ -59,14 +59,14 @@ AT_KEYWORDS([interface wire my_data tnc path gate])
 AT_CHECK([test_output_my_data tnc_igate_requested_but_empty], [0], [ignore], [ignore])
 AT_CLEANUP
 
-AT_SETUP([output_my_data: quirk tnc custom overrides igate])
-AT_KEYWORDS([interface wire my_data quirk tnc path gate])
-AT_CHECK([test_output_my_data quirk_tnc_custom_overrides_igate], [0], [ignore], [ignore])
+AT_SETUP([output_my_data: tnc custom overrides igate])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_custom_overrides_igate], [0], [ignore], [ignore])
 AT_CLEANUP
 
-AT_SETUP([output_my_data: quirk tnc default overrides igate])
-AT_KEYWORDS([interface wire my_data quirk tnc path gate])
-AT_CHECK([test_output_my_data quirk_tnc_default_overrides_igate], [0], [ignore], [ignore])
+AT_SETUP([output_my_data: tnc default overrides igate])
+AT_KEYWORDS([interface wire my_data tnc path gate])
+AT_CHECK([test_output_my_data tnc_default_overrides_igate], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([output_my_data: tnc direct overrides igate])
@@ -77,6 +77,21 @@ AT_CLEANUP
 AT_SETUP([output_my_data: tnc igate bad warns])
 AT_KEYWORDS([interface wire my_data tnc path gate])
 AT_CHECK([test_output_my_data tnc_igate_bad_warns], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk tnc igate warns when overridden])
+AT_KEYWORDS([interface wire my_data quirk tnc path])
+AT_CHECK([test_output_my_data quirk_tnc_igate_warns_when_overridden], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk down port still rotates path])
+AT_KEYWORDS([interface wire my_data quirk tnc path gate])
+AT_CHECK([test_output_my_data quirk_down_port_still_rotates_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk display after tnc default path])
+AT_KEYWORDS([interface wire my_data quirk tnc net path display])
+AT_CHECK([test_output_my_data quirk_display_after_tnc_default_path], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([output_my_data: hsp gps dtr])
@@ -149,9 +164,34 @@ AT_KEYWORDS([interface wire my_data agwpe path gate])
 AT_CHECK([test_output_my_data agwpe_igate_bad_warns], [0], [ignore], [ignore])
 AT_CLEANUP
 
-AT_SETUP([output_my_data: quirk agwpe igate overrides custom])
-AT_KEYWORDS([interface wire my_data quirk agwpe path gate])
-AT_CHECK([test_output_my_data quirk_agwpe_igate_overrides_custom], [0], [ignore], [ignore])
+AT_SETUP([output_my_data: agwpe down port no rotation])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_down_port_no_rotation], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk agwpe igate display empty path])
+AT_KEYWORDS([interface wire my_data quirk agwpe path display])
+AT_CHECK([test_output_my_data quirk_agwpe_igate_display_empty_path], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe custom overrides igate])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_custom_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe default overrides igate])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_default_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: agwpe direct overrides igate])
+AT_KEYWORDS([interface wire my_data agwpe path gate])
+AT_CHECK([test_output_my_data agwpe_direct_overrides_igate], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_data: quirk agwpe igate warns when overridden])
+AT_KEYWORDS([interface wire my_data quirk agwpe path])
+AT_CHECK([test_output_my_data quirk_agwpe_igate_warns_when_overridden], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([output_my_data: quirk agwpe direct sends empty via])

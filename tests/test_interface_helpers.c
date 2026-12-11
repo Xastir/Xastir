@@ -27,6 +27,8 @@
  *
  *   truncate_and_terminate_packet()
  *   is_kiss_port(), can_transmit_on_port(), can_send_tnc_commands()
+ *   build_unproto_command(), build_aprs_header()
+ *   classify_caller_path(), select_transmit_path()
  *
  * The wire-level suites (test_output_my_aprs_data, test_interface_encoders)
  * check each limit through the real transmit paths.  These tests check the
@@ -256,6 +258,153 @@ static int test_can_send_tnc_commands_kiss(void)
   TEST_PASS("can_send_tnc_commands: false for KISS/MKISS and whenever transmit is blocked");
 }
 
+/* ------------------------------------------------------------------ */
+/* build_unproto_command / build_aprs_header                           */
+/* ------------------------------------------------------------------ */
+
+static int test_unproto_command(void)
+{
+  char buf[64];
+
+  build_unproto_command(buf, sizeof(buf), "APZTST", "WIDE1-1,WIDE2-1");
+  H_ASSERT_STR("\003UNPROTO APZTST VIA WIDE1-1,WIDE2-1\r", buf, "with a path");
+  build_unproto_command(buf, sizeof(buf), "APZTST", "");
+  H_ASSERT_STR("\003UNPROTO APZTST\r", buf, "empty path: no VIA");
+  build_unproto_command(buf, 12, "APZTST", "WIDE1-1");
+  H_ASSERT_STR("\003UNPROTO AP", buf, "truncated to the buffer");
+  TEST_PASS("build_unproto_command: VIA only with a path");
+}
+
+static int test_aprs_header(void)
+{
+  char buf[64];
+
+  build_aprs_header(buf, sizeof(buf), "N7ABC-9", "APZTST", "WIDE1-1,WIDE2-1");
+  H_ASSERT_STR("N7ABC-9>APZTST,WIDE1-1,WIDE2-1:", buf, "with a path");
+  build_aprs_header(buf, sizeof(buf), "N7ABC-9", "APZTST", "");
+  H_ASSERT_STR("N7ABC-9>APZTST:", buf, "empty path: no comma");
+  build_aprs_header(buf, 8, "N7ABC-9", "APZTST", "WIDE1-1");
+  H_ASSERT_STR("N7ABC-9", buf, "truncated to the buffer");
+  TEST_PASS("build_aprs_header: comma only with a path");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* classify_caller_path / select_transmit_path                         */
+/* ------------------------------------------------------------------ */
+
+static int test_classify_caller_path(void)
+{
+  H_ASSERT_INT(TX_PATH_NONE, classify_caller_path(NULL), "NULL");
+  H_ASSERT_INT(TX_PATH_NONE, classify_caller_path(""), "empty");
+  H_ASSERT_INT(TX_PATH_DIRECT, classify_caller_path("DIRECT PATH"), "DIRECT PATH");
+  H_ASSERT_INT(TX_PATH_ROTATION, classify_caller_path("DEFAULT PATH"), "DEFAULT PATH");
+  H_ASSERT_INT(TX_PATH_CUSTOM, classify_caller_path("WIDE2-2"), "custom");
+  /* The keywords are prefixes, and case matters. */
+  H_ASSERT_INT(TX_PATH_DIRECT, classify_caller_path("DIRECT PATHS"), "DIRECT PATH prefix");
+  H_ASSERT_INT(TX_PATH_ROTATION, classify_caller_path("DEFAULT PATH,WIDE1-1"),
+               "DEFAULT PATH prefix");
+  H_ASSERT_INT(TX_PATH_CUSTOM, classify_caller_path("DIRECT"), "shorter than the keyword");
+  H_ASSERT_INT(TX_PATH_CUSTOM, classify_caller_path("direct path"), "lower case");
+  TEST_PASS("classify_caller_path: keywords are case-sensitive prefixes");
+}
+
+/* One port with a rotation path and an igate path. */
+static void path_port(const char *igate)
+{
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_set_paths(0, "WIDE1-1,WIDE2-1", "WIDE2-2", NULL, igate);
+}
+
+static int test_select_path_caller_first(void)
+{
+  char out[64];
+
+  path_port("WIDE2-1");
+  H_ASSERT_INT(TX_PATH_CUSTOM, select_transmit_path(0, 1, "WIDE3-3", out, sizeof(out)),
+               "custom beats igate");
+  H_ASSERT_STR("WIDE3-3", out, "custom path");
+  H_ASSERT_INT(0, devices[0].unprotonum, "custom: no rotation");
+
+  strcpy(out, "junk");
+  H_ASSERT_INT(TX_PATH_DIRECT, select_transmit_path(0, 1, "DIRECT PATH", out, sizeof(out)),
+               "DIRECT beats igate");
+  H_ASSERT_STR("", out, "DIRECT: empty path");
+  H_ASSERT_INT(0, devices[0].unprotonum, "DIRECT: no rotation");
+
+  H_ASSERT_INT(TX_PATH_ROTATION, select_transmit_path(0, 1, "DEFAULT PATH", out, sizeof(out)),
+               "DEFAULT beats igate");
+  H_ASSERT_STR("WIDE1-1,WIDE2-1", out, "DEFAULT: rotation path");
+  H_ASSERT_INT(1, devices[0].unprotonum, "DEFAULT: rotation advanced");
+  TEST_PASS("select_transmit_path: the caller's path beats the igate path");
+}
+
+static int test_select_path_igate_then_rotation(void)
+{
+  char out[64];
+
+  path_port("WIDE2-1");
+  H_ASSERT_INT(TX_PATH_IGATE, select_transmit_path(0, 1, NULL, out, sizeof(out)), "NULL");
+  H_ASSERT_STR("WIDE2-1", out, "igate path");
+  H_ASSERT_INT(TX_PATH_IGATE, select_transmit_path(0, 1, "", out, sizeof(out)), "empty");
+  H_ASSERT_INT(0, devices[0].unprotonum, "igate: no rotation");
+
+  H_ASSERT_INT(TX_PATH_ROTATION, select_transmit_path(0, 0, NULL, out, sizeof(out)),
+               "igate not requested");
+  H_ASSERT_STR("WIDE1-1,WIDE2-1", out, "first rotation path");
+  H_ASSERT_INT(1, devices[0].unprotonum, "rotation advanced");
+
+  path_port(NULL);
+  devices[0].unprotonum = 1;
+  H_ASSERT_INT(TX_PATH_ROTATION, select_transmit_path(0, 1, NULL, out, sizeof(out)),
+               "igate requested but empty");
+  H_ASSERT_STR("WIDE2-2", out, "second rotation path");
+  TEST_PASS("select_transmit_path: igate path, else rotation");
+}
+
+/* path_out is a copy: a later rotation does not change it. */
+static int test_select_path_copies(void)
+{
+  char first[64], second[64], small[8];
+
+  path_port(NULL);
+  select_transmit_path(0, 0, NULL, first, sizeof(first));
+  select_transmit_path(0, 0, NULL, second, sizeof(second));
+  H_ASSERT_STR("WIDE1-1,WIDE2-1", first, "first path kept");
+  H_ASSERT_STR("WIDE2-2", second, "second path");
+
+  select_transmit_path(0, 0, "WIDE3-3,WIDE2-1", small, sizeof(small));
+  H_ASSERT_STR("WIDE3-3", small, "truncated to path_out_size");
+  TEST_PASS("select_transmit_path: path_out is a bounded copy");
+}
+
+static int test_select_path_popups(void)
+{
+  char out[64];
+
+  path_port("WIDE2-1");
+  select_transmit_path(0, 1, NULL, out, sizeof(out));
+  H_ASSERT_INT(0, h_popup_n, "sane igate path: no warning");
+
+  path_port("WIDE7-7");
+  select_transmit_path(0, 0, NULL, out, sizeof(out));
+  H_ASSERT_INT(0, h_popup_n, "igate not requested: not checked");
+
+  path_port("WIDE7-7");
+  select_transmit_path(0, 1, "WIDE3-3", out, sizeof(out));
+  H_ASSERT_INT(1, h_popup_n, "checked though the custom path wins");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate warning");
+
+  path_port("WIDE7-7");
+  h_set_paths(0, "WIDE7-7", NULL, NULL, "WIDE7-7");
+  select_transmit_path(0, 1, "DEFAULT PATH", out, sizeof(out));
+  H_ASSERT_INT(2, h_popup_n, "igate and rotation warnings");
+  H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate warning first");
+  H_ASSERT_STR("WPUPCFT045", h_popup[1].a, "rotation warning second");
+  TEST_PASS("select_transmit_path: warnings and their order");
+}
+
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -272,6 +421,13 @@ int main(int argc, char *argv[])
     {"can_transmit_each_condition", test_can_transmit_each_condition},
     {"can_transmit_ignores_posit_tx_disable_global", test_can_transmit_ignores_posit_tx_disable_global},
     {"can_send_tnc_commands_kiss", test_can_send_tnc_commands_kiss},
+    {"unproto_command", test_unproto_command},
+    {"aprs_header", test_aprs_header},
+    {"classify_caller_path", test_classify_caller_path},
+    {"select_path_caller_first", test_select_path_caller_first},
+    {"select_path_igate_then_rotation", test_select_path_igate_then_rotation},
+    {"select_path_copies", test_select_path_copies},
+    {"select_path_popups", test_select_path_popups},
     {NULL, NULL}
   };
 

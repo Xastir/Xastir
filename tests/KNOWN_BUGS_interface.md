@@ -644,7 +644,6 @@ designed. Decide which way to go before implementing them:
 
 | Proposed helper | Quirks it changes |
 |---|---|
-| C1 `select_transmit_path()`: igate path always wins | Q10, Q11, Q12 |
 | G2 `add_packet_to_display()`: one clean display format | Q6, Q7, Q8, Q9, Q14 |
 | G1 `log_transmitted_packet()`: caller passes the header to log | Q16, depending on which header is passed |
 
@@ -688,13 +687,18 @@ puts no position-comment limit on weather data.
 The same as Q4 for the compressed form, with the 61-character limit.
 
 ### Q6. Down or transmit-disabled ports still advance the path rotation
-**Test:** `quirk_down_port_still_rotates_path`
+**Test:** `quirk_down_port_still_rotates_path` (in both
+`test_output_my_aprs_data` and `test_output_my_data`)
 
 `select_unproto_path()` is called for every TNC-type port before the "is
 this port up and allowed to transmit" check. A port that is down or has
 transmit off still steps through its unproto paths. So when it comes back,
 its first beacon doesn't use path 1, and the rotation drifts relative to
-the beacons actually sent.
+the beacons actually sent. Messages (`output_my_data()`) do the same.
+
+AGWPE ports are the exception: they rotate only when they transmit, so a
+down AGWPE port keeps its place (`agwpe_down_port_no_rotation`, in both
+programs).
 
 ### Q7. NET display line has an empty path and a doubled header
 **Test:** `quirk_display_net_double_header`
@@ -708,11 +712,15 @@ N7ABC-9>APZTST,:N7ABC-9>APZTST,TCPIP*:!4722.94N/12244.18W>Test
 ```
 
 ### Q8. NET display line reuses the previous TNC port's path
-**Test:** `quirk_display_net_reuses_tnc_path`
+**Tests:** `quirk_display_net_reuses_tnc_path` (posits),
+`quirk_display_after_tnc_default_path` (messages)
 
 When a TNC port comes before the NET port, the NET display line shows that
 TNC port's path (`…,WIDE1-1,WIDE2-1:N7ABC-9>APZTST,TCPIP*:…`). The path
 variable is shared across loop iterations and never cleared.
+
+Messages sent with "DEFAULT PATH" do the same: the NET port's display line
+shows the rotation path the TNC port before it chose.
 
 ## Messages, objects and igated data: `output_my_data()` (`test_output_my_data`)
 
@@ -723,37 +731,34 @@ As Q7, a message sent on an APRS-IS port is displayed as
 `N7ABC-9>APZTST,:<message>`, with a trailing comma and no path.
 
 ### Q10. Igate path is used on the wire but not shown in the display line
-**Test:** `quirk_tnc_igate_display_empty_path`
+**Tests:** `quirk_tnc_igate_display_empty_path`,
+`quirk_agwpe_igate_display_empty_path`
 
 With `use_igate_path`, a command-mode TNC really transmits via the igate
 path (`UNPROTO APZTST VIA WIDE2-1`). The display line shows an empty path
 (`N7ABC-9>APZTST,:…`), so the operator can't see which path was used.
+AGWPE ports behave the same way. If an earlier port in the loop chose a
+rotation path, the display line shows that path instead.
 
-### Q11. TNC and KISS ports: a caller's path beats the igate path
-**Tests:** `quirk_tnc_custom_overrides_igate`, `quirk_tnc_default_overrides_igate`
+### Q11. (retired) TNC and KISS ports: a caller's path beats the igate path
 
-On command-mode TNC and KISS ports, which share this code, the precedence
-is:
+Now the rule for every port type; see Q12. The tests are ordinary tests:
+`tnc_custom_overrides_igate`, `tnc_default_overrides_igate`,
+`tnc_direct_overrides_igate`.
 
-1. a custom path from the caller, or "DEFAULT PATH" (rotation);
+### Q12. (retired) AGWPE ports: the igate path beat a caller's path
+
+AGWPE ports used to put the igate path ahead of the caller's path, the
+reverse of TNC and KISS ports. `select_transmit_path()` now applies one
+order on every port:
+
+1. the caller's path: custom, "DIRECT PATH" or "DEFAULT PATH" (rotation);
 2. the igate path (when `use_igate_path` is set and it isn't empty);
 3. rotation.
 
-"DIRECT PATH" also beats the igate path (`tnc_direct_overrides_igate`, not
-a quirk test). This is the opposite of AGWPE (Q12).
-
-### Q12. AGWPE ports: the igate path beats a caller's path
-**Test:** `quirk_agwpe_igate_overrides_custom`
-
-The AGWPE branch selects its path separately. Its precedence is:
-
-1. the igate path;
-2. "DEFAULT PATH" / "DIRECT PATH" / custom;
-3. rotation.
-
-The same call can therefore go out via different paths on a TNC port and
-an AGWPE port. Proposed helper C1 adopts the AGWPE order for every port,
-which would change Q11.
+Tests: `agwpe_custom_overrides_igate`, `agwpe_default_overrides_igate`,
+`agwpe_direct_overrides_igate`. No current caller noticed the change:
+callers that set `use_igate_path` pass no path.
 
 ### Q13. AGWPE "DIRECT PATH" bytes
 **Test:** `quirk_agwpe_direct_sends_empty_via`
@@ -812,3 +817,12 @@ correct (`mixed_port_states`). Only the log and the local copy are wrong.
 
 What "correct" means needs a decision: log the last port that actually
 transmitted, or one line per transmitting port.
+
+### Q17. Igate path warning raised when the igate path is not used
+**Tests:** `quirk_tnc_igate_warns_when_overridden`,
+`quirk_agwpe_igate_warns_when_overridden`
+
+With `use_igate_path` set and an igate path configured, `output_my_data()`
+checks the igate path and raises the WPUPCFT046 warning if it is
+antisocial, even when a caller's path is sent instead. No current caller
+reaches this: callers that set `use_igate_path` pass no path.
