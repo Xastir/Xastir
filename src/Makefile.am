@@ -22,6 +22,7 @@ XASTIR_SRC = \
     db_gis.c db_gis.h \
     db_gui.c db_gui.h \
     dbfawk.c dbfawk.h \
+    dialog_place_utils.c dialog_place_utils.h \
     dlm.c dlm.h \
     encoding.c encoding.h \
     dr_utils.c dr_utils.h \

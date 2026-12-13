@@ -1,0 +1,137 @@
+# Autotest tests for dialog_place_utils.c Functions
+# Tests for the pure monitor/clamp/cascade math that keeps dialogs
+# on a visible monitor.
+
+AT_BANNER([Dialog placement])
+
+AT_SETUP([dp_monitor_for_point: n == 0 returns -1])
+AT_KEYWORDS([dialog_place monitor])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" monitor_for_point_no_monitors], [0], [PASS: dp_monitor_for_point: n == 0 returns -1
+])
+AT_CLEANUP
+
+AT_SETUP([dp_monitor_for_point: single monitor containing the point])
+AT_KEYWORDS([dialog_place monitor])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" monitor_for_point_single_monitor_contains], [0], [PASS: dp_monitor_for_point: single monitor containing the point
+])
+AT_CLEANUP
+
+AT_SETUP([dp_monitor_for_point: picks the monitor that contains the point])
+AT_KEYWORDS([dialog_place monitor])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" monitor_for_point_picks_containing_monitor], [0], [PASS: dp_monitor_for_point: picks the monitor that contains the point
+])
+AT_CLEANUP
+
+AT_SETUP([dp_monitor_for_point: nearest monitor when the point is in a gap])
+AT_KEYWORDS([dialog_place monitor])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" monitor_for_point_nearest_when_in_gap], [0], [PASS: dp_monitor_for_point: nearest monitor when the point is in a gap
+])
+AT_CLEANUP
+
+AT_SETUP([dp_monitor_for_point: nearest monitor for a negative/garbage position])
+AT_KEYWORDS([dialog_place monitor])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" monitor_for_point_nearest_off_all_monitors], [0], [PASS: dp_monitor_for_point: nearest monitor for a negative/garbage position
+])
+AT_CLEANUP
+
+AT_SETUP([dp_cascade: first call resets to main window + (20, 30)])
+AT_KEYWORDS([dialog_place cascade])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" cascade_first_call_resets], [0], [PASS: dp_cascade: first call resets to main window + (20, 30)
+])
+AT_CLEANUP
+
+AT_SETUP([dp_cascade: steps down/right, then wraps back to the start])
+AT_KEYWORDS([dialog_place cascade])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" cascade_advances_then_wraps], [0], [PASS: dp_cascade: steps down/right, then wraps back to the start
+])
+AT_CLEANUP
+
+AT_SETUP([dp_cascade: fixed_startup returns the main window's corner])
+AT_KEYWORDS([dialog_place cascade fixed_startup])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" cascade_fixed_startup_uses_main_window_corner], [0], [PASS: dp_cascade: fixed_startup returns the main window's corner
+])
+AT_CLEANUP
+
+AT_SETUP([dp_cascade: oversized main window treated as 640x480])
+AT_KEYWORDS([dialog_place cascade])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" cascade_garbage_width_height_replaced], [0], [PASS: dp_cascade: oversized main window treated as 640x480
+])
+AT_CLEANUP
+
+AT_SETUP([dp_clamp: position already on the monitor is left unchanged])
+AT_KEYWORDS([dialog_place clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" clamp_already_inside_unchanged], [0], [PASS: dp_clamp: position already on the monitor is left unchanged
+])
+AT_CLEANUP
+
+AT_SETUP([dp_clamp: a position off all monitors is pulled onto the nearest one])
+AT_KEYWORDS([dialog_place clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" clamp_pulls_onto_monitor], [0], [PASS: dp_clamp: a position off all monitors is pulled onto the nearest one
+])
+AT_CLEANUP
+
+AT_SETUP([dp_clamp: a negative/garbage position is clamped onto a monitor])
+AT_KEYWORDS([dialog_place clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" clamp_negative_position], [0], [PASS: dp_clamp: a negative/garbage position is clamped onto a monitor
+])
+AT_CLEANUP
+
+AT_SETUP([dp_clamp: oversized dialog pinned to the corner with decoration margin])
+AT_KEYWORDS([dialog_place clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" clamp_dialog_bigger_than_monitor_pinned_with_margin], [0], [PASS: dp_clamp: oversized dialog pinned to the corner with decoration margin
+])
+AT_CLEANUP
+
+AT_SETUP([dp_clamp: a dialog of unknown size stays visible])
+AT_KEYWORDS([dialog_place clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" clamp_unknown_size_stays_visible], [0], [PASS: dp_clamp: a dialog of unknown size stays visible
+])
+AT_CLEANUP
+
+AT_SETUP([dp_fit/dp_clamp: the whole frame stays on the monitor])
+AT_KEYWORDS([dialog_place fit clamp])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" fit_then_clamp_keeps_frame_on_monitor], [0], [PASS: dp_fit/dp_clamp: the whole frame stays on the monitor
+])
+AT_CLEANUP
+
+AT_SETUP([dp_fit: a dialog that fits gets the form size + 10])
+AT_KEYWORDS([dialog_place fit])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" fit_small_dialog_unchanged], [0], [PASS: dp_fit: a dialog that fits gets the form size + 10
+])
+AT_CLEANUP
+
+AT_SETUP([dp_fit: oversized dialog shrinks in both dimensions])
+AT_KEYWORDS([dialog_place fit])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" fit_shrinks_oversized_dialog], [0], [PASS: dp_fit: oversized dialog shrinks in both dimensions
+])
+AT_CLEANUP
+
+AT_SETUP([dp_fit: shrinks only the dimension that doesn't fit])
+AT_KEYWORDS([dialog_place fit])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" fit_shrinks_only_the_oversized_dimension], [0], [PASS: dp_fit: shrinks only the dimension that doesn't fit
+])
+AT_CLEANUP
+
+AT_SETUP([dp_startup_size: first start on a 1280x1024 monitor uses 70%])
+AT_KEYWORDS([dialog_place startup_size])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" startup_size_first_start_uses_70_percent], [0], [PASS: dp_startup_size: first start on a 1280x1024 monitor uses 70%
+])
+AT_CLEANUP
+
+AT_SETUP([dp_startup_size: first start on a tiny monitor enforces the minimum])
+AT_KEYWORDS([dialog_place startup_size])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" startup_size_first_start_enforces_minimum], [0], [PASS: dp_startup_size: first start on a tiny monitor enforces the minimum
+])
+AT_CLEANUP
+
+AT_SETUP([dp_startup_size: saved size that fits is unchanged])
+AT_KEYWORDS([dialog_place startup_size])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" startup_size_saved_that_fits_unchanged], [0], [PASS: dp_startup_size: saved size that fits is unchanged
+])
+AT_CLEANUP
+
+AT_SETUP([dp_startup_size: saved size too big for the current monitor is reduced])
+AT_KEYWORDS([dialog_place startup_size])
+AT_CHECK(["$abs_top_builddir/tests/test_dialog_place" startup_size_saved_too_big_shrinks_to_monitor], [0], [PASS: dp_startup_size: saved size too big for the current monitor is reduced
+])
+AT_CLEANUP

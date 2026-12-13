@@ -142,6 +142,7 @@ char *xastir_version=VERSION;
 #include "mgrs_utils.h"
 #include "log_utils.h"
 #include "cad_objects.h"
+#include "dialog_place_utils.h"
 
 #include "map_OSM.h"
 
@@ -159,6 +160,9 @@ char *xastir_version=VERSION;
 #include <Xm/XmAll.h>
 #include <X11/cursorfont.h>
 #include <Xm/ComboBox.h>
+#ifdef HAVE_XINERAMA
+  #include <X11/extensions/Xinerama.h>
+#endif  // HAVE_XINERAMA
 
 // Must be last include file
 #include "leak_detection.h"
@@ -5842,7 +5846,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
     // size specified in the config file instead.
     //
     my_appshell_width = (Dimension)screen_width;
-    my_appshell_height = (Dimension)(screen_height + 60);
+    my_appshell_height = (Dimension)(screen_height + DP_MAIN_WINDOW_EXTRA_HEIGHT);
     XtSetArg(al[ac], XmNwidth,  my_appshell_width);
     ac++;
     XtSetArg(al[ac], XmNheight, my_appshell_height);
@@ -14325,76 +14329,111 @@ void usr2sig(int sig)
 
 
 
+/*********************  monitor list  ****************************/
+//
+// Read the current monitor layout. With Xinerama available and active
+// these are the real monitors; otherwise, or if the query fails, it is
+// one rectangle covering the whole X screen. Read on every call so that
+// monitors added or removed while running are noticed.
+//
+// Arguments:
+//   mons      out: monitor rectangles, in root-window coordinates
+//   max_mons  number of entries mons can hold; must be at least 1
+//
+// Returns the number of entries filled in (at least 1).
+//
+#define DP_MAX_MONITORS 16
+
+static int dp_get_monitors(dp_rect_t *mons, int max_mons)
+{
+  int n = 0;
+
+#ifdef HAVE_XINERAMA
+  if (XineramaIsActive(display))
+  {
+    int count = 0;
+    XineramaScreenInfo *info = XineramaQueryScreens(display, &count);
+
+    if (info != NULL)
+    {
+      int i;
+
+      for (i = 0; i < count && n < max_mons; i++)
+      {
+        mons[n].x = info[i].x_org;
+        mons[n].y = info[i].y_org;
+        mons[n].w = info[i].width;
+        mons[n].h = info[i].height;
+        n++;
+      }
+      XFree(info);
+    }
+  }
+#endif  // HAVE_XINERAMA
+
+  if (n == 0)
+  {
+    mons[0].x = 0;
+    mons[0].y = 0;
+    mons[0].w = DisplayWidth(display, DefaultScreen(display));
+    mons[0].h = DisplayHeight(display, DefaultScreen(display));
+    n = 1;
+  }
+
+  return(n);
+}
+
+
+
+
+
 /*********************  dialog position *************************/
 
 void pos_dialog(Widget w)
 {
   static Position x,y;
   Dimension wd, ht;
-  int max_x, max_y;
+  dp_rect_t main_win;
+  dp_rect_t mons[DP_MAX_MONITORS];
+  int n_mons;
+  int mon_idx;
+  int out_x, out_y;
 
   XtVaGetValues(appshell, XmNx, &x, XmNy, &y, NULL);
   XtVaGetValues(appshell, XmNwidth, &wd, XmNheight, &ht, NULL);
 
-  if (x > 1280)   // We sometimes get strange values for X/Y
-  {
-    x = 300;
-  }
+  main_win.x = (int)x;
+  main_win.y = (int)y;
+  main_win.w = (int)wd;
+  main_win.h = (int)ht;
 
-  if (y > 1024)   // We sometimes get strange values for X/Y
-  {
-    y = 200;
-  }
-
-  if (wd > 1280)  // And for width and height
-  {
-    wd = 640;
-  }
-
-  if (ht > 1024)  // And for width and height
-  {
-    ht = 480;
-  }
-
-  max_x = x + wd - (wd / 5);
-//    max_y = y + ht - (ht / 5);
-  max_y = y + ht/3;
-
-  // Check for proper values for last stored position
-  if (   (last_popup_x < x)
-         || (last_popup_y < y)
-         || (last_popup_x > max_x)
-         || (last_popup_y > max_y) )
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
-  else
-  {
-    last_popup_x += 10;     // Increment slightly for next dialog
-    last_popup_y += 20;     // Increment slightly for next dialog
-  }
-
-  if ((last_popup_y+50) > max_y)
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
-
-  if ((last_popup_x+50) > max_x)
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
+  n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+  // The monitor holding the main window, or the nearest one if it's
+  // on none of them.
+  mon_idx = dp_monitor_for_point(mons, n_mons, main_win.x, main_win.y);
 
 #ifdef FIXED_DIALOG_STARTUP
-  XtVaSetValues(w,XmNx,x,XmNy,y,NULL);
+  dp_cascade(main_win, 1, &last_popup_x, &last_popup_y, &out_x, &out_y);
 #else
-  XtVaSetValues(w,XmNx,last_popup_x,XmNy,last_popup_y,NULL);
+  dp_cascade(main_win, 0, &last_popup_x, &last_popup_y, &out_x, &out_y);
 #endif // FIXED_DIALOG_STARTUP
 
-  //fprintf(stderr,"max_x:%d max_y:%d x:%d y:%d wd:%d ht:%d last_x:%d last_y:%d\n",
-  //max_x,max_y,x,y,wd,ht,last_popup_x,last_popup_y);
+  // The dialog's size isn't known yet (it's created just after this
+  // call), so only its top-left corner can be clamped onto the
+  // monitor here; resize_dialog() clamps the whole dialog once the
+  // size is known.
+  if (mon_idx >= 0)
+  {
+    dp_clamp(mons[mon_idx], DP_DECORATION_TOP, DP_DECORATION_SIDE,
+             0, 0, &out_x, &out_y);
+  }
+
+  XtVaSetValues(w,XmNx,(Position)out_x,XmNy,(Position)out_y,NULL);
+  if (debug_level & 1)
+  {
+    fprintf(stderr,"Main window at %d,%d, monitor %d; placing dialog at %d,%d\n",
+            main_win.x, main_win.y, mon_idx, out_x, out_y);
+  }
 }
 
 
@@ -14428,9 +14467,14 @@ void pos_dialog(Widget w)
 void resize_dialog( Widget form, Widget dialog)
 {
   Dimension form_width, form_height;
-  Dimension final_width, final_height;
-  Dimension screen_width, screen_height;
-  int set_to_origin = 0;
+  Position dialog_x, dialog_y;
+  int final_width, final_height;
+  int max_width, max_height;
+  int out_x, out_y;
+  int set_to_origin;
+  dp_rect_t mons[DP_MAX_MONITORS];
+  int n_mons;
+  int mon_idx;
 
   // Fetch form size. Note that this will NOT include
   // the sizes of window decorations and title bar.
@@ -14439,13 +14483,22 @@ void resize_dialog( Widget form, Widget dialog)
                 XmNheight, &form_height,
                 NULL);
 
-  // Fetch screen size
-  screen_height = DisplayHeight(XtDisplay(appshell), DefaultScreen(display));
-  screen_width = DisplayWidth(XtDisplay(appshell), DefaultScreen(display));
+  // Fetch the dialog's current position, set by pos_dialog() (or a
+  // caller restoring a remembered position -- see Help/Station
+  // Info), so we measure and clamp against the monitor it's
+  // actually on rather than the whole (possibly multi-monitor) X
+  // screen.
+  XtVaGetValues(dialog,
+                XmNx, &dialog_x,
+                XmNy, &dialog_y,
+                NULL);
 
-  // Simulate a small screen for testing:
-  //screen_width  = 320;
-  //screen_height = 240;
+  n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+  mon_idx = dp_monitor_for_point(mons, n_mons, (int)dialog_x, (int)dialog_y);
+  if (mon_idx < 0)
+  {
+    mon_idx = 0;
+  }
 
   // NOTE: 27 and 6 numbers below were discovered by capturing a
   // known window size with XV, then examining the image with (any
@@ -14454,68 +14507,43 @@ void resize_dialog( Widget form, Widget dialog)
   // more for the titlebar, adding up to +6 left/right and +27
   // top/bottom. This will vary per window manager, WM settings,
   // and fonts selected.
+  set_to_origin = dp_fit(mons[mon_idx], (int)form_width, (int)form_height,
+                          &final_width, &final_height,
+                          &max_width, &max_height);
 
-  // Find smaller of the two heights:
-  // If dialog height is larger than screen, make smaller which
-  // also activates the scrollbars.
-  if ( (form_height+27) > screen_height) {
-    // Set form height to screen height minus decorations and move
-    // to origin
-    final_height = screen_height-27;
-    set_to_origin++;
-  }
-  else {  // Dialog fits within the screen.
-    final_height = form_height+10;
-  }
+  out_x = (int)dialog_x;
+  out_y = (int)dialog_y;
 
-  // Find smaller of the two widths:
-  // If dialog width is larger than screen, make smaller which
-  // also activates the scrollbars.
-  if ( (form_width+6) > screen_width) {
-    // Set form width to screen width minus decorations
-    // and move to origin
-    final_width = screen_width-6;
-    set_to_origin++;
-  }
-  else {  // Dialog fits within the screen.
-    final_width = form_width+10;
+  if (set_to_origin)
+  {
+    // Shrunk to fit: put it at this monitor's corner (with room for
+    // the title bar/borders). (0, 0) may be a point that no
+    // monitor covers.
+    out_x = mons[mon_idx].x;
+    out_y = mons[mon_idx].y;
   }
 
-  if (set_to_origin) {
-    // Set dialog's origin to 0,0.
-    // Set width/height to the smaller of the two sizes.
-    // Set max width/height to size of original form.
-    // 10 was determined experimentally.
-    XtVaSetValues(dialog,
-                  XmNx, 0,
-                  XmNy, 0,
-                  XmNwidth, final_width,
-                  XmNheight, final_height,
-                  XmNmaxWidth,form_width+10,
-                  XmNmaxHeight,form_height+10,
-                  NULL);
-  }
-  else {
-    // Set width/height to the smaller of the two sizes.
-    // Set max width/height to size of original form.
-    // 10 was determined experimentally.
-    XtVaSetValues(dialog,
-                  XmNwidth, final_width,
-                  XmNheight, final_height,
-                  XmNmaxWidth,form_width+10,
-                  XmNmaxHeight,form_height+10,
-                  NULL);
-  }
+  // Clamp the whole (now-known-size) dialog into its monitor. A
+  // dialog that already fits is left where it was.
+  dp_clamp(mons[mon_idx], DP_DECORATION_TOP, DP_DECORATION_SIDE,
+           final_width, final_height, &out_x, &out_y);
+
+  XtVaSetValues(dialog,
+                XmNx, (Position)out_x,
+                XmNy, (Position)out_y,
+                XmNwidth, (Dimension)final_width,
+                XmNheight, (Dimension)final_height,
+                XmNmaxWidth, (Dimension)max_width,
+                XmNmaxHeight, (Dimension)max_height,
+                NULL);
 
   if (debug_level & 1)
   {
     fprintf(stderr,"Form size: X:%d\tY:%d\n", form_width, form_height);
-    fprintf(stderr,"Screen size: X:%i, Y:%i\n", screen_width, screen_height);
-    fprintf(stderr,"Setting dialog to width:%i, height:%i\n", final_width, final_height);
-
-    if (set_to_origin) {
-      fprintf(stderr,"Setting dialog to position 0,0\n");
-    }
+    fprintf(stderr,"Monitor %d size: X:%d, Y:%d\n", mon_idx, mons[mon_idx].w, mons[mon_idx].h);
+    fprintf(stderr,"Setting dialog to width:%d, height:%d\n", final_width, final_height);
+    fprintf(stderr,"Dialog was at position %d,%d\n", dialog_x, dialog_y);
+    fprintf(stderr,"Setting dialog to position %d,%d\n", out_x, out_y);
   }
 }
 
@@ -30618,51 +30646,71 @@ int main(int argc, char *argv[], char *envp[])
 
       // Adjust default window size based on actual screen dimensions
       // if still using the hardcoded defaults
-      // (DEFAULT_STARTUP_SCREEN_WIDTHxDEFAULT_STARTUP_SCREEN_HEIGHT).
-      // This improves the experience for users with larger displays
-      // while preserving existing user configurations.
-      if (screen_width == DEFAULT_STARTUP_SCREEN_WIDTH
-          && screen_height == DEFAULT_STARTUP_SCREEN_HEIGHT)
+      // (DEFAULT_STARTUP_SCREEN_WIDTHxDEFAULT_STARTUP_SCREEN_HEIGHT),
+      // and shrink an existing saved size that no longer fits the
+      // current monitor (e.g. saved on a larger external monitor
+      // that isn't connected this time). Measured against the
+      // monitor holding the pointer (there's no main window yet to
+      // check), falling back to the first monitor in the list. Left
+      // alone when the user gave a size with -geometry.
+      if ( !((WidthValue|HeightValue) & geometry_flags) )
       {
-        // Constants for screen sizing ratios
-        const double DEFAULT_SCREEN_RATIO = 0.70;
-        int screen_num = DefaultScreen(display);
-        int display_width = DisplayWidth(display, screen_num);
-        int display_height = DisplayHeight(display, screen_num);
+        dp_rect_t mons[DP_MAX_MONITORS];
+        int n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+        int mon_idx = 0;
+        int first_start;
+        int new_width, new_height;
+        Window root_ret, child_ret;
+        int root_x, root_y, win_x, win_y;
+        unsigned int mask_ret;
 
-        // Use DEFAULT_SCREEN_RATIO of screen width and height as default
-        long new_width = (long)(display_width * DEFAULT_SCREEN_RATIO);
-        long new_height = (long)(display_height * DEFAULT_SCREEN_RATIO);
+        if (XQueryPointer(display, RootWindow(display, DefaultScreen(display)),
+                           &root_ret, &child_ret, &root_x, &root_y,
+                           &win_x, &win_y, &mask_ret))
+        {
+          int idx = dp_monitor_for_point(mons, n_mons, root_x, root_y);
 
-        // Enforce minimum sizes (use the old defaults as minimum)
-        if (new_width < 590l)
-        {
-          new_width = 590l;
-        }
-        if (new_height < 420l)
-        {
-          new_height = 420l;
-        }
-
-        // Enforce the upper bounds from the config system
-        if (new_width > 10000l)
-        {
-          new_width = 10000l;
-        }
-        if (new_height > 10000l)
-        {
-          new_height = 10000l;
+          if (idx >= 0)
+          {
+            mon_idx = idx;
+          }
         }
 
-        screen_width = new_width;
-        screen_height = new_height;
+        first_start = (screen_width == DEFAULT_STARTUP_SCREEN_WIDTH
+                        && screen_height == DEFAULT_STARTUP_SCREEN_HEIGHT);
 
-        fprintf(stderr,
-                "Auto-sizing window to %ldx%ld based on display size %dx%d\n",
-                screen_width,
-                screen_height,
-                display_width,
-                display_height);
+        dp_startup_size(mons[mon_idx], first_start,
+                        (int)screen_width, (int)screen_height,
+                        (int)DEFAULT_STARTUP_SCREEN_WIDTH,
+                        (int)DEFAULT_STARTUP_SCREEN_HEIGHT,
+                        DP_DECORATION_TOP, DP_DECORATION_SIDE,
+                        &new_width, &new_height);
+
+        if (first_start)
+        {
+          // Enforce the upper bounds from the config system
+          if (new_width > 10000)
+          {
+            new_width = 10000;
+          }
+          if (new_height > 10000)
+          {
+            new_height = 10000;
+          }
+        }
+
+        if (new_width != (int)screen_width || new_height != (int)screen_height)
+        {
+          screen_width = new_width;
+          screen_height = new_height;
+
+          fprintf(stderr,
+                  "Auto-sizing window to %ldx%ld based on monitor size %dx%d\n",
+                  screen_width,
+                  screen_height,
+                  mons[mon_idx].w,
+                  mons[mon_idx].h);
+        }
       }
 
 
