@@ -14500,13 +14500,6 @@ void resize_dialog( Widget form, Widget dialog)
     mon_idx = 0;
   }
 
-  // NOTE: 27 and 6 numbers below were discovered by capturing a
-  // known window size with XV, then examining the image with (any
-  // of) "xv" / "gimp" / "identify" to determine final size with
-  // decorations. On one system it was 3 pixels each side plus 21
-  // more for the titlebar, adding up to +6 left/right and +27
-  // top/bottom. This will vary per window manager, WM settings,
-  // and fonts selected.
   set_to_origin = dp_fit(mons[mon_idx], (int)form_width, (int)form_height,
                           &final_width, &final_height,
                           &max_width, &max_height);
