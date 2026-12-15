@@ -19767,6 +19767,18 @@ void  Server_port_toggle( Widget UNUSED(widget), XtPointer clientData, XtPointer
 
 
 
+// Unmap callback for the About dialog: destroys it along with its shell,
+// so each use of Help->About does not leave another dialog behind.  widget
+// is the dialog; clientData and callData are unused.  Returns nothing.
+static void Help_About_destroy( Widget widget, XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
+{
+  XtDestroyWidget(XtParent(widget));
+}
+
+
+
+
+
 void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
 {
   Widget about_dialog;
@@ -19877,6 +19889,9 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
   child = XmMessageBoxGetChild(about_dialog, XmDIALOG_MESSAGE_LABEL);
   XtVaSetValues(child, XmNfontList, fontlist1, NULL);
+
+  // Both OK and the window manager's close unmap the dialog.
+  XtAddCallback(about_dialog, XmNunmapCallback, Help_About_destroy, NULL);
 
   XtManageChild(about_dialog);
   pos_dialog(about_dialog);
