@@ -9503,6 +9503,11 @@ void control_interface( Widget UNUSED(w),  XtPointer UNUSED(clientData),  XtPoin
                                XmNfontList, fontlist1,
                                NULL);
 
+    // Position the dialog before it has any contents: managing the first
+    // child pops the shell up, and a position set after that can't be
+    // read back straight away.
+    pos_dialog(control_interface_dialog);
+
     scrollwindow = XtVaCreateManagedWidget("scrollwindow",
                                            xmScrolledWindowWidgetClass,
                                            control_interface_dialog,
@@ -9698,8 +9703,6 @@ void control_interface( Widget UNUSED(w),  XtPointer UNUSED(clientData),  XtPoin
     XmAddWMProtocolCallback(control_interface_dialog, delw, Control_interface_destroy_shell, (XtPointer)control_interface_dialog);
 
     XtVaSetValues(control_iface_list, XmNbackground, colors[0x0f], NULL);
-
-    pos_dialog(control_interface_dialog);
 
     XtManageChild(control_iface_list);
     XtManageChild(form);

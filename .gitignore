@@ -59,6 +59,10 @@ src/tile_test
 src/rtree/librtree.a
 scripts/values
 scripts/values.pl
+scripts/get-BOMdata
+scripts/get-NWSdata
+scripts/get-fcc-rac.pl
+scripts/icontable.pl
 config/tnc-startup.def
 callpass/callpass
 Davis/src/db2APRS
@@ -67,8 +71,10 @@ test-driver
 test-suite.log
 tests/*.log
 src/.dirstamp
+tests/test_alert
 tests/test_cad_objects
 tests/test_db
+tests/test_dialog_place
 tests/test_interface_encoders
 tests/test_interface_helpers
 tests/test_log_utils
