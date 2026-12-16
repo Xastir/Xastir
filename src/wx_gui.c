@@ -248,8 +248,6 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     XtVaSetValues(wx_detailed_alert_list, XmNbackground, colors[0x0f], NULL);
     XtManageChild(pane);
 
-    resize_dialog(my_form, wx_detailed_alert_shell);
-
     XtPopup(wx_detailed_alert_shell, XtGrabNone);
 
     // Move focus to the Cancel button.  This appears to highlight the
@@ -415,6 +413,11 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
   // All done!
   fclose(fd);
   (void)close(server_fd); // Close the socket
+
+  // The detailed list is populated after the shell is created. Resize only
+  // after its geometry has settled, as the normal alert list does before
+  // sizing its dialog.
+  resize_dialog(my_form, wx_detailed_alert_shell);
 }
 
 
