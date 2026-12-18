@@ -4052,7 +4052,11 @@ static short doHash(char *theCall)
   short i,len;
   char *ptr = rootCall;
 
-  while ((*theCall != '-') && (*theCall != '\0'))
+  // Limit this loop to prevent it running past size of the rootCall
+  // array, which could happen if we are taking unsanitized input
+  // from a server port
+  while ((*theCall != '-') && (*theCall != '\0')  && (p1 < rootCall +
+                                                      +sizeof(rootCall) - 1) )
   {
     *p1++ = toupper((int)(*theCall++));
   }

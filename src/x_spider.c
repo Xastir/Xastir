@@ -1688,7 +1688,11 @@ void UDP_Server(int UNUSED(argc), char * UNUSED(argv[]), char * UNUSED(envp[]) )
     // original buffer.  Look for the first '\n' character which
     // is just before the text message itself.
     message = strchr(buf, '\n');
-    message++;  // Point to the first char after the '\n'
+    if (message != NULL)
+    {
+      message++;  // Point to the first char after the '\n' only if we
+                  // found one
+    }
 
     if (message == NULL || message[0] == '\0')
     {
