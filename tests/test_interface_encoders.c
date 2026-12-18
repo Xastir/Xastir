@@ -412,23 +412,28 @@ static int test_agwpe_too_long(void)
   send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                     NULL, (unsigned char *)big, 513);
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "data > 512 dropped");
+  send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
+                    NULL, (unsigned char *)big, -1);
+  send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
+                    (unsigned char *)"WIDE1-1,WIDE2-1", (unsigned char *)big, -1);
+  H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "negative lengths dropped");
 
   /*
-   * Only the largest legal 'V' size is tested here: 491 + 1 + 20 = 512
-   * bytes, which exactly fills the buffer and must be sent.  Oversized
-   * 'V' frames overflow the stack buffer; see bug_agwpe_v_frame_overflow
-   * and tests/KNOWN_BUGS_interface.md, bug 1.
+   * 491 + 1 + 20 = 512 bytes exactly fills the buffer; 492 exceeds it.
    */
   {
     agwpe_frame_t f[2];
     unsigned char raw[2048];
 
-    big[491] = '\0';
+    send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
+                      (unsigned char *)"WIDE1-1,WIDE2-1", (unsigned char *)big, 492);
+    H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "513-byte 'V' data field dropped");
+    big[1] = '\0';
     send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9", (unsigned char *)"APZTST",
                       (unsigned char *)"WIDE1-1,WIDE2-1", (unsigned char *)big, 491);
     TEST_ASSERT(h_wire_agwpe(0, f, 2, raw, sizeof(raw)) == 1, "512-byte data field sent");
     H_ASSERT_INT(512, (int)f[0].data_len, "DataLen 512");
-    H_ASSERT_INT(491, f[0].info_len, "all 491 info bytes present");
+    H_ASSERT_MEM(big, 491, f[0].info, f[0].info_len, "all 491 binary info bytes present");
   }
   (void)wire;
   TEST_PASS("send_agwpe_packet drops >512 'M' data, sends a full 512-byte 'V' frame");
@@ -743,29 +748,19 @@ static int test_wire_altitude_six_chars(void)
 }
 
 
-/* ------------------------------------------------------------------ */
-/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
-/* ------------------------------------------------------------------ */
-
 /*
- * BUG 1: send_agwpe_packet() stack buffer overflow on oversized 'V' frames.
- *
  * Verifies: a 'V' frame whose data field (1 via-count byte + 10 bytes per
  * via + info) would exceed 512 bytes is not sent, and the call does not
  * write past its 548-byte frame buffer.
  * Source: [AGWPE] ('V' data field layout); 512-byte limit is Xastir's own.
  *
- * How the bug is detected: the caller passes a valid, readable 512-byte
- * info buffer with 8 vias (1 + 80 + 512 = 593 bytes of data field). The
- * current code copies it into output_string[] before checking the size,
- * writing 81 bytes past the end of that stack buffer. The compiler's stack
- * protector (on by default in gcc and clang) then aborts the process. The
- * call runs in a child process so the abort can be reported. Any fix that
- * stays inside its buffer passes, whatever order it reads the input in.
+ * The caller passes a valid, readable 512-byte info buffer with 8 vias
+ * (1 + 80 + 512 = 593 bytes of data field). The call runs in a child
+ * process so a stack protector abort can be reported.
  * Without a stack protector the overflow cannot be seen reliably, so the
  * test skips (exit 77) instead of risking a false pass.
  */
-static int test_bug_agwpe_v_frame_overflow(void)
+static int test_agwpe_v_frame_overflow(void)
 {
 #if defined(__SSP__) || defined(__SSP_STRONG__) || defined(__SSP_ALL__)
   static unsigned char info[512];
@@ -842,7 +837,7 @@ int main(int argc, char *argv[])
     {"fixed_position_truncation", test_fixed_position_truncation},
     {"wire_agwpe_rejects_huge_datalen", test_wire_agwpe_rejects_huge_datalen},
     {"wire_altitude_six_chars", test_wire_altitude_six_chars},
-    {"bug_agwpe_v_frame_overflow", test_bug_agwpe_v_frame_overflow},
+    {"agwpe_v_frame_overflow", test_agwpe_v_frame_overflow},
     {NULL, NULL}
   };
 
