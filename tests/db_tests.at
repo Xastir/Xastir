@@ -250,3 +250,18 @@ AT_KEYWORDS([db extract_signpost])
 AT_CHECK(["$abs_top_builddir/tests/test_db" extract_signpost_no_close_brace], [0], [PASS: extract_signpost with missing closing brace
 ])
 AT_CLEANUP
+
+# decode_ax25_line() tests
+AT_BANNER([decode_ax25_line() Function Tests])
+
+AT_SETUP([decode_ax25_line: empty line])
+AT_KEYWORDS([db decode_ax25_line])
+AT_CHECK(["$abs_top_builddir/tests/test_db" decode_ax25_line_empty_line], [0], [PASS: decode_ax25_line leaves the byte before an empty line alone
+])
+AT_CLEANUP
+
+AT_SETUP([decode_ax25_line: strips trailing CR LF])
+AT_KEYWORDS([db decode_ax25_line])
+AT_CHECK(["$abs_top_builddir/tests/test_db" decode_ax25_line_strips_crlf], [0], [PASS: decode_ax25_line strips a trailing CR LF
+])
+AT_CLEANUP
