@@ -394,7 +394,7 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
 
 
   // Check size of data
-  if (length > 512)
+  if (length < 0 || length > 512)
   {
     return;
   }
@@ -654,23 +654,18 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
         break;
     }
 
-    // Write the Data onto the end.
-    // Doesn't need to be null-terminated, so strncpy is ok to
-    // use here.  strncpy stops at the first null byte though.
-    // Proper for a binary output routine?
-    strncpy((char *)(&output_string[((int)(output_string[agwpe_header_size]) * 10) + agwpe_header_size + 1]),
-            (char *)Data,
-            length);
-
-    //Fill in the data length field.  We're assuming the total
-    //is less than 512 + 37.
     data_length = length + ((int)(output_string[agwpe_header_size]) * 10) + 1;
-
     if ( data_length > 512 )
     {
       return;
     }
 
+    // Write the binary Data onto the end.
+    memcpy(&output_string[((int)(output_string[agwpe_header_size]) * 10) + agwpe_header_size + 1],
+           Data,
+           length);
+
+    // Fill in the data length field.
     output_string[28] = (unsigned char)(data_length % APRS_MAX_PACKET_DATA_LEN);
     output_string[29] = (unsigned char)((data_length >> 8) % APRS_MAX_PACKET_DATA_LEN);
 

@@ -84,6 +84,11 @@ AT_KEYWORDS([interface wire encoders agwpe])
 AT_CHECK([test_interface_encoders agwpe_too_long], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([interface encoder: agwpe V frame overflow])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_v_frame_overflow], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([interface encoder: agwpe login frame])
 AT_KEYWORDS([interface wire encoders agwpe log])
 AT_CHECK([test_interface_encoders agwpe_login_frame], [0], [ignore], [ignore])
@@ -159,13 +164,4 @@ AT_CLEANUP
 AT_SETUP([interface test decoder: altitude six chars])
 AT_KEYWORDS([interface wire decoder])
 AT_CHECK([test_interface_encoders wire_altitude_six_chars], [0], [ignore], [ignore])
-AT_CLEANUP
-
-AT_BANNER([interface.c known bugs (expected failures)])
-
-# Bug 1 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
-AT_SETUP([interface encoders: BUG agwpe V frame overflow])
-AT_KEYWORDS([interface wire encoders agwpe bug])
-AT_XFAIL_IF([true])
-AT_CHECK([test_interface_encoders bug_agwpe_v_frame_overflow], [0], [ignore], [ignore])
 AT_CLEANUP

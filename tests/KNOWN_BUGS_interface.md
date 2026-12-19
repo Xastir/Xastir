@@ -17,7 +17,6 @@ suite's job is to pin current behavior before the refactor described in
 
 | # | Bug | Expected-fail test | Reachable today? |
 |---|-----|--------------------|------------------|
-| 1 | `send_agwpe_packet()` overflows a stack buffer on oversized 'V' frames | `test_interface_encoders bug_agwpe_v_frame_overflow` | Yes, but rarely |
 | 2 | AGWPE "DIRECT PATH" sends a 'V' frame with one empty via | `test_output_my_data bug_agwpe_direct_path_m_frame` | Yes |
 | 3 | Raw (type 1) data on a KISS port uses an uninitialized path | `test_output_my_data bug_raw_kiss_uninitialized_path` | No current caller |
 | 4 | Compressed weather posits put the wind in the text instead of the `cs` bytes | `test_output_my_aprs_data bug_wx_compressed_wind_in_cs` | Yes |
@@ -43,121 +42,6 @@ the bug has been fixed. To retire a bug:
 
 Line numbers below refer to `src/interface.c` and `src/db.c` at commit
 `6fe028c3`.
-
----
-
-## Bug 1: stack buffer overflow in `send_agwpe_packet()` for oversized 'V' frames
-
-### Details
-
-`send_agwpe_packet()` builds the frame in a local buffer:
-
-```c
-unsigned char output_string[512+agwpe_header_size];   // 548 bytes, line 390
-```
-
-It checks the size of the data twice:
-
-- **On entry** (line 397), `if (length > 512) return;` checks the info
-  length on its own.
-- **In the 'V' (via) branch**, it first writes the via count byte and
-  10 bytes per via. It then copies the info field straight after them
-  (line 661):
-
-  ```c
-  strncpy((char *)(&output_string[nvia * 10 + 36 + 1]), (char *)Data, length);
-  ```
-
-  Only after that copy does it check the combined size (line 669):
-
-  ```c
-  data_length = length + nvia * 10 + 1;
-  if ( data_length > 512 ) return;
-  ```
-
-The data starts at offset `37 + 10*nvia`. So any `length` above
-`511 - 10*nvia` writes past the end of `output_string`. The overrun is up to
-81 bytes (8 vias and 512 bytes of data). `strncpy()` always writes exactly
-`length` bytes, padding with NULs, so the full overrun happens even when the
-data is shorter. The frame is then thrown away, so nothing visibly goes wrong
-until the stack corruption bites.
-
-On macOS the fortified `strncpy()` aborts the program. On builds without
-`_FORTIFY_SOURCE` the stack is corrupted silently.
-
-### When it happens
-
-Any caller that sends an AGWPE packet with a digipeater path when
-`info length + 1 + 10 × (number of vias)` is over 512 bytes. Normal
-messages and position reports are far below that. A long raw string (for
-example a long weather or status string, up to `MAX_LINE_SIZE` = 512 bytes)
-sent with a multi-hop path can reach it.
-
-### How the test detects it
-
-`bug_agwpe_v_frame_overflow` passes a valid, readable 512-byte info
-buffer with 8 vias (1 + 80 + 512 = 593 bytes of data field). The call runs
-in a forked child:
-
-- **Buggy code** copies the data before checking the size and writes 81
-  bytes past the end of its stack buffer. The compiler's stack protector,
-  on by default in gcc and clang, aborts the child (SIGABRT).
-- **Fixed code** stays inside its buffer and sends nothing, so the child
-  exits cleanly. A fix may read the input in any order; only writing out
-  of bounds or sending the frame fails the test.
-
-If the test is built without a stack protector it skips (exit 77), because
-the overflow could then go unnoticed and look like a pass.
-
-### Suggested fix
-
-Move the combined-size check before the `strncpy()`:
-
-```c
-data_length = length + ((int)output_string[agwpe_header_size]) * 10 + 1;
-if (data_length > 512)
-  return;
-memcpy(&output_string[agwpe_header_size + 1 + nvia * 10], Data, length);
-```
-
-Using `memcpy()` instead of `strncpy()` also fixes the "stops at the first
-null byte" problem the existing comments already mention.
-
-### GitHub issue
-
-**Title:** Stack buffer overflow in send_agwpe_packet() when a 'V' frame exceeds 512 bytes
-
-**Body:**
-
-> `send_agwpe_packet()` (src/interface.c) copies the info field into its
-> 548-byte stack buffer `output_string[]` *before* it checks that the 'V'
-> frame's data (1 via-count byte + 10 bytes per via + info) fits in
-> 512 bytes.
->
-> ```c
-> strncpy((char *)(&output_string[nvia*10 + 36 + 1]), (char *)Data, length);  // copy first
-> data_length = length + nvia*10 + 1;
-> if ( data_length > 512 ) return;                                         // check after
-> ```
->
-> The only earlier check is `length > 512`, which ignores the vias. With
-> N vias, any info longer than `511 - 10*N` bytes overruns the buffer by up
-> to 81 bytes. `strncpy()` pads with NULs to `length`, so the overrun
-> happens even for short strings. The frame is then dropped, so the
-> corruption is silent. Builds with `_FORTIFY_SOURCE` (e.g. macOS) abort
-> instead.
->
-> **To reproduce:** call `send_agwpe_packet(port, 0, '\0', "N0CALL",
-> "APX", "WIDE1-1,WIDE2-1", data, 502)`. This is covered by the
-> expected-fail test `test_interface_encoders bug_agwpe_v_frame_overflow`.
->
-> **Expected:** the oversized frame is rejected without touching the
-> buffer.
->
-> **Suggested fix:** compute `data_length` and return before copying.
-> Use `memcpy()` rather than `strncpy()` for the binary data field.
->
-> Found by the interface.c regression suite (tests/KNOWN_BUGS_interface.md, bug 1).
 
 ---
 
