@@ -38,6 +38,7 @@
 void pad_callsign(char *callsignout, char *callsignin);
 int extract_speed_course(char *info, char *speed, char *course);
 int extract_signpost(char *info, char *signpost);
+int decode_ax25_line(char *line, char from, int port, int dbadd);
 
 /* Local implementation of substr helper function */
 static void substr(char *dest, char *src, int size)
@@ -639,6 +640,43 @@ int test_extract_signpost_no_close_brace(void)
     TEST_PASS("extract_signpost with missing closing brace");
 }
 
+/* Test cases for decode_ax25_line() line-ending stripping.
+ *
+ * Each line starts one byte into its buffer, after a sentinel byte, so
+ * a write to line[-1] changes the sentinel.  dbadd is 0, so a line that
+ * doesn't parse returns before reaching the database.
+ */
+
+int test_decode_ax25_line_empty_line(void)
+{
+    /* sentinel, then the line */
+    char after_lf[]     = "\n";        /* line is "" */
+    char after_cr[]     = "\r";        /* line is "" */
+    char lone_newline[] = "\r\n";      /* line is "\n", "" once stripped */
+
+    decode_ax25_line(after_lf + 1, 'T', -1, 0);
+    decode_ax25_line(after_cr + 1, 'T', -1, 0);
+    decode_ax25_line(lone_newline + 1, 'T', -1, 0);
+
+    TEST_ASSERT(after_lf[0] == '\n', "Byte before an empty line should be unchanged");
+    TEST_ASSERT(after_cr[0] == '\r', "Byte before an empty line should be unchanged");
+    TEST_ASSERT(lone_newline[0] == '\r', "Byte before a lone newline should be unchanged");
+    TEST_ASSERT(lone_newline[1] == '\0', "Lone newline should be stripped");
+
+    TEST_PASS("decode_ax25_line leaves the byte before an empty line alone");
+}
+
+int test_decode_ax25_line_strips_crlf(void)
+{
+    char line[] = "N0CALL\r\n";
+
+    decode_ax25_line(line, 'T', -1, 0);
+
+    TEST_ASSERT_STR_EQ("N0CALL", line, "Trailing CR LF should be stripped");
+
+    TEST_PASS("decode_ax25_line strips a trailing CR LF");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -691,6 +729,9 @@ int main(int argc, char *argv[])
         {"extract_signpost_no_signpost", test_extract_signpost_no_signpost},
         {"extract_signpost_too_long", test_extract_signpost_too_long},
         {"extract_signpost_no_close_brace", test_extract_signpost_no_close_brace},
+        /* decode_ax25_line tests */
+        {"decode_ax25_line_empty_line", test_decode_ax25_line_empty_line},
+        {"decode_ax25_line_strips_crlf", test_decode_ax25_line_strips_crlf},
         {NULL, NULL}
     };
 

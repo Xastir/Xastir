@@ -16432,6 +16432,7 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
   char tmp_line2[630];
   char tmp_path[100+1];
   char *ViaCalls[10];
+  size_t line_len;
 
 
   // Check guard band around pointers.  Make sure it's pristine.
@@ -16481,14 +16482,17 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
     return(FALSE);
   }
 
-  if (line[strlen(line)-1] == '\n')           // better: look at other places,
+  // Check the length first: an empty line has no last character, and
+  // line[-1] is outside the buffer.
+  line_len = strlen(line);
+  if (line_len > 0 && line[line_len-1] == '\n')   // better: look at other places,
     // so that we don't get it here...
   {
-    line[strlen(line)-1] = '\0';  // Wipe out '\n', to be sure
+    line[--line_len] = '\0';  // Wipe out '\n', to be sure
   }
-  if (line[strlen(line)-1] == '\r')
+  if (line_len > 0 && line[line_len-1] == '\r')
   {
-    line[strlen(line)-1] = '\0';  // Wipe out '\r'
+    line[--line_len] = '\0';  // Wipe out '\r'
   }
 
   call_sign   = NULL;
