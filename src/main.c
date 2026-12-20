@@ -1917,12 +1917,7 @@ void Flush_Entire_Map_Queue(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
   {
 
     //Construct the entire path/filename
-    strcpy(fullpath, dir);
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
-    strcat(fullpath, "/");
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
-    strcat(fullpath, dl->d_name);
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
+    xastir_snprintf(fullpath, sizeof(fullpath), "%s%s%s", dir, "/", dl->d_name);
 
     if (stat(fullpath, &nfile) == 0)
     {
@@ -4017,10 +4012,7 @@ static void TrackMouse( Widget UNUSED(w), XtPointer clientData, XEvent *event, B
                         value*1.852);
       }
     }
-    strcpy(temp_my_course, temp1_my_course);
-    temp_my_course[sizeof(temp_my_course)-1] = '\0';  // Terminate string
-    strcat(temp_my_course, "\xB0");
-    temp_my_course[sizeof(temp_my_course)-1] = '\0';  // Terminate string
+    xastir_snprintf(temp_my_course, sizeof(temp_my_course), "%s%s", temp1_my_course, "\xB0");
 
     strncat(my_text,
             " ",
@@ -4780,12 +4772,7 @@ void Load_station_font(void)
             rotated_label_fontname[FONT_STATION]);
     fprintf(stderr,"Loading default station font instead.\n");
 
-    strcpy(tempy, "Couldn't get font ");
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-    strcat(tempy, rotated_label_fontname[FONT_STATION]);
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-    strcat(tempy, ".  Loading default font instead.");
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
+    xastir_snprintf(tempy, sizeof(tempy), "%s%s%s", "Couldn't get font ", rotated_label_fontname[FONT_STATION], ".  Loading default font instead.");
 
     popup_message_always(langcode("POPEM00035"), tempy);
 
@@ -5881,12 +5868,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
       // as we have a font to work with!
       char tempy[100];
 
-      strcpy(tempy, "Couldn't get font ");
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-      strcat(tempy, rotated_label_fontname[FONT_SYSTEM]);
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-      strcat(tempy, ".  Loading default font instead.");
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
+      xastir_snprintf(tempy, sizeof(tempy), "%s%s%s", "Couldn't get font ", rotated_label_fontname[FONT_SYSTEM], ".  Loading default font instead.");
 
       popup_message_always(langcode("POPEM00035"), tempy);
     }
@@ -16821,10 +16803,7 @@ void process_RINO_waypoints(void)
         // Strip off the "APRS" at the beginning of the
         // name.  Add spaces to flush out the length of an
         // APRS object name.
-        strcpy(temp2, &name[4]);
-        temp2[sizeof(temp2)-1] = '\0';  // Terminate string
-        strcat(temp2, "         ");
-        temp2[sizeof(temp2)-1] = '\0';  // Terminate string
+        xastir_snprintf(temp2, sizeof(temp2), "%s%s", &name[4], "         ");
 
         // Copy it back to the "name" variable.
         xastir_snprintf(name,
@@ -17129,57 +17108,20 @@ void GPS_operations_change_data(Widget widget, XtPointer clientData, XtPointer c
   // If doing waypoints, don't add the color onto the end
   if (strcmp("Waypoints",gps_map_type) == 0)
   {
-    strcpy(gps_map_filename, short_filename);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, gps_map_type);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, ".shp");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s%s%s%s", short_filename, "_", gps_map_type, ".shp");
 
     // Same without ".shp"
-    strcpy(gps_map_filename_base, short_filename);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, gps_map_type);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s%s%s", short_filename, "_", gps_map_type);
   }
   else    // Doing Tracks/Routes
   {
-    strcpy(gps_map_filename, short_filename);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, gps_map_type);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, color_text);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, ".shp");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s%s%s%s%s%s", short_filename, "_", gps_map_type, "_", color_text, ".shp");
 
     // Same without ".shp"
-    strcpy(gps_map_filename_base, short_filename);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, gps_map_type);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, color_text);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s%s%s%s%s", short_filename, "_", gps_map_type, "_", color_text);
 
     // Same without ".shp" *or* color
-    strcpy(gps_map_filename_base2, short_filename);
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base2, "_");
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base2, gps_map_type);
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base2, sizeof(gps_map_filename_base2), "%s%s%s", short_filename, "_", gps_map_type);
   }
 
 //fprintf(stderr,"%s\t%s\n",gps_map_filename,gps_map_filename_base);
@@ -17610,24 +17552,7 @@ void check_for_new_gps_map(int curr_sec)
       // do this three times, once for each piece of the Shapefile
       // map.
 #if defined(HAVE_MV)
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename, " ", gps_base_dir, "/", gps_map_filename);
 
       if ( system(temp) )
       {
@@ -17640,26 +17565,7 @@ void check_for_new_gps_map(int curr_sec)
       // Done for the ".shp" file.  Now repeat for the ".shx" and
       // ".dbf" files.
 
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".shx ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".shx");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename_base, ".shx ", gps_base_dir, "/", gps_map_filename_base, ".shx");
 
       if ( system(temp) )
       {
@@ -17670,26 +17576,7 @@ void check_for_new_gps_map(int curr_sec)
         return;
       }
 
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".dbf ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".dbf");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename_base, ".dbf ", gps_base_dir, "/", gps_map_filename_base, ".dbf");
 
       if ( system(temp) )
       {
@@ -17812,12 +17699,7 @@ static void* gps_transfer_thread(void *arg)
 
   // Set up the postfix string.  The files will be created in the
   // "~/.xastir/gps/" directory.
-  strcpy(postfix, "Shapefile dim=2 ");
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
-  strcat(postfix, gps_base_dir);
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
-  strcat(postfix, "/");
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
+  xastir_snprintf(postfix, sizeof(postfix), "%s%s%s", "Shapefile dim=2 ", gps_base_dir, "/");
 
   input_param = atoi((char *)arg);
 
@@ -17846,14 +17728,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Track");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite TR ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite TR ", postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17881,14 +17756,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Routes");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite RT ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite RT ", postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17916,14 +17784,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Waypoints");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite WP ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite WP ", postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17982,20 +17843,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "RINO");
 
-      strcpy(temp, "(");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite WP GPStrans ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " 2>&1) >/dev/null");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s", "(", prefix, " getwrite WP GPStrans ", gps_base_dir, "/", gps_temp_map_filename, " 2>&1) >/dev/null");
 
       // Execute the command
       if (system(temp) != 0)
@@ -19873,14 +19721,7 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   version = XRotVersion( string1, 99 );
 
   xastir_snprintf(version_str, sizeof(version_str), "%0.2f", version);
-  strcpy(string2, "\n");
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, string1);
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, ", Version ");
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, version_str);
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
+  xastir_snprintf(string2, sizeof(string2), "%s%s%s%s", "\n", string1, ", Version ", version_str);
 
 
   xb = XmStringCreateLocalized( string2);    // Add Xvertext version string
@@ -20493,10 +20334,7 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
           {
             if (data_on)
             {
-              strcpy(temp3, temp2);
-              temp3[sizeof(temp3)-1] = '\0';  // Terminate string
-              strcat(temp3, "\n");
-              temp3[sizeof(temp3)-1] = '\0';  // Terminate string
+              xastir_snprintf(temp3, sizeof(temp3), "%s%s", temp2, "\n");
 
               XmTextInsert(help_text,pos,temp3);
               pos += strlen(temp3);
