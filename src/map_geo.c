@@ -574,6 +574,7 @@ void draw_geo_image_map (Widget w,
 
   tiepoint tp[2];                 // Calibration points for map, read in from .geo file
   int n_tp;                       // Temp counter for number of tiepoints read
+  int skip_map = 0;
   float temp_long, temp_lat;
   long map_c_T, map_c_L;          // map delta NW edge coordinates, DNN: these should be signed
   long tp_c_dx, tp_c_dy;          // tiepoint coordinate differences
@@ -726,10 +727,16 @@ void draw_geo_image_map (Widget w,
         {
           // make it relative to the .geo file
           char temp[MAX_FILENAME];
+          int result;
 
           // grab .geo file name
-          strcpy(temp, file);
-          temp[sizeof(temp)-1] = '\0';  // Terminate line
+          result = xastir_snprintf(temp, sizeof(temp), "%s", file);
+          if (result < 0 || (size_t)result >= sizeof(temp))
+          {
+            fprintf(stderr, "draw_geo_image_map: filename too long: %s\n", file);
+            skip_map = 1;
+            break;
+          }
 
           (void)get_map_dir(temp);           // leaves just the path and trailing /
           if (strlen(temp) < (MAX_FILENAME - 1 - strlen(fileimg)))
@@ -913,7 +920,8 @@ void draw_geo_image_map (Widget w,
                 {
                   fprintf(stderr, "Skipping OSM map. zl = %u < %u\n", osm_zoom_level(scale_x), tmp_zl);
                 }
-                return;
+                skip_map = 1;
+                break;
               }
             }
           }
@@ -936,7 +944,8 @@ void draw_geo_image_map (Widget w,
                 {
                   fprintf(stderr, "Skipping OSM map. zl = %u > %u\n", osm_zoom_level(scale_x), tmp_zl);
                 }
-                return;
+                skip_map = 1;
+                break;
               }
             }
           }
@@ -1141,6 +1150,10 @@ void draw_geo_image_map (Widget w,
 #endif  // HAVE_MAGICK
     }
     (void)fclose (f);
+    if (skip_map)
+    {
+      return;
+    }
   }
   else
   {
