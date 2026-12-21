@@ -1072,7 +1072,7 @@ char * map_cache_fileid(void)
 
 
   mc_time_buf = malloc (16);
-  sprintf( mc_time_buf, "%d",(int) time(&t));
+  xastir_snprintf(mc_time_buf, 16, "%d",(int) time(&t));
   return (mc_time_buf);
 }
 

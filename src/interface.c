@@ -5849,7 +5849,7 @@ int del_device(int port)
 
           begin_critical_section(&devices_lock, "interface.c:del_device");
 
-          sprintf(temp, "config/%s", devices[port].tnc_down_file);
+          xastir_snprintf(temp, sizeof(temp), "config/%s", devices[port].tnc_down_file);
 
           end_critical_section(&devices_lock, "interface.c:del_device");
 

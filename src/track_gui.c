@@ -518,7 +518,7 @@ static void* findu_transfer_thread(void *arg)
   // there due to findu.com filtering them out.
   //
 // "sed -i -e \"s/<br>/   <br>/\" %s",
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/<br>/   /\" %s",
           SED_PATH,
           log_filename);
@@ -528,7 +528,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Greater-than symbol '>'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&gt;/>/\" %s",
           SED_PATH,
           log_filename);
@@ -538,7 +538,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Less-than symbol '<'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&lt;/</\" %s",
           SED_PATH,
           log_filename);
@@ -548,7 +548,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Ampersand '&' (A difficult character to escape from the shell!)
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&amp;/\\&/\" %s",
           SED_PATH,
           log_filename);
@@ -558,7 +558,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Double-quote symbol '"'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&quot;/""/\" %s",
           SED_PATH,
           log_filename);
@@ -569,7 +569,7 @@ static void* findu_transfer_thread(void *arg)
 
 // Remove whitespace at the start of a line
 // sed 's/^[ \t]*//'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/^[ \t]*//\" %s",
           SED_PATH,
           log_filename);
@@ -579,7 +579,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Remove any lines that start with '<'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/^<.*$//\" %s",
           SED_PATH,
           log_filename);
@@ -589,7 +589,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Remove any lines that start with '"http'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"/^\\\"http.*$/d\" %s",
           SED_PATH,
           log_filename);
@@ -600,7 +600,7 @@ static void* findu_transfer_thread(void *arg)
 
 // Remove any blank lines from the file
 // sed '/^$/d'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"/^$/d\" %s",
           SED_PATH,
           log_filename);

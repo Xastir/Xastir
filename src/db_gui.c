@@ -633,11 +633,11 @@ void display_station(Widget w, DataRow *p_station, int single)
 
     if (value < 5.0)
     {
-      sprintf(temp_my_distance,"%0.1f%s",value,un_dst);
+      xastir_snprintf(temp_my_distance, sizeof(temp_my_distance),"%0.1f%s",value,un_dst);
     }
     else
     {
-      sprintf(temp_my_distance,"%0.0f%s",value,un_dst);
+      xastir_snprintf(temp_my_distance, sizeof(temp_my_distance),"%0.0f%s",value,un_dst);
     }
 
     xastir_snprintf(temp_my_course, sizeof(temp_my_course), "%.0f\xB0",
@@ -2439,7 +2439,6 @@ void station_data_fill_in ( Widget w, XtPointer clientData, XtPointer calldata )
     xastir_snprintf(temp, sizeof(temp), langcode("WPUPSTI024"),weather->wx_type,weather->wx_station);
     XmTextInsert(si_text,pos,temp);
     pos += strlen(temp);
-    sprintf(temp, "\n");
     xastir_snprintf(temp, sizeof(temp), "\n");
     XmTextInsert(si_text,pos,temp);
     pos += strlen(temp);

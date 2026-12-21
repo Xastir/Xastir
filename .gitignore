@@ -83,6 +83,7 @@ tests/test_object_utils
 tests/test_objects
 tests/test_output_my_aprs_data
 tests/test_output_my_data
+tests/test_string_assembly
 tests/test_util
 tests/libtest_xutil.a
 tests/atconfig
