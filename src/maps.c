@@ -4439,7 +4439,7 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 
 
 #ifdef HAVE_CONVERT
-    xastir_snprintf(command, sizeof(command), "%s%s%s%s%s", CONVERT_PATH, " -filter Point ", xpm_filename, " ", ps_filename);
+    xastir_snprintf(command, sizeof(command), "%s -filter Point %s %s", CONVERT_PATH, xpm_filename, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4475,7 +4475,7 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 // Since we could be running SUID root, we don't want to be
 // calling "system" anyway.  Several problems with it.
 
-    xastir_snprintf(command, sizeof(command), "%s%s%s", printer_program, " ", ps_filename);
+    xastir_snprintf(command, sizeof(command), "%s %s", printer_program, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4734,7 +4734,7 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
     }
 
 #ifdef HAVE_CONVERT
-    xastir_snprintf(command, sizeof(command), "%s%s%s%s%s%s%s%s%s%s%s", CONVERT_PATH, " -filter Point ", mono, invert, rotate, scale, density, " ", xpm_filename, " ", ps_filename);
+    xastir_snprintf(command, sizeof(command), "%s -filter Point %s%s%s%s%s %s %s", CONVERT_PATH, mono, invert, rotate, scale, density, xpm_filename, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4767,7 +4767,7 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
 // calling "system" anyway.  Several problems with it.
 
     // Bring up the postscript viewer
-    xastir_snprintf(command, sizeof(command), "%s%s%s%s%s%s", previewer_program, " ", format, " ", ps_filename, " &");
+    xastir_snprintf(command, sizeof(command), "%s %s %s &", previewer_program, format, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -5806,7 +5806,7 @@ static void* snapshot_thread(void * UNUSED(arg) )
 #ifdef HAVE_CONVERT
   // Convert it to a png file.  This depends upon having the
   // ImageMagick command "convert" installed.
-  xastir_snprintf(command, sizeof(command), "%s%s%s%s%s", CONVERT_PATH, " -quality 100 -colors 256 ", xpm_filename, " ", png_filename);
+  xastir_snprintf(command, sizeof(command), "%s -quality 100 -colors 256 %s %s", CONVERT_PATH,  xpm_filename, png_filename);
 
   if ( system( command ) != 0 )
   {

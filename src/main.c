@@ -1917,7 +1917,7 @@ void Flush_Entire_Map_Queue(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
   {
 
     //Construct the entire path/filename
-    xastir_snprintf(fullpath, sizeof(fullpath), "%s%s%s", dir, "/", dl->d_name);
+    xastir_snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, dl->d_name);
 
     if (stat(fullpath, &nfile) == 0)
     {
@@ -4772,7 +4772,7 @@ void Load_station_font(void)
             rotated_label_fontname[FONT_STATION]);
     fprintf(stderr,"Loading default station font instead.\n");
 
-    xastir_snprintf(tempy, sizeof(tempy), "%s%s%s", "Couldn't get font ", rotated_label_fontname[FONT_STATION], ".  Loading default font instead.");
+    xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s. Loading default font instead", rotated_label_fontname[FONT_STATION]);
 
     popup_message_always(langcode("POPEM00035"), tempy);
 
@@ -5868,7 +5868,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
       // as we have a font to work with!
       char tempy[100];
 
-      xastir_snprintf(tempy, sizeof(tempy), "%s%s%s", "Couldn't get font ", rotated_label_fontname[FONT_SYSTEM], ".  Loading default font instead.");
+      xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
 
       popup_message_always(langcode("POPEM00035"), tempy);
     }
@@ -17108,20 +17108,20 @@ void GPS_operations_change_data(Widget widget, XtPointer clientData, XtPointer c
   // If doing waypoints, don't add the color onto the end
   if (strcmp("Waypoints",gps_map_type) == 0)
   {
-    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s%s%s%s", short_filename, "_", gps_map_type, ".shp");
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s_%s.shp", short_filename, gps_map_type);
 
     // Same without ".shp"
-    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s%s%s", short_filename, "_", gps_map_type);
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s_%s", short_filename, gps_map_type);
   }
   else    // Doing Tracks/Routes
   {
-    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s%s%s%s%s%s", short_filename, "_", gps_map_type, "_", color_text, ".shp");
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s_%s_%s.shp", short_filename, gps_map_type, color_text);
 
     // Same without ".shp"
-    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s%s%s%s%s", short_filename, "_", gps_map_type, "_", color_text);
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s_%s_%s", short_filename, gps_map_type, color_text);
 
     // Same without ".shp" *or* color
-    xastir_snprintf(gps_map_filename_base2, sizeof(gps_map_filename_base2), "%s%s%s", short_filename, "_", gps_map_type);
+    xastir_snprintf(gps_map_filename_base2, sizeof(gps_map_filename_base2), "%s_%s", short_filename, gps_map_type);
   }
 
 //fprintf(stderr,"%s\t%s\n",gps_map_filename,gps_map_filename_base);
@@ -17552,7 +17552,7 @@ void check_for_new_gps_map(int curr_sec)
       // do this three times, once for each piece of the Shapefile
       // map.
 #if defined(HAVE_MV)
-      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename, " ", gps_base_dir, "/", gps_map_filename);
+      xastir_snprintf(temp, sizeof(temp), "%s %s/%s %s/%s", MV_PATH, gps_base_dir, gps_temp_map_filename, gps_base_dir, gps_map_filename);
 
       if ( system(temp) )
       {
@@ -17565,7 +17565,7 @@ void check_for_new_gps_map(int curr_sec)
       // Done for the ".shp" file.  Now repeat for the ".shx" and
       // ".dbf" files.
 
-      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename_base, ".shx ", gps_base_dir, "/", gps_map_filename_base, ".shx");
+      xastir_snprintf(temp, sizeof(temp), "%s %s/%s.shx %s/%s.shx", MV_PATH, gps_base_dir, gps_temp_map_filename_base, gps_base_dir,gps_map_filename_base);
 
       if ( system(temp) )
       {
@@ -17699,7 +17699,7 @@ static void* gps_transfer_thread(void *arg)
 
   // Set up the postfix string.  The files will be created in the
   // "~/.xastir/gps/" directory.
-  xastir_snprintf(postfix, sizeof(postfix), "%s%s%s", "Shapefile dim=2 ", gps_base_dir, "/");
+  xastir_snprintf(postfix, sizeof(postfix), "Shapefile dim=2 %s/", gps_base_dir);
 
   input_param = atoi((char *)arg);
 
@@ -17728,7 +17728,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Track");
 
-      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite TR ", postfix, gps_temp_map_filename);
+      xastir_snprintf(temp, sizeof(temp), "%s getwrite TR %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17756,7 +17756,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Routes");
 
-      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite RT ", postfix, gps_temp_map_filename);
+      xastir_snprintf(temp, sizeof(temp), "%s getsrite RT %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17784,7 +17784,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Waypoints");
 
-      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s", prefix, " getwrite WP ", postfix, gps_temp_map_filename);
+      xastir_snprintf(temp, sizeof(temp), "%s getwrite WP %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -19721,7 +19721,7 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   version = XRotVersion( string1, 99 );
 
   xastir_snprintf(version_str, sizeof(version_str), "%0.2f", version);
-  xastir_snprintf(string2, sizeof(string2), "%s%s%s%s", "\n", string1, ", Version ", version_str);
+  xastir_snprintf(string2, sizeof(string2), "\n%s, Version %s",  string1,  version_str);
 
 
   xb = XmStringCreateLocalized( string2);    // Add Xvertext version string
@@ -20334,7 +20334,7 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
           {
             if (data_on)
             {
-              xastir_snprintf(temp3, sizeof(temp3), "%s%s", temp2, "\n");
+              xastir_snprintf(temp3, sizeof(temp3), "%s\n", temp2);
 
               XmTextInsert(help_text,pos,temp3);
               pos += strlen(temp3);
