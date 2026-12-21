@@ -38,6 +38,7 @@ m4_include([alert_tests.at])
 # Include dialog-placement helper tests (keeping dialogs on a
 # visible monitor)
 m4_include([dialog_place_tests.at])
+m4_include([string_assembly_tests.at])
 
 # Include nominatim geocoding tests (conditionally compiled if HAVE_NOMINATIM)
 m4_ifdef([HAVE_NOMINATIM], [

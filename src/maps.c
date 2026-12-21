@@ -1454,12 +1454,7 @@ void draw_complete_lat_lon_grid(Widget w)
     convert_lon_l2s(xx, grid_label1, sizeof(grid_label1), coordinate_format);
     convert_lat_l2s(yy, grid_label2, sizeof(grid_label2), coordinate_format);
 
-    strcpy(grid_label, grid_label1);
-    grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-    strcat(grid_label, " ");
-    grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-    strcat(grid_label, grid_label2);
-    grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
+    xastir_snprintf(grid_label, sizeof(grid_label), "%s%s%s", grid_label1, " ", grid_label2);
 
     // find location of lower right corner of map, convert to Lat/Long
     convert_lon_l2s(xx2, grid_label1, sizeof(grid_label1), coordinate_format);
@@ -2051,12 +2046,7 @@ void draw_major_utm_mgrs_grid(Widget w)
 
       xastir_snprintf(easting_str, sizeof(easting_str), " %07.0f", easting);
       xastir_snprintf(northing_str, sizeof(northing_str), " %07.0f", northing);
-      strcpy(grid_label, zone_str);
-      grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-      strcat(grid_label, easting_str);
-      grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-      strcat(grid_label, northing_str);
-      grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
+      xastir_snprintf(grid_label, sizeof(grid_label), "%s%s%s", zone_str, easting_str, northing_str);
     }
     // find location of lower right corner of map, convert to UTM
     xx2 = NW_corner_longitude  + ((screen_width - border_width) * scale_x);
@@ -2093,12 +2083,7 @@ void draw_major_utm_mgrs_grid(Widget w)
 
       xastir_snprintf(easting_str, sizeof(easting_str), " %07.0f", easting);
       xastir_snprintf(northing_str, sizeof(northing_str), " %07.0f", northing);
-      strcpy(grid_label1, zone_str);
-      grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
-      strcat(grid_label1, easting_str);
-      grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
-      strcat(grid_label1, northing_str);
-      grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
+      xastir_snprintf(grid_label1, sizeof(grid_label1), "%s%s%s", zone_str, easting_str, northing_str);
     }
     // Write metadata on upper border of map.
     //"XASTIR Map of %s (upper left) to %s (lower right).  UTM zones, %s datum. ",
@@ -2509,12 +2494,7 @@ void actually_draw_utm_minor_grid(Widget w)
 
           xastir_snprintf(easting_str, sizeof(easting_str), " %07.0f", easting);
           xastir_snprintf(northing_str, sizeof(northing_str), " %07.0f", northing);
-          strcpy(grid_label, zone_str);
-          grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-          strcat(grid_label, easting_str);
-          grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
-          strcat(grid_label, northing_str);
-          grid_label[sizeof(grid_label)-1] = '\0';  // Terminate string
+          xastir_snprintf(grid_label, sizeof(grid_label), "%s%s%s", zone_str, easting_str, northing_str);
         }
         // find location of lower right corner of map, convert to UTM
         xx2 = NW_corner_longitude  + ((screen_width - border_width) * scale_x);
@@ -2551,12 +2531,7 @@ void actually_draw_utm_minor_grid(Widget w)
 
           xastir_snprintf(easting_str, sizeof(easting_str), " %07.0f", easting);
           xastir_snprintf(northing_str, sizeof(northing_str), " %07.0f", northing);
-          strcpy(grid_label1, zone_str);
-          grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
-          strcat(grid_label1, easting_str);
-          grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
-          strcat(grid_label1, northing_str);
-          grid_label1[sizeof(grid_label1)-1] = '\0';  // Terminate string
+          xastir_snprintf(grid_label1, sizeof(grid_label1), "%s%s%s", zone_str, easting_str, northing_str);
         }
         //"XASTIR Map of %s (upper left) to %s (lower right).  UTM %d m grid, %s datum. ",
         xastir_snprintf(top_label,
@@ -4464,16 +4439,7 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 
 
 #ifdef HAVE_CONVERT
-    strcpy(command, CONVERT_PATH);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " -filter Point ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, xpm_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, ps_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
+    xastir_snprintf(command, sizeof(command), "%s -filter Point %s %s", CONVERT_PATH, xpm_filename, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4509,12 +4475,7 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 // Since we could be running SUID root, we don't want to be
 // calling "system" anyway.  Several problems with it.
 
-    strcpy(command, printer_program);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, ps_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
+    xastir_snprintf(command, sizeof(command), "%s %s", printer_program, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4773,28 +4734,7 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
     }
 
 #ifdef HAVE_CONVERT
-    strcpy(command, CONVERT_PATH);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " -filter Point ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, mono);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, invert);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, rotate);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, scale);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, density);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, xpm_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, ps_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
+    xastir_snprintf(command, sizeof(command), "%s -filter Point %s%s%s%s%s %s %s", CONVERT_PATH, mono, invert, rotate, scale, density, xpm_filename, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -4827,18 +4767,7 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
 // calling "system" anyway.  Several problems with it.
 
     // Bring up the postscript viewer
-    strcpy(command, previewer_program);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, format);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " ");
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, ps_filename);
-    command[sizeof(command)-1] = '\0';  // Terminate string
-    strcat(command, " &");
-    command[sizeof(command)-1] = '\0';  // Terminate string
+    xastir_snprintf(command, sizeof(command), "%s %s %s &", previewer_program, format, ps_filename);
 
     if ( debug_level & 512 )
     {
@@ -5877,16 +5806,7 @@ static void* snapshot_thread(void * UNUSED(arg) )
 #ifdef HAVE_CONVERT
   // Convert it to a png file.  This depends upon having the
   // ImageMagick command "convert" installed.
-  strcpy(command, CONVERT_PATH);
-  command[sizeof(command)-1] = '\0';  // Terminate string
-  strcat(command, " -quality 100 -colors 256 ");
-  command[sizeof(command)-1] = '\0';  // Terminate string
-  strcat(command, xpm_filename);
-  command[sizeof(command)-1] = '\0';  // Terminate string
-  strcat(command, " ");
-  command[sizeof(command)-1] = '\0';  // Terminate string
-  strcat(command, png_filename);
-  command[sizeof(command)-1] = '\0';  // Terminate string
+  xastir_snprintf(command, sizeof(command), "%s -quality 100 -colors 256 %s %s", CONVERT_PATH,  xpm_filename, png_filename);
 
   if ( system( command ) != 0 )
   {

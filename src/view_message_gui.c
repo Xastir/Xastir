@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <Xm/XmAll.h>
 #include <X11/Xatom.h>
@@ -342,24 +343,8 @@ void all_messages(char from, char *call_sign, char *from_call, char *message)
 
       xastir_snprintf(from_str, sizeof(from_str), "%c", from);
 
-      strcpy(temp, from_call);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " to ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, call_sign);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " via:");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, from_str);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "\t");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, data1);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, data2);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "\n");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_format_view_message(temp, my_size, from_call, call_sign,
+                                 from_str, data1, data2);
     }
 
     if ((All_messages_dialog != NULL))

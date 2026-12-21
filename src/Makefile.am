@@ -71,6 +71,7 @@ XASTIR_SRC = \
     rpl_malloc.c rpl_malloc.h \
     shp_hash.c shp_hash.h \
     snprintf.c snprintf.h \
+    string_assembly_utils.c string_assembly_utils.h \
     sound.c sound.h symbols.h \
     tactical_call_utils.c tactical_call_utils.h \
     tile_mgmnt.c tile_mgmnt.h \

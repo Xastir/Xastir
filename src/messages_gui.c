@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdlib.h>
 #include <stdio.h>                      // printf
@@ -1178,20 +1179,8 @@ void Send_message_now( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(
       {
         char temp_msg[MAX_MESSAGE_LENGTH+1];
 
-        strcpy(temp_msg, mw[ii].to_call_sign);// To
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ">");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, temp1);              // From
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ",");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, path);               // Path
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ":");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, temp2);              // Message
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
+        xastir_format_message_log(temp_msg, sizeof(temp_msg),
+                                   mw[ii].to_call_sign, temp1, path, temp2);
 
         log_data( get_user_base_dir(LOGFILE_MESSAGE, temp_file_path,
                                     sizeof(temp_file_path)),

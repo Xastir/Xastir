@@ -4,7 +4,7 @@
 TESTSUITE = $(srcdir)/testsuite
 AUTOTEST = $(AUTOM4TE) --language=autotest
 
-TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at
+TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at string_assembly_tests.at
 
 if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
@@ -13,7 +13,7 @@ endif
 EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
-check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place
+check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place test_string_assembly
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
@@ -75,6 +75,10 @@ test_cad_objects_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(
 # dialog_place_utils.c is pure math (no X server, no stubs needed).
 test_dialog_place_SOURCES = test_dialog_place.c $(top_srcdir)/src/dialog_place_utils.c
 test_dialog_place_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
+
+test_string_assembly_SOURCES = test_string_assembly.c \
+      $(top_srcdir)/src/string_assembly_utils.c $(top_srcdir)/src/snprintf.c
+test_string_assembly_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_alert_SOURCES = test_alert.c test_alert_stubs.c $(top_srcdir)/src/alert.c \
       $(top_srcdir)/src/hashtable.c $(top_srcdir)/src/hashtable_itr.c $(top_srcdir)/src/util.c \
