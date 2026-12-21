@@ -161,13 +161,18 @@ send_ax25_frame(port, my_callsign, VERSIONFRM, path_txt, data_txt);   // line 83
 ```
 
 so the AX.25 digipeater list is built from whatever bytes were on the
-stack. That is undefined behavior, with two consequences:
+stack. That is undefined behavior. What happens depends on those bytes:
 
-- **Garbage on the air.** The transmitted frame can carry random
-  digipeater callsigns, or too many of them.
-- **A second overflow.** `send_ax25_frame()` copies each comma-separated
-  path element into `unsigned char temp[15]` with no bounds check. A
-  garbage token of 15 or more characters overflows that buffer too.
+- **Garbage on the air.** If the bytes parse as valid callsigns, the
+  frame is sent with random digipeaters, or too many of them.
+- **Frame silently dropped.** If any element isn't a valid callsign,
+  `send_ax25_frame()` rejects it and the frame is never sent. That's
+  safe, because it no longer overflows a buffer, but the packet is lost.
+  The only sign is one message on stderr.
+
+Either way the packet is wrong, so both outcomes are part of this bug.
+The fix is to initialize `path_txt` (or skip the KISS path for raw
+data). The bounds check in `send_ax25_frame()` only limits the damage.
 
 The AGWPE branch isn't affected, because it picks its own path. Command-mode
 TNC ports aren't affected either, because they write raw data without a
@@ -216,8 +221,8 @@ AGWPE branch does. The test accepts either.
 > `send_ax25_frame(port, my_callsign, VERSIONFRM, path_txt, data_txt)`.
 > The digipeater field of the transmitted AX.25 frame is therefore built
 > from uninitialized stack memory. That is undefined behavior: the frame
-> can carry random digipeaters. A path element of 15 or more characters
-> also overflows `temp[15]` in `send_ax25_frame()`.
+> can carry random digipeaters, or be dropped if `send_ax25_frame()`
+> rejects a garbage path element as not a valid callsign.
 >
 > No current caller hits this: the only `type == 1` caller, igate.c,
 > sends to NET_STREAM ports only. Any new caller that sends raw data to

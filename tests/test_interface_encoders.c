@@ -119,17 +119,66 @@ static int test_callsign_lowercase(void)
 }
 
 /*
- * Verifies: SSIDs outside 0-15 cannot be encoded in the 4-bit field.
- * Source:   [AX25 §3.12].
- * Note:     Mapping them to SSID 0 is Xastir's choice.
+ * Verifies: fix_up_callsign() returns -1 for a value that can't be encoded
+ *           and leaves the buffer unencoded.
+ */
+static int check_callsign_rejected(const char *in, const char *msg)
+{
+  unsigned char buf[16];
+
+  snprintf((char *)buf, sizeof(buf), "%s", in);
+  H_ASSERT_INT(-1, fix_up_callsign(buf, sizeof(buf)), msg);
+  TEST_ASSERT(strlen((char *)buf) == strlen(in), msg);
+  return 0;
+}
+
+/*
+ * Verifies: SSIDs outside 0-15, or that aren't a number, are rejected.  A
+ *           dash with nothing after it still means SSID 0.
+ * Source:   [AX25 §3.12] (4-bit SSID field).
  */
 static int test_callsign_bad_ssid(void)
 {
   static const unsigned char e[7] = {0x9C, 0x60, 0x86, 0x82, 0x98, 0x98, 0x60};
-  if (check_callsign("N0CALL-16", e, "SSID 16 forced to 0")) return 1;
-  if (check_callsign("N0CALL-99", e, "SSID 99 forced to 0")) return 1;
+  if (check_callsign_rejected("N0CALL-16", "SSID 16 rejected")) return 1;
+  if (check_callsign_rejected("N0CALL-99", "SSID 99 rejected")) return 1;
+  if (check_callsign_rejected("N0CALL-015", "three-digit SSID rejected")) return 1;
+  if (check_callsign_rejected("N0CALL-X", "non-numeric SSID rejected")) return 1;
+  if (check_callsign_rejected("WIDE1-1WIDE2-1", "missing comma rejected")) return 1;
   if (check_callsign("N0CALL-", e, "dangling dash -> SSID 0")) return 1;
-  TEST_PASS("fix_up_callsign maps out-of-range SSIDs to 0");
+  TEST_PASS("fix_up_callsign rejects invalid SSIDs");
+}
+
+/*
+ * Verifies: Trailing whitespace is ignored, so a path typed as
+ *           "WIDE1-1 ,WIDE2-1" encodes as it did before the SSID check.
+ * Source:   Xastir's choice.
+ */
+static int test_callsign_trailing_space(void)
+{
+  static const unsigned char wide[7] = {0xAE, 0x92, 0x88, 0x8A, 0x62, 0x40, 0x62};
+  static const unsigned char call[7] = {0x9C, 0x60, 0x86, 0x82, 0x98, 0x98, 0x60};
+  if (check_callsign("WIDE1-1 ", wide, "space after SSID")) return 1;
+  if (check_callsign("WIDE1-1\r", wide, "CR after SSID")) return 1;
+  if (check_callsign("WIDE1-1 \t", wide, "space and tab after SSID")) return 1;
+  if (check_callsign("N0CALL ", call, "space after 6-char call")) return 1;
+  if (check_callsign_rejected("WIDE1-1 X", "text after the space still rejected")) return 1;
+  TEST_PASS("fix_up_callsign ignores trailing whitespace");
+}
+
+/*
+ * Verifies: A callsign part longer than six characters is rejected rather
+ *           than overflowing the encoder or being cut to six characters.
+ * Source:   [AX25 §3.12] (six-character callsign field).
+ */
+static int test_callsign_too_long(void)
+{
+  if (check_callsign_rejected("ABCDEFG", "7-char call rejected")) return 1;
+  if (check_callsign_rejected("ABCDEFG-1", "7-char call with SSID rejected")) return 1;
+  if (check_callsign_rejected("ABCDEFGHI", "9-char call rejected")) return 1;
+  if (check_callsign_rejected("WIDEWIDE2-1", "8-char call rejected")) return 1;
+  if (check_callsign_rejected("ABCDEFGHIJKLMNO", "15-char call rejected")) return 1;
+  TEST_PASS("fix_up_callsign rejects callsigns longer than 6 characters");
 }
 
 /*
@@ -294,6 +343,43 @@ static int test_ax25_tx_gates(void)
   send_ax25_frame(0, "N7ABC-9", "APZTST", "", "!x\r");
   H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "global transmit_disable sends nothing");
   TEST_PASS("send_ax25_frame honours transmit gates");
+}
+
+
+/*
+ * Verifies: No frame is written when the source, destination or any path
+ *           element can't be encoded, including path elements too long for
+ *           the copy buffer.
+ * Source:   [AX25 §3.12].
+ */
+static int test_ax25_rejects_bad_address(void)
+{
+  static const char *bad_paths[] =
+  {
+    "WIDE1-1;WIDE2-1",
+    "WIDE1-1,THISELEMENTISWAYTOOLONG123456",
+    "WIDEWIDE2-1",
+    "WIDE1-1,WIDE2-16",
+    "WIDE1-1WIDE2-1",
+  };
+  unsigned char wire[64];
+  int k;
+
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  send_ax25_frame(0, "ABCDEFGHI", "APZTST", "", "!x\r");
+  H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "9-char source sends nothing");
+
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  send_ax25_frame(0, "N7ABC-9", "APZTSTAPZTSTAPZTST", "", "!x\r");
+  H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), "18-char destination sends nothing");
+
+  for (k = 0; k < (int)(sizeof(bad_paths) / sizeof(bad_paths[0])); k++)
+  {
+    h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+    send_ax25_frame(0, "N7ABC-9", "APZTST", (char *)bad_paths[k], "!x\r");
+    H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)), bad_paths[k]);
+  }
+  TEST_PASS("send_ax25_frame drops frames with invalid addresses");
 }
 
 
@@ -812,12 +898,15 @@ int main(int argc, char *argv[])
     {"callsign_short_padded", test_callsign_short_padded},
     {"callsign_lowercase", test_callsign_lowercase},
     {"callsign_bad_ssid", test_callsign_bad_ssid},
+    {"callsign_too_long", test_callsign_too_long},
+    {"callsign_trailing_space", test_callsign_trailing_space},
     {"callsign_h_bit", test_callsign_h_bit},
     {"ax25_no_path", test_ax25_no_path},
     {"ax25_two_digis", test_ax25_two_digis},
     {"ax25_used_digi_h_bit", test_ax25_used_digi_h_bit},
     {"ax25_kiss_escaping", test_ax25_kiss_escaping},
     {"ax25_tx_gates", test_ax25_tx_gates},
+    {"ax25_rejects_bad_address", test_ax25_rejects_bad_address},
     {"agwpe_m_frame", test_agwpe_m_frame},
     {"agwpe_v_frame", test_agwpe_v_frame},
     {"agwpe_eight_vias", test_agwpe_eight_vias},
