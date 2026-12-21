@@ -484,17 +484,17 @@ void dbfawk_parse_record(awk_program *rs,
     switch (finfo->type)
     {
       case FTString:
-        sprintf(qbuf,"%s=%s",finfo->name,DBFReadStringAttribute(dbf,i,finfo->num));
+        xastir_snprintf(qbuf, sizeof(qbuf),"%s=%s",finfo->name,DBFReadStringAttribute(dbf,i,finfo->num));
         break;
       case FTInteger:
-        sprintf(qbuf,"%s=%d",finfo->name,DBFReadIntegerAttribute(dbf,i,finfo->num));
+        xastir_snprintf(qbuf, sizeof(qbuf),"%s=%d",finfo->name,DBFReadIntegerAttribute(dbf,i,finfo->num));
         break;
       case FTDouble:
-        sprintf(qbuf,"%s=%f",finfo->name,DBFReadDoubleAttribute(dbf,i,finfo->num));
+        xastir_snprintf(qbuf, sizeof(qbuf),"%s=%f",finfo->name,DBFReadDoubleAttribute(dbf,i,finfo->num));
         break;
       case FTInvalid:
       default:
-        sprintf(qbuf,"%s=??",finfo->name);
+        xastir_snprintf(qbuf, sizeof(qbuf),"%s=??",finfo->name);
         break;
     }
     if (awk_exec_program(rs,qbuf,strlen(qbuf)) == 2)

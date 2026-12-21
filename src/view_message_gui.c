@@ -162,7 +162,7 @@ void view_message_print_record(Message *m_fill)
       return;
     }
 
-    sprintf(temp,"%-9s>%-9s %s:%5s %s:%c :%s\n",
+    xastir_snprintf(temp, my_size,"%-9s>%-9s %s:%5s %s:%c :%s\n",
             m_fill->from_call_sign,
             m_fill->call_sign,
             langcode("WPUPMSB013"),
@@ -747,7 +747,7 @@ void view_all_messages( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointe
     delw = XmInternAtom(XtDisplay(All_messages_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(All_messages_dialog, delw, All_messages_destroy_shell, (XtPointer)All_messages_dialog);
 
-    sprintf(temp,"%d",vm_range);
+    xastir_snprintf(temp, sizeof(temp),"%d",vm_range);
     XmTextFieldSetString(vm_dist_data,temp);
 
     switch (Read_messages_packet_data_type)

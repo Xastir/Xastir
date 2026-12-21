@@ -733,7 +733,7 @@ void Config_TNC( Widget UNUSED(w), int device_type, int config_type, int port)
 
       default:
         // "Configure TNC w/INVALID ENUM"
-        sprintf(tmp_string, langcode("WPUPCFT029"), (int)device_type);
+        xastir_snprintf(tmp_string, sizeof(tmp_string), langcode("WPUPCFT029"), (int)device_type);
         tmp = tmp_string;
         break;
     }

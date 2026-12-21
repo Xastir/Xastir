@@ -4898,7 +4898,7 @@ void Map_font_xfontsel(Widget UNUSED(widget), XtPointer clientData, XtPointer UN
   char xfontsel[70];
 
   /* invoke xfontsel -print and stick into map_font_text */
-  sprintf(xfontsel,
+  xastir_snprintf(xfontsel, sizeof(xfontsel),
           "%s -print -title \"xfontsel %d\"",
           XFONTSEL_PATH,
           fontsize);
@@ -13037,7 +13037,7 @@ void UpdateTime( XtPointer clientData, XtIntervalId UNUSED(id) )
                   {
                     fprintf(stderr,"Retrieving GPS AUX port %d\n", i);
                   }
-                  sprintf(tmp, "%c%c",
+                  xastir_snprintf(tmp, sizeof(tmp), "%c%c",
                           '\3',
                           devices[i].gps_retrieve);
 

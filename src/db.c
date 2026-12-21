@@ -16809,7 +16809,7 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
     if (debug_level & 1)
     {
       char filtered_data[MAX_LINE_SIZE+80];
-      sprintf(filtered_data,
+      xastir_snprintf(filtered_data, sizeof(filtered_data),
               "Registering data %s %s %s %s %c %d %d",
               call, path, info, origin, from, port, third_party);
       makePrintable(filtered_data);
@@ -17042,7 +17042,7 @@ void search_tracked_station(DataRow **p_tracked)
 
         if (sound_play_prox_message)
         {
-          sprintf(station_id,"%s < %.3f %s from %s",t->call_sign, distance,
+          xastir_snprintf(station_id, sizeof(station_id),"%s < %.3f %s from %s",t->call_sign, distance,
                   english_units?langcode("UNIOP00004"):langcode("UNIOP00005"),
                   curr->call_sign);
           statusline(station_id,0);
@@ -17054,30 +17054,30 @@ void search_tracked_station(DataRow **p_tracked)
           if (english_units)
           {
             if (distance < 1.0)
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign,
                       (int)(distance * 1760), langcode("SPCHSTR004"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else if ((int)((distance * 10) + 0.5) % 10)
-              sprintf(station_id, langcode("SPCHSTR008"), t->call_sign, distance,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR008"), t->call_sign, distance,
                       langcode("SPCHSTR003"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
             else
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
                       langcode("SPCHSTR003"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
           }
           else                  /* metric */
           {
             if (distance < 1.0)
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign,
                       (int)(distance * 1000), langcode("SPCHSTR002"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else if ((int)((distance * 10) + 0.5) % 10)
-              sprintf(station_id, langcode("SPCHSTR008"), t->call_sign, distance,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR008"), t->call_sign, distance,
                       langcode("SPCHSTR001"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
                       langcode("SPCHSTR001"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
           }

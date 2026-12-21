@@ -334,7 +334,7 @@ int awk_get_sym(awk_symbol *s,          /* symbol */
     case INT:
       if (s->len > 0)
       {
-        sprintf(cbuf,"%d",*((int *)s->val));
+        xastir_snprintf(cbuf, sizeof(cbuf),"%d",*((int *)s->val));
         cbl = strlen(cbuf);
         minlen = min(cbl,size-1);
         if (minlen > 0)
@@ -358,7 +358,7 @@ int awk_get_sym(awk_symbol *s,          /* symbol */
     case FLOAT:
       if (s->len > 0)
       {
-        sprintf(cbuf,"%f",*((double *)s->val));
+        xastir_snprintf(cbuf, sizeof(cbuf),"%f",*((double *)s->val));
         cbl = strlen(cbuf);
         minlen = min(cbl,size-1);
         if (minlen > 0)
