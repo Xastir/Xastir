@@ -34,6 +34,16 @@ AT_KEYWORDS([interface wire encoders ax25])
 AT_CHECK([test_interface_encoders callsign_bad_ssid], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([interface encoder: callsign too long])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_too_long], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign trailing space])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_trailing_space], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([interface encoder: callsign h bit])
 AT_KEYWORDS([interface wire encoders ax25])
 AT_CHECK([test_interface_encoders callsign_h_bit], [0], [ignore], [ignore])
@@ -62,6 +72,11 @@ AT_CLEANUP
 AT_SETUP([interface encoder: ax25 tx gates])
 AT_KEYWORDS([interface wire encoders ax25 gate])
 AT_CHECK([test_interface_encoders ax25_tx_gates], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: ax25 rejects bad address])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders ax25_rejects_bad_address], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([interface encoder: agwpe m frame])
