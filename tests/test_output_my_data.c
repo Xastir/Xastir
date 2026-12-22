@@ -762,10 +762,39 @@ static int test_agwpe_default_overrides_igate(void)
 }
 
 /*
+ * Verifies: "DIRECT PATH" sends an 'M' (unproto, no vias) frame whose data
+ *           field is exactly the info field.
+ * Source:   [AGWPE] ('M' = unproto without vias, 'V' = 1-8 vias), [AX25 §3.12]
+ *           (an empty callsign is not a valid address).
+ */
+static int test_agwpe_direct_path_m_frame(void)
+{
+  agwpe_frame_t f[4];
+  unsigned char raw[1024];
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  if (h_wire_agwpe(0, f, 4, raw, sizeof(raw)) != 1)
+  {
+    fprintf(stderr, "FAIL: expected exactly one valid AGWPE frame "
+            "(an empty via slot is rejected by the decoder)\n");
+    return 1;
+  }
+  H_ASSERT_INT('M', f[0].kind, "AGWPE kind 'M' (no vias)");
+  H_ASSERT_INT(0xF0, f[0].pid, "PID");
+  H_ASSERT_STR(H_CALL, f[0].from, "From");
+  H_ASSERT_STR(H_TOCALL, f[0].to, "To");
+  H_ASSERT_INT((int)strlen(MSG), (int)f[0].data_len, "DataLen = info only");
+  H_ASSERT_MEM(MSG, (int)strlen(MSG), f[0].data, (int)f[0].data_len, "data field");
+  if (check_msg(MSG)) return 1;
+  TEST_PASS("AGWPE DIRECT PATH sends an 'M' frame");
+}
+
+/*
  * Verifies: On an AGWPE port "DIRECT PATH" beats the igate path: the frame is
  *           byte for byte the one sent without an igate path.
- * Source:   Xastir behavior (no spec rule). The frame itself is bug 2 in
- *           KNOWN_BUGS_interface.md (quirk_agwpe_direct_sends_empty_via).
+ * Source:   Xastir behavior (no spec rule). The frame itself is checked by
+ *           agwpe_direct_path_m_frame.
  */
 static int test_agwpe_direct_overrides_igate(void)
 {
@@ -803,37 +832,6 @@ static int test_quirk_agwpe_igate_warns_when_overridden(void)
   H_ASSERT_INT(1, h_popup_n, "one warning");
   H_ASSERT_STR("WPUPCFT046", h_popup[0].a, "igate path warning title");
   TEST_PASS("QUIRK: AGWPE igate path warning raised though a custom path is sent");
-}
-
-/*
- * Verifies: CURRENT (wrong) AGWPE bytes for DIRECT PATH.
- * Source:   [AGWPE] (a 'V' frame should carry 1-8 real vias; no vias means an
- *           'M' frame).
- * Note:     Kept so a refactor cannot change it silently. See
- *           bug_agwpe_direct_path_m_frame and KNOWN_BUGS_interface.md, bug 2.
- */
-static int test_quirk_agwpe_direct_sends_empty_via(void)
-{
-  /* "DIRECT PATH" passes an empty (non-NULL) path to send_agwpe_packet(),
-   * which then builds a 'V' frame with ONE EMPTY via slot instead of an
-   * 'M' frame.  aprs_wire's strict decoder rejects that, so check bytes. */
-  unsigned char raw[512];
-  int n;
-  int i;
-
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
-  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
-  n = h_wire(0, raw, sizeof(raw));
-  H_ASSERT_INT(36 + 1 + 10 + (int)strlen(MSG), n, "frame length");
-  H_ASSERT_INT('V', raw[4], "frame kind 'V'");
-  H_ASSERT_INT(1 + 10 + (int)strlen(MSG), raw[28] | (raw[29] << 8), "DataLen");
-  H_ASSERT_INT(1, raw[36], "via count 1");
-  for (i = 37; i < 47; i++)
-  {
-    H_ASSERT_INT(0, raw[i], "empty via slot");
-  }
-  H_ASSERT_MEM(MSG, (int)strlen(MSG), &raw[47], n - 47, "info");
-  TEST_PASS("QUIRK: AGWPE DIRECT PATH sends 'V' frame with one empty via");
 }
 
 
@@ -1227,39 +1225,6 @@ static int test_quirk_decode_string_raw_spider(void)
 /* ------------------------------------------------------------------ */
 
 /*
- * BUG 2: AGWPE "DIRECT PATH" sends a 'V' frame with one empty via.
- *
- * Verifies: a packet sent with no digipeaters goes to AGWPE as an 'M'
- * (unproto, no vias) frame whose data field is exactly the info field.
- * Source: [AGWPE] 'M' = unproto without via calls, 'V' = unproto with a
- * via count of 1-8 followed by 10-byte callsign slots; an empty callsign
- * is not a valid AX.25 address [AX25 §3.12].
- * Currently pinned as quirk_agwpe_direct_sends_empty_via.
- */
-static int test_bug_agwpe_direct_path_m_frame(void)
-{
-  agwpe_frame_t f[4];
-  unsigned char raw[1024];
-
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
-  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
-  if (h_wire_agwpe(0, f, 4, raw, sizeof(raw)) != 1)
-  {
-    fprintf(stderr, "FAIL: expected exactly one valid AGWPE frame "
-            "(an empty via slot is rejected by the decoder)\n");
-    return 1;
-  }
-  H_ASSERT_INT('M', f[0].kind, "AGWPE kind 'M' (no vias)");
-  H_ASSERT_INT(0xF0, f[0].pid, "PID");
-  H_ASSERT_STR(H_CALL, f[0].from, "From");
-  H_ASSERT_STR(H_TOCALL, f[0].to, "To");
-  H_ASSERT_INT((int)strlen(MSG), (int)f[0].data_len, "DataLen = info only");
-  H_ASSERT_MEM(MSG, (int)strlen(MSG), f[0].data, (int)f[0].data_len, "data field");
-  if (check_msg(MSG)) return 1;
-  TEST_PASS("AGWPE DIRECT PATH sends an 'M' frame");
-}
-
-/*
  * BUG 3: raw (type 1) data on a KISS port uses an uninitialized path.
  *
  * Verifies: when output_my_data() wraps raw/third-party data in an AX.25
@@ -1358,9 +1323,9 @@ int main(int argc, char *argv[])
     {"quirk_agwpe_igate_display_empty_path", test_quirk_agwpe_igate_display_empty_path},
     {"agwpe_custom_overrides_igate", test_agwpe_custom_overrides_igate},
     {"agwpe_default_overrides_igate", test_agwpe_default_overrides_igate},
+    {"agwpe_direct_path_m_frame", test_agwpe_direct_path_m_frame},
     {"agwpe_direct_overrides_igate", test_agwpe_direct_overrides_igate},
     {"quirk_agwpe_igate_warns_when_overridden", test_quirk_agwpe_igate_warns_when_overridden},
-    {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},
     {"raw_net", test_raw_net},
     {"raw_tnc", test_raw_tnc},
     {"quirk_raw_display_gets_our_header", test_quirk_raw_display_gets_our_header},
@@ -1382,7 +1347,6 @@ int main(int argc, char *argv[])
     {"quirk_decode_string_tnc_form", test_quirk_decode_string_tnc_form},
     {"quirk_decode_string_spider_form", test_quirk_decode_string_spider_form},
     {"quirk_decode_string_raw_spider", test_quirk_decode_string_raw_spider},
-    {"bug_agwpe_direct_path_m_frame", test_bug_agwpe_direct_path_m_frame},
     {"bug_raw_kiss_uninitialized_path", test_bug_raw_kiss_uninitialized_path},
     {NULL, NULL}
   };

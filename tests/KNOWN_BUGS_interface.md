@@ -17,7 +17,6 @@ suite's job is to pin current behavior before the refactor described in
 
 | # | Bug | Expected-fail test | Reachable today? |
 |---|-----|--------------------|------------------|
-| 2 | AGWPE "DIRECT PATH" sends a 'V' frame with one empty via | `test_output_my_data bug_agwpe_direct_path_m_frame` | Yes |
 | 3 | Raw (type 1) data on a KISS port uses an uninitialized path | `test_output_my_data bug_raw_kiss_uninitialized_path` | No current caller |
 | 4 | Compressed weather posits put the wind in the text instead of the `cs` bytes | `test_output_my_aprs_data bug_wx_compressed_wind_in_cs` | Yes |
 | 5 | `relay_digipeat()` (db.c) sends AGWPE digipeats to the wrong radio port | None ([why](#how-it-was-verified)) | Only by editing the config file |
@@ -37,111 +36,10 @@ the bug has been fixed. To retire a bug:
 3. Remove its section from this file.
 4. Some bugs also have a test that pins today's wrong bytes; update or
    delete it in the same change:
-   - bug 2: `quirk_agwpe_direct_sends_empty_via`
    - bug 4: `wx_compressed` and `wx_zulu_compressed`
 
 Line numbers below refer to `src/interface.c` and `src/db.c` at commit
 `6fe028c3`.
-
----
-
-## Bug 2: AGWPE "DIRECT PATH" sends a 'V' frame with one empty via
-
-### Details
-
-In `output_my_data()`, the AGWPE branch handles `path == "DIRECT PATH"` by
-setting `path_txt[0] = '\0'` (around line 8390). The code is marked
-`// TEST THIS TO SEE IF IT WORKS ON AGWPE TO HAVE NO PATH`. It then
-always passes `path_txt` to `send_agwpe_packet()` (line 8427).
-
-`send_agwpe_packet()` only builds an 'M' (unproto, no vias) frame when
-`Path == NULL`. Given a non-NULL empty string, it builds a 'V' frame with:
-
-```
-data[0]      = 0x01           via count 1
-data[1..10]  = 00 00 ... 00   one empty callsign slot
-data[11..]   = info
-```
-
-The AGWPE API defines 'V' frames as carrying 1–8 real via callsigns, and an
-empty callsign isn't a valid AX.25 address. Depending on the AGWPE version
-or the compatible server (Dire Wolf, ldsped, UZ7HO SoundModem…), this frame
-is either:
-
-- rejected,
-- sent with a blank digipeater field, which produces an invalid AX.25
-  frame, or
-- treated as having no vias.
-
-What the user asked for ("send direct, no digipeaters") isn't reliably
-what goes over the air.
-
-KISS and command-mode TNC ports handle "DIRECT PATH" correctly: no
-digipeaters, and `UNPROTO <tocall>` without `VIA`.
-
-### When it happens
-
-Sending a message or query with the path set to "DIRECT PATH" (Send
-Message dialog, `messages_gui.c`) while an AGWPE interface is enabled for
-transmit.
-
-### How the test detects it
-
-`bug_agwpe_direct_path_m_frame` sends a message with "DIRECT PATH" on an
-AGWPE port. It expects one valid 'M' frame whose DataLen equals the message
-length. The strict AGWPE decoder in `tests/aprs_wire.c` rejects the current
-frame ("via 1 '' is not a valid callsign").
-
-`quirk_agwpe_direct_sends_empty_via` pins today's exact bytes. Delete it
-when this is fixed.
-
-### Suggested fix
-
-In the AGWPE branch of `output_my_data()`, pass `NULL` when the path is
-empty:
-
-```c
-send_agwpe_packet(port, ..., path_txt[0] ? (unsigned char *)path_txt : NULL, ...);
-```
-
-An alternative is to make `send_agwpe_packet()` treat `Path[0] == '\0'` like
-`Path == NULL`. That would also protect the other callers.
-
-### GitHub issue
-
-**Title:** AGWPE: "DIRECT PATH" sends a 'V' frame with an empty via instead of an 'M' frame
-
-**Body:**
-
-> When a message is sent with path "DIRECT PATH" on an AGWPE interface,
-> `output_my_data()` sets `path_txt` to an empty string and passes it to
-> `send_agwpe_packet()`. That function only builds an 'M' (no-via) frame
-> when `Path == NULL`. For an empty non-NULL path it builds a 'V' frame
-> with via count 1 and a 10-byte all-NUL callsign:
->
-> ```
-> 'V' frame, DataLen = 11 + len(info)
-> 01 | 00 00 00 00 00 00 00 00 00 00 | :WB7XYZ   :Hello{01
-> ```
->
-> An empty callsign isn't a valid AX.25 digipeater. Depending on the AGWPE
-> implementation, the packet is dropped, sent with a blank digipeater, or
-> sent direct. The source already has a note:
-> `// TEST THIS TO SEE IF IT WORKS ON AGWPE TO HAVE NO PATH`.
-> KISS and TNC ports handle DIRECT PATH correctly.
->
-> **To reproduce:** enable an AGWPE interface and send a message with
-> path "DIRECT PATH". This is covered by the expected-fail test
-> `test_output_my_data bug_agwpe_direct_path_m_frame`.
->
-> **Expected:** an AGWPE 'M' frame (unproto, no vias) whose data is exactly
-> the info field.
->
-> **Suggested fix:** pass `NULL` as the path to `send_agwpe_packet()` when
-> `path_txt` is empty, or treat an empty path as NULL inside
-> `send_agwpe_packet()`.
->
-> Found by the interface.c regression suite (tests/KNOWN_BUGS_interface.md, bug 2).
 
 ---
 
@@ -648,12 +546,6 @@ order on every port:
 Tests: `agwpe_custom_overrides_igate`, `agwpe_default_overrides_igate`,
 `agwpe_direct_overrides_igate`. No current caller noticed the change:
 callers that set `use_igate_path` pass no path.
-
-### Q13. AGWPE "DIRECT PATH" bytes
-**Test:** `quirk_agwpe_direct_sends_empty_via`
-
-This test pins the exact bytes of **bug 2** above (a 'V' frame with one
-empty via). Delete it when bug 2 is fixed.
 
 ### Q14. Raw (igated) data display line gets our header prepended
 **Test:** `quirk_raw_display_gets_our_header`
