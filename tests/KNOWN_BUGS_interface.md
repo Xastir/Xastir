@@ -16,7 +16,6 @@ suite's job is to pin current behavior before the refactor described in
 
 | # | Bug | Expected-fail test | Reachable today? |
 |---|-----|--------------------|------------------|
-| 3 | Raw (type 1) data on a KISS port uses an uninitialized path | `test_output_my_data bug_raw_kiss_uninitialized_path` | No current caller |
 | 4 | Compressed weather posits put the wind in the text instead of the `cs` bytes | `test_output_my_aprs_data bug_wx_compressed_wind_in_cs` | Yes |
 
 Run them with:
@@ -37,105 +36,6 @@ the bug has been fixed. To retire a bug:
    - bug 4: `wx_compressed` and `wx_zulu_compressed`
 
 Line numbers below refer to `src/interface.c` at commit `6fe028c3`.
-
----
-
-## Bug 3: raw (type 1) data on a KISS port uses an uninitialized path
-
-### Details
-
-`output_my_data()` declares `char path_txt[MAX_LINE_SIZE+5];` (line 8020)
-without initializing it. `path_txt` is only filled in by the
-`if (type == 0)` block, which builds the TNC headers. For `type == 1` (raw
-data, "probably igating something", line 8315) that block is skipped.
-
-The KISS branch then calls:
-
-```c
-send_ax25_frame(port, my_callsign, VERSIONFRM, path_txt, data_txt);   // line 8343
-```
-
-so the AX.25 digipeater list is built from whatever bytes were on the
-stack. That is undefined behavior. What happens depends on those bytes:
-
-- **Garbage on the air.** If the bytes parse as valid callsigns, the
-  frame is sent with random digipeaters, or too many of them.
-- **Frame silently dropped.** If any element isn't a valid callsign,
-  `send_ax25_frame()` rejects it and the frame is never sent. That's
-  safe, because it no longer overflows a buffer, but the packet is lost.
-  The only sign is one message on stderr.
-
-Either way the packet is wrong, so both outcomes are part of this bug.
-The fix is to initialize `path_txt` (or skip the KISS path for raw
-data). The bounds check in `send_ax25_frame()` only limits the damage.
-
-The AGWPE branch isn't affected, because it picks its own path. Command-mode
-TNC ports aren't affected either, because they write raw data without a
-header.
-
-### When it happens
-
-No current caller reaches it. The only `type == 1` caller
-(`igate.c`, RF→Internet gating) passes only `DEVICE_NET_STREAM` ports.
-It's a latent bug: any future caller that sends raw data to all ports
-(`incoming_port == -1`) or to a KISS port triggers it. One example would be
-gating third-party traffic to RF through `output_my_data(..., 1, ...)`.
-
-### How the test detects it
-
-Undefined behavior can't be tested directly, so
-`bug_raw_kiss_uninitialized_path` makes it repeatable:
-
-1. Just before calling `output_my_data()` from the same stack frame, it
-   fills the stack with the repeating string `"BAD,BAD,…,BAD\0"`
-   (`h_poison_stack()` in `interface_harness.c`).
-2. It repeats this at every alignment of the pattern. That guarantees
-   `path_txt` holds pattern bytes rather than happening to start on the NUL.
-3. It then requires one valid AX.25 UI frame whose path is either empty or
-   the port's unproto path, and whose info field is the raw data unchanged.
-
-Today the frame comes out with "BAD" digipeaters, or with more than 8 of
-them, and fails to decode.
-
-### Suggested fix
-
-Initialize `path_txt[0] = '\0';` at the top of `output_my_data()`, next to
-`data_txt_save[0] = '\0';`. Then decide deliberately what path raw frames
-should use on KISS ports: no path, or `select_unproto_path(port)` as the
-AGWPE branch does. The test accepts either.
-
-### GitHub issue
-
-**Title:** output_my_data(): raw (type 1) packets on KISS ports are sent with an uninitialized digipeater path
-
-**Body:**
-
-> In `output_my_data()` (src/interface.c), `path_txt` is a local array that
-> only gets filled in when `type == 0`. For raw data (`type == 1`) the KISS
-> branch still calls
-> `send_ax25_frame(port, my_callsign, VERSIONFRM, path_txt, data_txt)`.
-> The digipeater field of the transmitted AX.25 frame is therefore built
-> from uninitialized stack memory. That is undefined behavior: the frame
-> can carry random digipeaters, or be dropped if `send_ax25_frame()`
-> rejects a garbage path element as not a valid callsign.
->
-> No current caller hits this: the only `type == 1` caller, igate.c,
-> sends to NET_STREAM ports only. Any new caller that sends raw data to
-> all ports, or to a KISS port, would.
->
-> **To reproduce:** call `output_my_data("}W1AW>APRS,TCPIP,N0CALL*::...",
-> -1, 1, 0, 0, NULL)` with a KISS TNC enabled. This is covered by the
-> expected-fail test `test_output_my_data bug_raw_kiss_uninitialized_path`,
-> which pre-fills the stack so the garbage path is reproducible.
->
-> **Expected:** the frame uses a path Xastir chose (none, or the port's
-> unproto path), never leftover stack contents.
->
-> **Suggested fix:** set `path_txt[0] = '\0';` at the start of
-> `output_my_data()`, and decide explicitly which path raw frames should use
-> on KISS ports.
->
-> Found by the interface.c regression suite (tests/KNOWN_BUGS_interface.md, bug 3).
 
 ---
 
