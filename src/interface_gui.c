@@ -9056,6 +9056,7 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
         temp = xastir_xmstring_unparse(list[x - 1]);
         if (temp == NULL)
         {
+          found=0; // clear found just for good measure.
           break;
         }
       }
