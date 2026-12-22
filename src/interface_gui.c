@@ -6372,16 +6372,13 @@ Widget Sql_Database_errormessage_data;   // display most recent error message on
 void Sql_Database_set_defaults_mysql(Widget widget, XtPointer clientData,  XtPointer callData)
 {
   XmString cb_item;
-  //cb_item = XmStringCreateLtoR("MySQL (lat/long)", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL][0], XmFONTLIST_DEFAULT_TAG);
-  //cb_item = XmStringCreateLtoR("MySQL (spatial)", XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL][0]);
 #ifdef HAVE_MYSQL_SPATIAL
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL_SPATIAL][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL_SPATIAL][0]);
 #endif /* HAVE_MYSQL_SPATIAL */
   XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
   XmStringFree(cb_item);
-  //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
   XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
   XmStringFree(cb_item);
   XmToggleButtonSetState(Sql_Database_active_on_startup,TRUE,FALSE);
@@ -6408,12 +6405,10 @@ void Sql_Database_set_defaults_mysql(Widget widget, XtPointer clientData,  XtPoi
 void Sql_Database_set_defaults_postgis(Widget widget, XtPointer clientData,  XtPointer callData)
 {
   XmString cb_item;
-  //cb_item = XmStringCreateLtoR("Postgres/Postgis", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_POSTGIS][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_POSTGIS][0]);
   XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
   XmStringFree(cb_item);
-  //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
   XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
   XmStringFree(cb_item);
   XmToggleButtonSetState(Sql_Database_active_on_startup,TRUE,FALSE);
@@ -6774,15 +6769,12 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // Combo box to pick dbms
     cb_items [0] = (XmString *) XtMalloc ( sizeof (XmString) * 4 );
     // Combo box items are defined by xastir_dbms_type, defined in db_gis.c
-    cb_items[0][0] = XmStringCreateLtoR( &xastir_dbms_type[1][0], XmFONTLIST_DEFAULT_TAG);
-    cb_items[0][1] = XmStringCreateLtoR( &xastir_dbms_type[2][0], XmFONTLIST_DEFAULT_TAG);
-    cb_items[0][2] = XmStringCreateLtoR( &xastir_dbms_type[3][0], XmFONTLIST_DEFAULT_TAG);
+    cb_items[0][0] = xastir_xmstring_generate(&xastir_dbms_type[1][0]);
+    cb_items[0][1] = xastir_xmstring_generate(&xastir_dbms_type[2][0]);
+    cb_items[0][2] = xastir_xmstring_generate(&xastir_dbms_type[3][0]);
     // mysql
-    //cb_items[0][0] = XmStringCreateLtoR("MySQL (lat/long)", XmFONTLIST_DEFAULT_TAG);
     // postgresql
-    //cb_items[0][1] = XmStringCreateLtoR("Postgres/Postgis", XmFONTLIST_DEFAULT_TAG);
     // mysql with spatial extensions
-    //cb_items[0][2] = XmStringCreateLtoR("MySQL (spatial)", XmFONTLIST_DEFAULT_TAG);
     cb_items[0][3] = NULL;
     Sql_Database_dbms_data = XtVaCreateManagedWidget("select dbms", xmComboBoxWidgetClass, form,
                              XmNtopAttachment,     XmATTACH_FORM,
@@ -6815,13 +6807,13 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // *** when localizing these strings propagate the localizations to
     // the set default functions above and to constants for picklist
     // selection recognition.  ***
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,1,1);
     //XmStringFree(cb_item);
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_POSTGIS][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_POSTGIS][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,2,1);
     //XmStringFree(cb_item);
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL_SPATIAL][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL_SPATIAL][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,3,1);
     //XmStringFree(cb_item);
 
@@ -6859,24 +6851,23 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // ?or some other form of key-value pairs?
 
     // simple
-    //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-    cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+    cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
     XmComboBoxAddItem(Sql_Database_schema_type_data,cb_item,1,1);
     XmStringFree(cb_item);
 
     /* not yet implemented
             // aprs world
-            cb_item = XmStringCreateLtoR("APRSWorld", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("APRSWorld");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
 
             // full
-            cb_item = XmStringCreateLtoR("Xastir - full", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("Xastir - full");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
 
             // cad
-            cb_item = XmStringCreateLtoR("Xastir - CAD", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("Xastir - CAD");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
     */
@@ -7324,12 +7315,12 @@ void Config_sql_Database( Widget w, int config_type, int port)
       begin_critical_section(&devices_lock, "interface_gui.c:Config_sql_Database" );
 
       // *** need to look up localized string for database_type ***
-      cb_item = XmStringCreateLtoR(&xastir_dbms_type[devices[Sql_Database_port].database_type][0], XmFONTLIST_DEFAULT_TAG);
+      cb_item = xastir_xmstring_generate(&xastir_dbms_type[devices[Sql_Database_port].database_type][0]);
       XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
       XmComboBoxSetItem(Sql_Database_dbms_data,cb_item);
       XmStringFree(cb_item);
 
-      cb_item = XmStringCreateLtoR(&xastir_schema_type[devices[Sql_Database_port].database_schema_type][0], XmFONTLIST_DEFAULT_TAG);
+      cb_item = xastir_xmstring_generate(&xastir_schema_type[devices[Sql_Database_port].database_schema_type][0]);
       XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
       XmComboBoxSetItem(Sql_Database_schema_type_data,cb_item);
       XmStringFree(cb_item);
@@ -8519,7 +8510,7 @@ void modify_device_list(int option, int port)
               break;
           }
           /* look at list data (Must be "Device" port#) */
-          XmListAddItem(control_iface_list, str_ptr = XmStringCreateLtoR(temp,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(control_iface_list, str_ptr = xastir_xmstring_generate(temp),n++);
 
           XmStringFree(str_ptr);
           break;
@@ -8645,7 +8636,7 @@ void modify_device_list(int option, int port)
               break;
           }
           /* look at list data (Must be "Device" port#) */
-          XmListAddItem(control_iface_list, str_ptr = XmStringCreateLtoR(temp,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(control_iface_list, str_ptr = xastir_xmstring_generate(temp),n++);
           XmStringFree(str_ptr);
           break;
 
@@ -8691,10 +8682,8 @@ void update_interface_list(void)
 void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData) )
 {
   char *what = (char *)clientData;
-  int x,i,do_w;
-  char *temp;
+  int do_w;
   /*char temp2[100];*/
-  XmString *list;
   int port;
   int found;
 
@@ -8702,23 +8691,7 @@ void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData)
   found=0;
   do_w=atoi(what);
 
-  /* get option selected */
-  XtVaGetValues(interface_type_list,
-                XmNitemCount,&i,
-                XmNitems,&list,
-                NULL);
-
-  for (x=1; x<=i; x++)
-  {
-    if (XmListPosSelected(interface_type_list,x))
-    {
-      found=x;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-      {
-        x=i+1;
-      }
-    }
-  }
+  found = xastir_selected_list_position(interface_type_list);
 
   /* if selection was made */
   if (found)
@@ -8889,7 +8862,6 @@ void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData)
 
     }
     /*fprintf(stderr,"SELECTION is %s\n",temp);*/
-    XtFree(temp);
   }
 }
 
@@ -9002,7 +8974,7 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
         n=1;
         for (i=1; i<MAX_IFACE_DEVICE_TYPES; i++)
         {
-          XmListAddItem(interface_type_list, str_ptr = XmStringCreateLtoR(dtype[i].device_name,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(interface_type_list, str_ptr = xastir_xmstring_generate(dtype[i].device_name),n++);
           XmStringFree(str_ptr);
         }
         button_add = XtVaCreateManagedWidget(langcode("UNIOP00007"),xmPushButtonGadgetClass, form,
@@ -9077,15 +9049,14 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
                     XmNitems,&list,
                     NULL);
 
-      for (x=1; x<=i; x++)
+      x = xastir_selected_list_position(control_iface_list);
+      found = (x != 0);
+      if (found)
       {
-        if(XmListPosSelected(control_iface_list,x))
+        temp = xastir_xmstring_unparse(list[x - 1]);
+        if (temp == NULL)
         {
-          found=1;
-          if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-          {
-            x=i+1;
-          }
+          break;
         }
       }
 
@@ -9096,6 +9067,8 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
         if (2 != sscanf(temp,"%49s %d",temp2,&port))
         {
           fprintf(stderr,"interface_option:sscanf parsing error\n");
+          XtFree(temp);
+          break;
         }
         if(do_w==1)
         {
@@ -9367,15 +9340,15 @@ void start_stop_interface( Widget UNUSED(widget), XtPointer clientData,  XtPoint
                 XmNitems,&list,
                 NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(control_iface_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(control_iface_list,x))
+    temp = xastir_xmstring_unparse(list[x - 1]);
+    if (temp == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-      {
-        x=i+1;
-      }
+      busy_cursor(appshell);
+      return;
     }
   }
 
@@ -9393,6 +9366,9 @@ void start_stop_interface( Widget UNUSED(widget), XtPointer clientData,  XtPoint
     if (2 != sscanf(temp,"%49s %d",temp2,&port))
     {
       fprintf(stderr,"start_stop_interface:sscanf parsing error\n");
+      XtFree(temp);
+      busy_cursor(appshell);
+      return;
     }
     /*fprintf(stderr,"Port to change %d\n",port);*/
     do_w = atoi(which);

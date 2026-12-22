@@ -242,7 +242,7 @@ void popup_message_always(char *banner, char *message)
 
       xastir_snprintf(pw[i].name,10,"%9d",i%1000);
 
-      msg_str=XmStringCreateLtoR(message,XmFONTLIST_DEFAULT_TAG);
+      msg_str=xastir_xmstring_generate(message);
       XtVaSetValues(pw[i].popup_message_data,XmNlabelString,msg_str,NULL);
       XmStringFree(msg_str);
 

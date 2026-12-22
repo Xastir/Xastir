@@ -948,11 +948,11 @@ void Update_CAD_objects_list_dialog(void)
       //  If no label, use the string "<Empty Label>" instead
       if (object_ptr->label[0] == '\0')
       {
-        cb_item = XmStringCreateLtoR("<Empty Label>", XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate("<Empty Label>");
       }
       else
       {
-        cb_item = XmStringCreateLtoR(object_ptr->label, XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate(object_ptr->label);
       }
 
       XmListAddItem(list_of_existing_CAD_objects_edit,
@@ -1188,11 +1188,11 @@ void Set_CAD_object_parameters_dialog(char *area_description, CADRow *CAD_object
                      NULL);
 
     // Solid
-    cb_items[0] = XmStringCreateLtoR( langcode("CADPUD012"), XmFONTLIST_DEFAULT_TAG);
+    cb_items[0] = xastir_xmstring_generate(langcode("CADPUD012"));
     // Dashed
-    cb_items[1] = XmStringCreateLtoR( langcode("CADPUD013"), XmFONTLIST_DEFAULT_TAG);
+    cb_items[1] = xastir_xmstring_generate(langcode("CADPUD013"));
     // Double Dash
-    cb_items[2] = XmStringCreateLtoR( langcode("CADPUD014"), XmFONTLIST_DEFAULT_TAG);
+    cb_items[2] = xastir_xmstring_generate(langcode("CADPUD014"));
 
     clsd_widget = cad_line_style_data;
 
@@ -1310,23 +1310,19 @@ void Set_CAD_object_parameters_dialog(char *area_description, CADRow *CAD_object
     {
 
       case 1: // Solid
-        tempSelection = XmStringCreateLtoR( langcode("CADPUD012"),
-                                            XmFONTLIST_DEFAULT_TAG);
+        tempSelection = xastir_xmstring_generate(langcode("CADPUD012"));
         break;
 
       case 2: // Dashed
-        tempSelection = XmStringCreateLtoR( langcode("CADPUD013"),
-                                            XmFONTLIST_DEFAULT_TAG);
+        tempSelection = xastir_xmstring_generate(langcode("CADPUD013"));
         break;
 
       case 3: // Double Dash
-        tempSelection = XmStringCreateLtoR( langcode("CADPUD014"),
-                                            XmFONTLIST_DEFAULT_TAG);
+        tempSelection = xastir_xmstring_generate(langcode("CADPUD014"));
         break;
 
       default:
-        tempSelection = XmStringCreateLtoR( langcode("CADPUD013"),
-                                            XmFONTLIST_DEFAULT_TAG);
+        tempSelection = xastir_xmstring_generate(langcode("CADPUD013"));
         break;
     }
     XmComboBoxSelectItem(cad_line_style_data, tempSelection);
@@ -1718,7 +1714,11 @@ void Draw_CAD_Objects_erase_selected ( Widget w,
     {
       int no_label = 0;
 
-      XmStringGetLtoR(listItems[(x-1)],XmFONTLIST_DEFAULT_TAG,&selectedName);
+      selectedName = xastir_xmstring_unparse(listItems[(x-1)]);
+      if (selectedName == NULL)
+      {
+        continue;
+      }
 
       // Check for our own definition of no label for the CAD
       // objects, which is "<Empty Label>"
@@ -1747,6 +1747,8 @@ void Draw_CAD_Objects_erase_selected ( Widget w,
           object_ptr = object_ptr->next;
         }
       }
+
+      XtFree(selectedName);
     }
   }
 
@@ -1892,11 +1894,11 @@ void Draw_CAD_Objects_erase_dialog( Widget UNUSED(w),
       //  If no label, use the string "<Empty Label>" instead
       if (object_ptr->label[0] == '\0')
       {
-        cb_item = XmStringCreateLtoR("<Empty Label>", XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate("<Empty Label>");
       }
       else
       {
-        cb_item = XmStringCreateLtoR(object_ptr->label, XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate(object_ptr->label);
       }
 
 
@@ -2038,7 +2040,11 @@ void Show_selected_CAD_object_details ( Widget UNUSED(w),
       {
         int no_label = 0;
 
-        XmStringGetLtoR(listItems[(x-1)],XmFONTLIST_DEFAULT_TAG,&selectedName);
+        selectedName = xastir_xmstring_unparse(listItems[(x-1)]);
+        if (selectedName == NULL)
+        {
+          continue;
+        }
 
         // Check for our own definition of no label for the CAD
         // objects, which is "<Empty Label>"
@@ -2072,6 +2078,8 @@ void Show_selected_CAD_object_details ( Widget UNUSED(w),
             object_ptr = object_ptr->next;
           }
         }
+
+        XtFree(selectedName);
       }
     }
 
@@ -2202,11 +2210,11 @@ void Draw_CAD_Objects_list_dialog( Widget UNUSED(w),
       //  If no label, use the string "<Empty Label>" instead
       if (object_ptr->label[0] == '\0')
       {
-        cb_item = XmStringCreateLtoR("<Empty Label>", XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate("<Empty Label>");
       }
       else
       {
-        cb_item = XmStringCreateLtoR(object_ptr->label, XmFONTLIST_DEFAULT_TAG);
+        cb_item = xastir_xmstring_generate(object_ptr->label);
       }
 
       XmListAddItem(list_of_existing_CAD_objects_edit,

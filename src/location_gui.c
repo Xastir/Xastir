@@ -119,15 +119,14 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
   found=0;
   XtVaGetValues(location_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(location_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(location_list,x))
+    location = xastir_xmstring_unparse(list[x - 1]);
+    if (location == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&location))
-      {
-        x=i+1;
-      }
+      return;
     }
   }
   get_user_base_dir("config/locations.sys", location_file_path,
@@ -252,17 +251,16 @@ void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
   ok=0;
   XtVaGetValues(location_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(location_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(location_list,x))
+    location = xastir_xmstring_unparse(list[x - 1]);
+    if (location == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&location))
-      {
-        XmListDeletePos(location_list,x);
-        x=i+1;
-      }
+      return;
     }
+    XmListDeletePos(location_list, x);
   }
   if(found)
   {
