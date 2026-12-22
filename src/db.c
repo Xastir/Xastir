@@ -16390,7 +16390,7 @@ void relay_digipeat(char *call, char *path, char *info, int port)
   else if (devices[port].device_type == DEVICE_NET_AGWPE)
   {
     send_agwpe_packet(port, // Xastir interface port
-                      atoi(devices[port].device_host_filter_string), // AGWPE RadioPort
+                      atoi(devices[port].device_host_filter_string) - 1, // AGWPE RadioPort
                       '\0',                         // Type of frame (data)
                       (unsigned char *)call,        // source
                       (unsigned char *)destination, // destination

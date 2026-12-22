@@ -265,3 +265,12 @@ AT_KEYWORDS([db decode_ax25_line])
 AT_CHECK(["$abs_top_builddir/tests/test_db" decode_ax25_line_strips_crlf], [0], [PASS: decode_ax25_line strips a trailing CR LF
 ])
 AT_CLEANUP
+
+# relay_digipeat() tests
+AT_BANNER([relay_digipeat() Function Tests])
+
+AT_SETUP([relay_digipeat: AGWPE radio port])
+AT_KEYWORDS([db relay_digipeat agwpe])
+AT_CHECK(["$abs_top_builddir/tests/test_db" relay_digipeat_agwpe_radio_port], [0], [PASS: relay_digipeat uses the configured AGWPE radio port
+])
+AT_CLEANUP
