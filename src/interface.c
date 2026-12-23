@@ -438,7 +438,7 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
                       agwpe_header_size);
   }
 
-  else if (Path == NULL)   // No ViaCalls, Data or login packet
+  else if (Path == NULL || Path[0] == '\0')   // No ViaCalls, Data or login packet
   {
 
     if (type == 'P')
