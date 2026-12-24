@@ -288,6 +288,23 @@ char *remove_leading_spaces(char *data)
 
 
 
+// Called in a newly forked child.  The child inherits the parent's
+// handlers, which call quit() or restart() and would save the config,
+// shut down ports and remove the PID file on the parent's behalf.
+// Ctrl-C reaches every process in the group, so the child should just
+// die and leave the cleanup to the parent.
+void reset_child_signals(void)
+{
+  (void) signal(SIGHUP, SIG_DFL);
+  (void) signal(SIGINT, SIG_DFL);
+  (void) signal(SIGQUIT, SIG_DFL);
+  (void) signal(SIGTERM, SIG_DFL);
+}
+
+
+
+
+
 char *remove_trailing_spaces(char *data)
 {
   int datalen;

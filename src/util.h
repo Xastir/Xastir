@@ -72,6 +72,7 @@ extern int convert_to_xastir_coordinates (unsigned long* x,
 extern char *remove_all_spaces(char *data);
 extern char *remove_leading_spaces(char *data);
 extern char *remove_trailing_spaces(char *data);
+extern void reset_child_signals(void);
 extern char *remove_trailing_asterisk(char *data);
 extern char *remove_trailing_dash_zero(char *data);
 extern int copy_token(char *dest, size_t dest_size, const char *src);

@@ -37,6 +37,7 @@
 
 #include "xastir.h"
 #include "main.h"
+#include "util.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -65,9 +66,9 @@ pid_t play_sound(char *sound_cmd, char *soundfile)
 // This is the child process
 
 
-          // Go back to default signal handler instead of
-          // calling restart() on SIGHUP
-          (void) signal(SIGHUP,SIG_DFL);
+          // Go back to the default signal handlers instead of
+          // calling quit() or restart()
+          reset_child_signals();
 
 
           // Change the name of the new child process.  So
