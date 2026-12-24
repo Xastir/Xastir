@@ -152,6 +152,7 @@
 #endif  // SIGRET
 
 #include "xastir.h"
+#include "util.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -1371,9 +1372,9 @@ void TCP_Server(int argc, char *argv[], char *envp[])
       //
 
 
-      // Go back to default signal handler instead of calling
-      // restart() on SIGHUP
-      (void) signal(SIGHUP,SIG_DFL);
+      // Go back to the default signal handlers instead of
+      // calling quit() or restart()
+      reset_child_signals();
 
 
       /*
@@ -1823,9 +1824,9 @@ int Fork_TCP_server(int argc, char *argv[], char *envp[])
     //
 
 
-    // Go back to default signal handler instead of calling
-    // restart() on SIGHUP
-    (void) signal(SIGHUP,SIG_DFL);
+    // Go back to the default signal handlers instead of
+    // calling quit() or restart()
+    reset_child_signals();
 
 
     // Change the name of the new child process.  So far this
@@ -1942,9 +1943,9 @@ int Fork_UDP_server(int argc, char *argv[], char *envp[])
     //
 
 
-    // Go back to default signal handler instead of calling
-    // restart() on SIGHUP
-    (void) signal(SIGHUP,SIG_DFL);
+    // Go back to the default signal handlers instead of
+    // calling quit() or restart()
+    reset_child_signals();
 
     // Store parent pid
     parent_pid = getppid();
