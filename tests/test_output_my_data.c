@@ -866,6 +866,52 @@ static int test_raw_tnc(void)
 }
 
 /*
+ * Verifies: Raw data on a KISS port goes out in one valid UI frame, with the
+ *           port's unproto path as digipeaters and the data unchanged.
+ * Source:   [AX25 §3.12, §4.3.3.6], [KISS], [APRS101 ch.17] (third-party '}'
+ *           info field carried verbatim).
+ * Note:     The path used to come from an uninitialized buffer. The stack is
+ *           pre-filled with "BAD,BAD,...\0" at every alignment of the
+ *           pattern, so a leftover path is caught on every run.
+ */
+#define RAW_3RD  "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG
+#define POISON   "BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD"
+
+static int __attribute__((noinline)) raw_kiss_once(int shift)
+{
+  ax25_frame_t f[4];
+  char hdr[256];
+
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_poison_stack(POISON, shift);
+  output_my_data(RAW_3RD, -1, 1, 0, 0, NULL);
+
+  if (h_wire_kiss(0, f, 4) != 1)
+  {
+    fprintf(stderr, "FAIL: stack pattern shift %d: no single valid AX.25 frame; "
+            "the path came from uninitialized memory\n", shift);
+    return 1;
+  }
+  ax25_header_str(&f[0], hdr, sizeof(hdr));
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", hdr, "unproto path");
+  H_ASSERT_MEM(RAW_3RD "\r", (int)strlen(RAW_3RD "\r"), f[0].info, f[0].info_len,
+               "info carries the raw data unchanged");
+  return 0;
+}
+
+static int test_raw_kiss(void)
+{
+  int shift;
+
+  for (shift = 0; shift < (int)sizeof(POISON); shift++)
+  {
+    if (raw_kiss_once(shift)) return 1;
+  }
+  TEST_PASS("type 1 on KISS: sent with the port's unproto path");
+}
+
+/*
  * Verifies: Raw (type 1) data is shown in the display line wrapped in our own
  *           header with an empty path.
  * Source:   Xastir behavior. Pins quirk Q14 in KNOWN_BUGS_interface.md.
@@ -1220,69 +1266,6 @@ static int test_quirk_decode_string_raw_spider(void)
 }
 
 
-/* ------------------------------------------------------------------ */
-/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
-/* ------------------------------------------------------------------ */
-
-/*
- * BUG 3: raw (type 1) data on a KISS port uses an uninitialized path.
- *
- * Verifies: when output_my_data() wraps raw/third-party data in an AX.25
- * frame for a KISS TNC, the digipeater path is one Xastir chose (none, or
- * the port's unproto path) and never leftover stack contents, and the
- * frame is a valid UI frame carrying the data unchanged.
- * Source: [AX25 §3.12, §4.3.3.6], [KISS], [APRS101 ch.17] (third-party
- * '}' info field carried verbatim).
- *
- * How the bug is detected: path_txt[] is only filled in for type 0, so
- * for type 1 send_ax25_frame() reads whatever was on the stack.  The test
- * pre-fills the stack with "BAD,BAD,...\0" at every alignment of the
- * pattern, so the garbage path is reproducible instead of random.
- */
-#define RAW_3RD  "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG
-#define POISON   "BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD"
-
-static int __attribute__((noinline)) raw_kiss_once(int shift)
-{
-  ax25_frame_t f[4];
-  char hdr[256];
-
-  h_reset();
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
-  h_poison_stack(POISON, shift);
-  output_my_data(RAW_3RD, -1, 1, 0, 0, NULL);
-
-  if (h_wire_kiss(0, f, 4) != 1)
-  {
-    fprintf(stderr, "FAIL: stack pattern shift %d: no single valid AX.25 frame; "
-            "the path came from uninitialized memory\n", shift);
-    return 1;
-  }
-  ax25_header_str(&f[0], hdr, sizeof(hdr));
-  if (strcmp(hdr, H_CALL ">" H_TOCALL) != 0
-      && strcmp(hdr, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1") != 0)
-  {
-    fprintf(stderr, "FAIL: stack pattern shift %d: address field '%s' contains a "
-            "path Xastir never chose\n", shift, hdr);
-    return 1;
-  }
-  H_ASSERT_MEM(RAW_3RD "\r", (int)strlen(RAW_3RD "\r"), f[0].info, f[0].info_len,
-               "info carries the raw data unchanged");
-  return 0;
-}
-
-static int test_bug_raw_kiss_uninitialized_path(void)
-{
-  int shift;
-
-  for (shift = 0; shift < (int)sizeof(POISON); shift++)
-  {
-    if (raw_kiss_once(shift)) return 1;
-  }
-  TEST_PASS("raw data on KISS uses a defined path");
-}
-
-
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -1328,6 +1311,7 @@ int main(int argc, char *argv[])
     {"quirk_agwpe_igate_warns_when_overridden", test_quirk_agwpe_igate_warns_when_overridden},
     {"raw_net", test_raw_net},
     {"raw_tnc", test_raw_tnc},
+    {"raw_kiss", test_raw_kiss},
     {"quirk_raw_display_gets_our_header", test_quirk_raw_display_gets_our_header},
     {"single_port", test_single_port},
     {"all_ports", test_all_ports},
@@ -1347,7 +1331,6 @@ int main(int argc, char *argv[])
     {"quirk_decode_string_tnc_form", test_quirk_decode_string_tnc_form},
     {"quirk_decode_string_spider_form", test_quirk_decode_string_spider_form},
     {"quirk_decode_string_raw_spider", test_quirk_decode_string_raw_spider},
-    {"bug_raw_kiss_uninitialized_path", test_bug_raw_kiss_uninitialized_path},
     {NULL, NULL}
   };
 
