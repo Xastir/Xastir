@@ -288,7 +288,7 @@ static char *get_selected_country_code(Widget combo, Widget custom_text_widget, 
 
     if (selected_count > 0) {
         char *selected_text = NULL;
-        XmStringGetLtoR(selected_items[0], XmFONTLIST_DEFAULT_TAG, &selected_text);
+        selected_text = xastir_xmstring_unparse(selected_items[0]);
 
         if (selected_text) {
             // Find matching option in our array

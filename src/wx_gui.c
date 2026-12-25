@@ -278,7 +278,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: can't get socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     return;
@@ -300,7 +300,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: gethostbyname failed");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -316,7 +316,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: connect to server failed");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd);    // Close the socket
@@ -331,7 +331,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't create duplicate write socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -354,7 +354,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't send finger command to wxsvr");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)fclose(fd);
@@ -377,7 +377,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't create duplicate read socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -405,7 +405,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
 
     // Create an XmString for each line and add it to the
     // end of the list.
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
   }
@@ -432,7 +432,11 @@ void wx_alert_double_click_action( Widget widget, XtPointer UNUSED(clientData), 
   char *ptr;
 
 
-  XmStringGetLtoR(selection->item, XmFONTLIST_DEFAULT_TAG, &choice);
+  choice = xastir_xmstring_unparse(selection->item);
+  if (choice == NULL)
+  {
+    return;
+  }
   //fprintf(stderr,"Selected item %d (%s)\n", selection->item_position, choice);
 
   // Grab the first 13 characters.  Remove spaces.  This is our handle
@@ -628,7 +632,7 @@ void wx_alert_update_list(void)
                       alert->desc2,
                       alert->desc3);
 
-      item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+      item = xastir_xmstring_generate(temp);
 
       ii++;
 

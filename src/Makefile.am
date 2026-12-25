@@ -59,6 +59,7 @@ XASTIR_SRC = \
     map_WMS.c \
     messages.c messages.h \
     messages_gui.c \
+    motif_utils.c motif_utils.h \
     mgrs_utils.c mgrs_utils.h \
     mutex_utils.c mutex_utils.h \
     objects.h objects.c \

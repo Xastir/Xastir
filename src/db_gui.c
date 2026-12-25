@@ -4538,15 +4538,14 @@ void Station_info_select_destroy_shell(Widget widget, XtPointer UNUSED(clientDat
   {
     XtVaGetValues(station_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-    for (x=1; x<=i; x++)
+    x = xastir_selected_list_position(station_list);
+    found = (x != 0);
+    if (found)
     {
-      if (XmListPosSelected(station_list,x))
+      temp = xastir_xmstring_unparse(list[x - 1]);
+      if (temp == NULL)
       {
-        found=1;
-        if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-        {
-          x=i+1;
-        }
+        found = 0;
       }
     }
 
@@ -4827,13 +4826,11 @@ void Station_info(Widget w, XtPointer clientData, XtPointer UNUSED(calldata) )
                 {
                   xastir_snprintf(tactical_string, sizeof(tactical_string), "%s (%s)", p_station->call_sign,
                                   p_station->tactical_call_sign);
-                  XmListAddItem(station_list, str_ptr = XmStringCreateLtoR(tactical_string,
-                                                        XmFONTLIST_DEFAULT_TAG), (int)n++);
+                  XmListAddItem(station_list, str_ptr = xastir_xmstring_generate(tactical_string), (int)n++);
                 }
                 else
                 {
-                  XmListAddItem(station_list, str_ptr = XmStringCreateLtoR(p_station->call_sign,
-                                                        XmFONTLIST_DEFAULT_TAG), (int)n++);
+                  XmListAddItem(station_list, str_ptr = xastir_xmstring_generate(p_station->call_sign), (int)n++);
                 }
                 XmStringFree(str_ptr);
               }
