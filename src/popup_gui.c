@@ -187,7 +187,7 @@ void popup_message_always(char *banner, char *message)
                                    xmDialogShellWidgetClass, appshell,
                                    XmNdeleteResponse, XmDESTROY,
                                    XmNdefaultPosition, FALSE,
-                                   XmNtitleString,banner,
+                                   XmNtitle,banner,
 // An half-hearted attempt at fixing the problem where a popup
 // comes up extremely small.  Setting a minimum size for the popup.
                                    XmNminWidth, 220,
