@@ -48,7 +48,9 @@
 #define LON_LO    (-(122.0 + 44.18 / 60.0))
 #define LAT_HI    (47.0 + 22.938 / 60.0)
 #define LON_HI    (-(122.0 + 44.177 / 60.0))
-#define WX        "090/005g010t072r000p000P000h55b10132"
+#define WX_REST   "g010t072r000p000P000h55b10132"
+#define WX        "090/005" WX_REST
+#define WX_POS_C  "/6RF_/L&x_76C"         /* compressed, wind 090/005 in cs */
 
 static aprs_pos_t P;
 
@@ -326,14 +328,10 @@ static int test_wx_uncompressed(void)
 }
 
 /*
- * Verifies: Field order of a compressed weather posit: position, then the
- *           weather text.
+ * Verifies: Field order of a compressed weather posit: position with the wind
+ *           (converted from mph to knots) in the cs bytes, then the weather
+ *           text from the gust field on.
  * Source:   [APRS101 ch.9, ch.12].
- * Note:     This pins CURRENT bytes, which do not follow the spec. APRS101
- *           ch.12 carries wind direction and speed in the compressed cs bytes;
- *           Xastir leaves csT blank and keeps 'ddd/sss' in the text. See
- *           bug_wx_compressed_wind_in_cs (KNOWN_BUGS_interface.md, bug 4).
- *           This is opened as Issue # 412 on GitHub.
  */
 static int test_wx_compressed(void)
 {
@@ -343,8 +341,112 @@ static int test_wx_compressed(void)
   h_set_wx(WX, h_clock() - 600);
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
-  if (expect_net(0, "!/6RF_/L&x_   " WX)) return 1;
+  if (expect_net(0, "!" WX_POS_C WX_REST)) return 1;
   TEST_PASS("type 4 position + WX, compressed");
+}
+
+/*
+ * Verifies: In a complete weather report with a compressed position, the
+ * wind direction and speed are in the compressed cs bytes, and the weather
+ * text right after csT starts with the gust field ('g'), not with
+ * "ddd/sss".
+ * Source: [APRS101 ch.12] (Complete Weather Report Format with compressed
+ * lat/long: wind direction and speed are in the cs bytes), [APRS101 ch.9]
+ * (cs encoding: c = dir/4 + 33, s = log(speed+1)/log(1.08) + 33).
+ */
+static int test_wx_compressed_wind_in_cs(void)
+{
+  unsigned char wire[600];
+  char line[600], *info;
+  int n;
+
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  h_set_wx(WX, h_clock() - 600);              /* wind 090 deg, 5 */
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+
+  /* wx_compressed asserts the exact bytes.  Here, strip the APRS-IS header
+   * and decode the info field into P. */
+  n = h_wire(0, wire, (int)sizeof(wire) - 1);
+  wire[n] = '\0';
+  snprintf(line, sizeof(line), "%s", (char *)wire);
+  TEST_ASSERT(strncmp(line, NET_HDR, strlen(NET_HDR)) == 0, "APRS-IS header");
+  info = line + strlen(NET_HDR);
+  info[strcspn(info, "\r\n")] = '\0';
+  H_ASSERT_POSIT(info, &P, "info field passes APRS validator");
+
+  TEST_ASSERT(P.compressed && P.sym_code == '_', "compressed weather posit");
+  if (P.cs_kind != 1)
+  {
+    fprintf(stderr, "FAIL: cs bytes are '%c%c' (no course/speed data); "
+            "APRS101 ch.12 puts the wind direction/speed there\n", P.cs_c, P.cs_s);
+    return 1;
+  }
+  TEST_ASSERT(P.cs_course >= 88 && P.cs_course <= 92, "cs course = wind direction 090");
+  TEST_ASSERT(P.cs_speed > 3.0 && P.cs_speed < 7.0, "cs speed = wind speed 5");
+  H_ASSERT_STR("g010t072r000p000P000h55b10132", P.comment,
+               "weather text after csT starts at the gust field");
+  TEST_PASS("compressed weather posit carries the wind in cs");
+}
+
+/*
+ * Verifies: The wind, not the station's own motion or PHG, is in the cs bytes
+ *           of a compressed weather posit.
+ * Source:   [APRS101 ch.9, ch.12].
+ */
+static int test_wx_compressed_ignores_motion_and_phg(void)
+{
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  my_last_course = 180;
+  my_last_speed = 55;
+  snprintf(my_phg, sizeof(my_phg), "PHG5132");
+  h_set_wx(WX, h_clock() - 600);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  if (expect_net(0, "!" WX_POS_C WX_REST)) return 1;
+  TEST_PASS("compressed WX posit carries the wind, not our motion or PHG");
+}
+
+/*
+ * Verifies: Calm wind (000/000) is sent as direction 0, speed 0. A blank csT
+ *           would mean that there is no wind data.
+ * Source:   [APRS101 ch.9, ch.12].
+ */
+static int test_wx_compressed_calm(void)
+{
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  h_set_wx("000/000" WX_REST, h_clock() - 600);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  if (expect_net(0, "!/6RF_/L&x_!!C" WX_REST)) return 1;
+  TEST_ASSERT(P.cs_kind == 1 && P.cs_course == 0 && near(P.cs_speed, 0.0, 1e-9),
+              "cs holds direction 0, speed 0");
+  TEST_PASS("compressed WX posit with calm wind");
+}
+
+/*
+ * Verifies: With unknown wind (".../...") csT is blank, also when the station
+ *           is moving.
+ * Source:   [APRS101 ch.9] (c is a space: csT carries no data).
+ */
+static int test_wx_compressed_unknown_wind(void)
+{
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  transmit_compressed_posit = 1;
+  my_symbol = '_';
+  my_last_course = 180;
+  my_last_speed = 55;
+  h_set_wx(".../..." WX_REST, h_clock() - 600);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  if (expect_net(0, "!/6RF_/L&x_   " WX_REST)) return 1;
+  TEST_PASS("compressed WX posit with unknown wind");
 }
 
 /*
@@ -383,8 +485,6 @@ static int test_wx_zulu_uncompressed(void)
 /*
  * Verifies: Timestamped compressed weather posit field order.
  * Source:   [APRS101 ch.6, ch.9, ch.12].
- * Note:     Wind is not in cs; see wx_compressed and KNOWN_BUGS_interface.md,
- *           bug 4.
  */
 static int test_wx_zulu_compressed(void)
 {
@@ -394,7 +494,7 @@ static int test_wx_zulu_compressed(void)
   h_set_wx(WX, h_clock() - 3600);
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
-  if (expect_net(0, "@050608z/6RF_/L&x_   " WX)) return 1;
+  if (expect_net(0, "@050608z" WX_POS_C WX_REST)) return 1;
   TEST_PASS("type 5 zulu DHM + WX, compressed");
 }
 
@@ -1133,10 +1233,11 @@ static int test_wx_long_not_truncated(void)
  * Verifies: Weather data after a compressed position is not limited to the
  *           compressed position-comment length (54). With the longest
  *           weather string Xastir can hold (199 characters, wx_data[200])
- *           the info field is 1 + 13 + 199 = 213 characters, all sent.
+ *           the info field is 1 + 13 + 192 = 206 characters, all sent. The
+ *           first 7 characters, the wind, move into the cs bytes.
  * Source:   [APRS101 ch.9, ch.12].
  * Note:     The 256-character cap in the code cannot be reached: wx_data
- *           limits the info field to 219 (uncompressed) or 213 (compressed).
+ *           limits the info field to 219 (uncompressed) or 206 (compressed).
  */
 static int test_wx_long_compressed_not_truncated(void)
 {
@@ -1151,9 +1252,9 @@ static int test_wx_long_compressed_not_truncated(void)
   h_set_wx(wx, h_clock());
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
-  snprintf(info, sizeof(info), "!/6RF_/L&x_   %s", wx);
+  snprintf(info, sizeof(info), "!" WX_POS_C "%s", wx + 7);
   if (expect_net(0, info)) return 1;
-  H_ASSERT_INT(1 + 13 + 199, P.info_len, "full WX string kept");
+  H_ASSERT_INT(1 + 13 + 192, P.info_len, "full WX string kept");
   TEST_PASS("type 4 compressed WX posit is not cut at the posit limits");
 }
 
@@ -1190,14 +1291,14 @@ static int test_quirk_wx_zulu_compressed_truncated_at_61(void)
 {
   char wx[100], info[200];
 
-  snprintf(wx, sizeof(wx), "%s", WX "s000L1234");
+  snprintf(wx, sizeof(wx), "%s", WX "s000L1234#456F7890");
   output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
   transmit_compressed_posit = 1;
   my_symbol = '_';
   h_set_wx(wx, h_clock());
   h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
   output_my_aprs_data();
-  snprintf(info, sizeof(info), "@050708z/6RF_/L&x_   %s", wx);
+  snprintf(info, sizeof(info), "@050708z" WX_POS_C "%s", wx + 7);
   info[61] = '\0';
   if (expect_net(0, info)) return 1;
   TEST_PASS("QUIRK: type 5 compressed WX posit truncated to 61 chars");
@@ -1625,60 +1726,6 @@ static int test_x_spider(void)
 }
 
 
-/* ------------------------------------------------------------------ */
-/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
-/* ------------------------------------------------------------------ */
-
-/*
- * BUG 4: compressed weather posits don't carry the wind in the cs bytes.
- *
- * Verifies: in a complete weather report with a compressed position, the
- * wind direction and speed are in the compressed cs bytes, and the weather
- * text right after csT starts with the gust field ('g'), not with
- * "ddd/sss".
- * Source: [APRS101 ch.12] (Complete Weather Report Format with compressed
- * lat/long: wind direction and speed are in the cs bytes), [APRS101 ch.9]
- * (cs encoding: c = dir/4 + 33, s = log(speed+1)/log(1.08) + 33).
- * Currently pinned as wx_compressed / wx_zulu_compressed.
- */
-static int test_bug_wx_compressed_wind_in_cs(void)
-{
-  unsigned char wire[600];
-  char line[600], *info;
-  int n;
-
-  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
-  transmit_compressed_posit = 1;
-  my_symbol = '_';
-  h_set_wx(WX, h_clock() - 600);              /* wind 090 deg, 5 */
-  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
-  output_my_aprs_data();
-
-  /* No exact expected string exists (the right encoding is the bug), so
-   * strip the APRS-IS header and decode the info field into P instead. */
-  n = h_wire(0, wire, (int)sizeof(wire) - 1);
-  wire[n] = '\0';
-  snprintf(line, sizeof(line), "%s", (char *)wire);
-  TEST_ASSERT(strncmp(line, NET_HDR, strlen(NET_HDR)) == 0, "APRS-IS header");
-  info = line + strlen(NET_HDR);
-  info[strcspn(info, "\r\n")] = '\0';
-  H_ASSERT_POSIT(info, &P, "info field passes APRS validator");
-
-  TEST_ASSERT(P.compressed && P.sym_code == '_', "compressed weather posit");
-  if (P.cs_kind != 1)
-  {
-    fprintf(stderr, "FAIL: cs bytes are '%c%c' (no course/speed data); "
-            "APRS101 ch.12 puts the wind direction/speed there\n", P.cs_c, P.cs_s);
-    return 1;
-  }
-  TEST_ASSERT(P.cs_course >= 88 && P.cs_course <= 92, "cs course = wind direction 090");
-  TEST_ASSERT(P.cs_speed > 3.0 && P.cs_speed < 7.0, "cs speed = wind speed 5");
-  H_ASSERT_STR("g010t072r000p000P000h55b10132", P.comment,
-               "weather text after csT starts at the gust field");
-  TEST_PASS("compressed weather posit carries the wind in cs");
-}
-
-
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -1693,6 +1740,10 @@ int main(int argc, char *argv[])
     {"mobile_zulu_hms_compressed", test_mobile_zulu_hms_compressed},
     {"wx_uncompressed", test_wx_uncompressed},
     {"wx_compressed", test_wx_compressed},
+    {"wx_compressed_wind_in_cs", test_wx_compressed_wind_in_cs},
+    {"wx_compressed_ignores_motion_and_phg", test_wx_compressed_ignores_motion_and_phg},
+    {"wx_compressed_calm", test_wx_compressed_calm},
+    {"wx_compressed_unknown_wind", test_wx_compressed_unknown_wind},
     {"wx_none_falls_back_fixed", test_wx_none_falls_back_fixed},
     {"wx_zulu_uncompressed", test_wx_zulu_uncompressed},
     {"wx_zulu_compressed", test_wx_zulu_compressed},
@@ -1761,7 +1812,6 @@ int main(int argc, char *argv[])
     {"log_tnc_uses_last_tnc_path", test_log_tnc_uses_last_tnc_path},
     {"log_tnc_needs_tnc_port", test_log_tnc_needs_tnc_port},
     {"x_spider", test_x_spider},
-    {"bug_wx_compressed_wind_in_cs", test_bug_wx_compressed_wind_in_cs},
     {NULL, NULL}
   };
 

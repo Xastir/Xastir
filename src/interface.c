@@ -7543,6 +7543,60 @@ enum tx_path_kind select_transmit_path(int port, int use_igate_path, const char 
 
 
 //***********************************************************
+// compress_wx_position
+//
+// Compressed position for a weather report.  APRS101 chapter 12
+// puts the wind in the cs bytes, where other compressed positions
+// carry our own course/speed or PHG.  "wx_data" comes from
+// wx_tx_data1() and starts with the wind as "ddd/sss" (mph), or
+// dots where it is unknown.
+//
+// Returns the part of wx_data that goes after the position.
+//***********************************************************
+static const char *compress_wx_position(char *pos, size_t pos_size,
+                                        const char *lat, const char *lon,
+                                        const char *wx_data)
+{
+  unsigned int wind_dir = 0;
+  unsigned int wind_speed = 0;
+
+  if (strlen(wx_data) >= 7 && wx_data[3] == '/')
+  {
+    if (strspn(wx_data, "0123456789") == 3
+        && strspn(&wx_data[4], "0123456789") == 3)
+    {
+      wind_dir = atoi(wx_data);
+      // Convert mph to knots
+      wind_speed = (unsigned int)(atoi(&wx_data[4]) / 1.1508 + 0.5);
+
+      // With 0/0 compress_posit() leaves csT blank, which means "no
+      // data".  360 is encoded as 0 degrees, so calm is still sent.
+      if (wind_dir == 0)
+      {
+        wind_dir = 360;
+      }
+    }
+    wx_data += 7;
+  }
+
+  xastir_snprintf(pos,
+                  pos_size,
+                  "%s",
+                  compress_posit(lat,
+                                 my_group,
+                                 lon,
+                                 my_symbol,
+                                 wind_dir,
+                                 wind_speed,
+                                 ""));
+  return wx_data;
+}
+
+
+
+
+
+//***********************************************************
 // output_my_aprs_data
 // This is the function responsible for sending out my own
 // posits.  The next function below this one handles objects,
@@ -7565,6 +7619,7 @@ void output_my_aprs_data(void)
   char my_output_long[MAX_LONG];
   char output_net[APRS_MAX_PACKET_DATA_LEN];
   char wx_data[200];
+  const char *wx_text;
   char output_phg[10];
   char output_cs[10];
   char output_alt[20];
@@ -7949,13 +8004,20 @@ void output_my_aprs_data(void)
         sec = wx_tx_data1(wx_data, sizeof(wx_data));
         if (sec != 0)
         {
+          wx_text = wx_data;
+          if (transmit_compressed_posit)
+          {
+            wx_text = compress_wx_position(my_pos, sizeof(my_pos),
+                                           my_output_lat, my_output_long,
+                                           wx_data);
+          }
 
           xastir_snprintf(data_txt_save,
                           sizeof(data_txt_save),
                           "%c%s%s",
                           aprs_station_message_type,
                           my_pos,
-                          wx_data);
+                          wx_text);
 
           // There's no limit on the max size for this kind of
           // packet except for the AX.25 limit of 256 bytes, the
@@ -7983,6 +8045,14 @@ void output_my_aprs_data(void)
         {
           day_time = gmtime(&sec);
 
+          wx_text = wx_data;
+          if (transmit_compressed_posit)
+          {
+            wx_text = compress_wx_position(my_pos, sizeof(my_pos),
+                                           my_output_lat, my_output_long,
+                                           wx_data);
+          }
+
           xastir_snprintf(data_txt_save,
                           sizeof(data_txt_save),
                           "@%02d%02d%02dz%s%s",
@@ -7990,7 +8060,7 @@ void output_my_aprs_data(void)
                           day_time->tm_hour,
                           day_time->tm_min,
                           my_pos,
-                          wx_data);
+                          wx_text);
 
           // Truncate at max length for this type of APRS
           // packet, then add '\r' onto end.

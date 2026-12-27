@@ -54,6 +54,26 @@ AT_KEYWORDS([interface wire aprs_data compressed wx])
 AT_CHECK([test_output_my_aprs_data wx_compressed], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: wx compressed wind in cs])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_compressed_wind_in_cs], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: wx compressed ignores motion and phg])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_compressed_ignores_motion_and_phg], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: wx compressed calm])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_compressed_calm], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([output_my_aprs_data: wx compressed unknown wind])
+AT_KEYWORDS([interface wire aprs_data compressed wx])
+AT_CHECK([test_output_my_aprs_data wx_compressed_unknown_wind], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: wx none falls back fixed])
 AT_KEYWORDS([interface wire aprs_data wx])
 AT_CHECK([test_output_my_aprs_data wx_none_falls_back_fixed], [0], [ignore], [ignore])
@@ -392,14 +412,4 @@ AT_CLEANUP
 AT_SETUP([output_my_aprs_data: x spider])
 AT_KEYWORDS([interface wire aprs_data log])
 AT_CHECK([test_output_my_aprs_data x_spider], [0], [ignore], [ignore])
-AT_CLEANUP
-
-AT_BANNER([output_my_aprs_data() known bugs (expected failures)])
-
-# Bug 4 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed
-# and update wx_compressed / wx_zulu_compressed.
-AT_SETUP([output_my_aprs_data: BUG wx compressed wind in cs])
-AT_KEYWORDS([interface wire aprs_data compressed wx bug])
-AT_XFAIL_IF([true])
-AT_CHECK([test_output_my_aprs_data bug_wx_compressed_wind_in_cs], [0], [ignore], [ignore])
 AT_CLEANUP
