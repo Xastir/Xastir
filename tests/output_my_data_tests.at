@@ -209,6 +209,11 @@ AT_KEYWORDS([interface wire my_data tnc])
 AT_CHECK([test_output_my_data raw_tnc], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_data: raw kiss])
+AT_KEYWORDS([interface wire my_data kiss path])
+AT_CHECK([test_output_my_data raw_kiss], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_data: quirk raw display gets our header])
 AT_KEYWORDS([interface wire my_data quirk log])
 AT_CHECK([test_output_my_data quirk_raw_display_gets_our_header], [0], [ignore], [ignore])
@@ -302,13 +307,4 @@ AT_CLEANUP
 AT_SETUP([output_my_data: quirk decode string raw spider])
 AT_KEYWORDS([interface wire my_data quirk log])
 AT_CHECK([test_output_my_data quirk_decode_string_raw_spider], [0], [ignore], [ignore])
-AT_CLEANUP
-
-AT_BANNER([output_my_data() known bugs (expected failures)])
-
-# Bug 3 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
-AT_SETUP([output_my_data: BUG raw kiss uninitialized path])
-AT_KEYWORDS([interface wire my_data kiss path bug])
-AT_XFAIL_IF([true])
-AT_CHECK([test_output_my_data bug_raw_kiss_uninitialized_path], [0], [ignore], [ignore])
 AT_CLEANUP

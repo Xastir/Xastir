@@ -7489,7 +7489,8 @@ enum tx_path_kind classify_caller_path(const char *path)
 //   select_unproto_path(), which may pop up WPUPCFT045.
 // The caller decides when to call it: TNC-family ports call it
 // while setting up, for every port, including ports that are down
-// (quirk Q6); AGWPE ports call it only when transmitting.
+// (quirk Q6); AGWPE ports, and KISS ports sending raw data, call
+// it only when transmitting.
 //***********************************************************
 enum tx_path_kind select_transmit_path(int port, int use_igate_path, const char *path,
                                        char *path_out, size_t path_out_size)
@@ -8280,6 +8281,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
   }
 
   data_txt_save[0] = '\0';
+  path_txt[0] = '\0';
   rotation_path[0] = '\0';
   caller_path_kind = classify_caller_path(path);
 
@@ -8416,6 +8418,15 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
         if ( (port_data[port].device_type == DEVICE_SERIAL_KISS_TNC)
              || (port_data[port].device_type == DEVICE_SERIAL_MKISS_TNC) )
         {
+
+          // Raw data skips the setup above, so its unproto path is
+          // chosen here, in the same order as for TNC ports.
+          if (type != 0
+              && select_transmit_path(port, use_igate_path, path,
+                                      path_txt, sizeof(path_txt)) == TX_PATH_ROTATION)
+          {
+            xastir_snprintf(rotation_path, sizeof(rotation_path), "%s", path_txt);
+          }
 
           // Transmit
           send_ax25_frame(port,
