@@ -476,7 +476,7 @@ void Send_message_change_path( Widget UNUSED(widget), XtPointer clientData, XtPo
                        xmDialogShellWidgetClass, appshell,
                        XmNdeleteResponse,XmDESTROY,
                        XmNdefaultPosition, FALSE,
-                       XmNtitleString,"Change Path",
+                       XmNtitle,"Change Path",
                        XmNfontList, fontlist1,
                        NULL);
 
@@ -2056,10 +2056,9 @@ void Send_message( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(call
                                 xmDialogShellWidgetClass, appshell,
                                 XmNdeleteResponse,XmDESTROY,
                                 XmNdefaultPosition, FALSE,
-                                XmNtitleString,"Send Message",
+                                XmNtitle,"Send Message",
                                 XmNfontList, fontlist1,
                                 NULL);
-
     mw[i].pane = XtVaCreateWidget("Send_message pane",
                                   xmPanedWindowWidgetClass,
                                   mw[i].send_message_dialog,
