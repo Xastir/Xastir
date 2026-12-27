@@ -405,7 +405,7 @@ void Track_station( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UN
 
     pos_dialog(track_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(track_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(track_station_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(track_station_dialog, delw, track_station_destroy_shell, (XtPointer)track_station_dialog);
 
 //        if (track_station_on==1)
@@ -1054,7 +1054,7 @@ void Download_findu_trail( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoi
 
     pos_dialog(download_findu_dialog);
 
-    delw = XmInternAtom(XtDisplay(download_findu_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(download_findu_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(download_findu_dialog, delw, Download_trail_destroy_shell, (XtPointer)download_findu_dialog);
 
     XmTextFieldSetString(download_trail_station_data,download_trail_station_call);

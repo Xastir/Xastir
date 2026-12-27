@@ -240,7 +240,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
 
     pos_dialog(wx_detailed_alert_shell);
 
-    delw = XmInternAtom(XtDisplay(wx_detailed_alert_shell), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_detailed_alert_shell), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_detailed_alert_shell, delw, wx_detailed_alert_destroy_shell, (XtPointer)wx_detailed_alert_shell);
 
     XtManageChild(my_form);
@@ -803,7 +803,7 @@ void Display_Wx_Alert( Widget UNUSED(wdgt), XtPointer UNUSED(clientData), XtPoin
 
     pos_dialog(wx_alert_shell);
 
-    delw = XmInternAtom(XtDisplay(wx_alert_shell), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_alert_shell), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_alert_shell, delw, wx_alert_destroy_shell, (XtPointer)wx_alert_shell);
 
     XtManageChild(my_form);
@@ -1839,7 +1839,7 @@ void WX_station( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(wx_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(wx_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_station_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_station_dialog, delw, WX_station_destroy_shell, (XtPointer)wx_station_dialog);
 
     XtManageChild(my_form);

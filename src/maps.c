@@ -5384,7 +5384,7 @@ void Print_properties( Widget w, XtPointer UNUSED(clientData), XtPointer UNUSED(
     pos_dialog(print_properties_dialog);
 
 
-    delw = XmInternAtom(XtDisplay(print_properties_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(print_properties_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(print_properties_dialog, delw, Print_properties_destroy_shell, (XtPointer)print_properties_dialog);
 
 
@@ -5582,7 +5582,7 @@ void Print_Postscript( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
     pos_dialog(print_postscript_dialog);
 
 
-    delw = XmInternAtom(XtDisplay(print_postscript_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(print_postscript_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(print_postscript_dialog, delw, Print_postscript_destroy_shell, (XtPointer)print_postscript_dialog);
 
 

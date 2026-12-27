@@ -1285,7 +1285,7 @@ void Set_CAD_object_parameters_dialog(char *area_description, CADRow *CAD_object
     XtAddCallback(button_cancel, XmNactivateCallback, close_object_params_dialog, NULL);
 
     pos_dialog(cad_dialog);
-    XmInternAtom(XtDisplay(cad_dialog),"WM_DELETE_WINDOW", FALSE);
+    XInternAtom(XtDisplay(cad_dialog),"WM_DELETE_WINDOW", FALSE);
 
     XtManageChild(cad_form);
     XtManageChild(cad_pane);
@@ -1966,7 +1966,7 @@ void Draw_CAD_Objects_erase_dialog( Widget UNUSED(w),
                                             NULL);
     XtAddCallback(button_cancel, XmNactivateCallback, Draw_CAD_Objects_erase_dialog_close, Draw_CAD_Objects_erase_dialog);
     pos_dialog(cad_erase_dialog);
-    XmInternAtom(XtDisplay(cad_erase_dialog),"WM_DELETE_WINDOW", FALSE);
+    XInternAtom(XtDisplay(cad_erase_dialog),"WM_DELETE_WINDOW", FALSE);
 
     XtManageChild(cad_erase_form);
     XtManageChild(list_of_existing_CAD_objects);
@@ -2262,7 +2262,7 @@ void Draw_CAD_Objects_list_dialog( Widget UNUSED(w),
                                            NULL);
     XtAddCallback(button_close, XmNactivateCallback, Draw_CAD_Objects_list_dialog_close, Draw_CAD_Objects_erase_dialog);
     pos_dialog(cad_list_dialog);
-    XmInternAtom(XtDisplay(cad_list_dialog),"WM_DELETE_WINDOW", FALSE);
+    XInternAtom(XtDisplay(cad_list_dialog),"WM_DELETE_WINDOW", FALSE);
 
     XtManageChild(cad_list_form);
     XtManageChild(list_of_existing_CAD_objects_edit);

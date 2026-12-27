@@ -744,7 +744,7 @@ void view_all_messages( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointe
 
     pos_dialog(All_messages_dialog);
 
-    delw = XmInternAtom(XtDisplay(All_messages_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(All_messages_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(All_messages_dialog, delw, All_messages_destroy_shell, (XtPointer)All_messages_dialog);
 
     xastir_snprintf(temp, sizeof(temp),"%d",vm_range);

@@ -858,7 +858,7 @@ void Geocoder_place(Widget w, XtPointer UNUSED(clientData), XtPointer UNUSED(cal
 
     pos_dialog(geocoder_dialog);
 
-    delw = XmInternAtom(XtDisplay(geocoder_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(geocoder_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(geocoder_dialog, delw, close_callback,
                            (XtPointer)geocoder_dialog);
 
@@ -1167,7 +1167,7 @@ void Configure_geocoder_settings(Widget UNUSED(w), XtPointer UNUSED(clientData),
 
     pos_dialog(geocoder_config_dialog);
 
-    delw = XmInternAtom(XtDisplay(geocoder_config_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(geocoder_config_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(geocoder_config_dialog, delw, geocoder_config_destroy_shell,
                            (XtPointer)geocoder_config_dialog);
 

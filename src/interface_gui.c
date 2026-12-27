@@ -1725,7 +1725,7 @@ void Config_TNC( Widget UNUSED(w), int device_type, int config_type, int port)
 
     pos_dialog(config_TNC_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_TNC_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_TNC_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_TNC_dialog, delw, Config_TNC_destroy_shell, (XtPointer)config_TNC_dialog);
 
     if (config_type==0)
@@ -2598,7 +2598,7 @@ void Config_GPS( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_GPS_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_GPS_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_GPS_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_GPS_dialog, delw, Config_GPS_destroy_shell, (XtPointer)config_GPS_dialog);
 
     if (config_type==0)
@@ -3296,7 +3296,7 @@ void Config_WX( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_WX_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_WX_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_WX_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_WX_dialog, delw, Config_WX_destroy_shell, (XtPointer)config_WX_dialog);
 
     begin_critical_section(&devices_lock, "interface_gui.c:Config_WX" );
@@ -3939,7 +3939,7 @@ void Config_NWX( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_NWX_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_NWX_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_NWX_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_NWX_dialog, delw, Config_NWX_destroy_shell, (XtPointer)config_NWX_dialog);
 
     begin_critical_section(&devices_lock, "interface_gui.c:Config_NWX" );
@@ -4432,7 +4432,7 @@ void Config_NGPS( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_NGPS_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_NGPS_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_NGPS_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_NGPS_dialog, delw, Config_NGPS_destroy_shell, (XtPointer)config_NGPS_dialog);
 
     if (config_type==0)
@@ -5142,7 +5142,7 @@ void Config_AX25( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_AX25_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_AX25_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_AX25_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_AX25_dialog, delw, Config_AX25_destroy_shell, (XtPointer)config_AX25_dialog);
 
     if (config_type==0)
@@ -5712,7 +5712,7 @@ void Config_Inet( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_Inet_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Inet_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Inet_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Inet_dialog, delw, Inet_destroy_shell, (XtPointer)config_Inet_dialog);
 
     if (config_type==0)
@@ -6264,7 +6264,7 @@ void Config_Database( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_Database_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Database_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Database_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Database_dialog, delw, Database_destroy_shell, (XtPointer)config_Database_dialog);
 
     if (config_type==0)
@@ -7285,7 +7285,7 @@ void Config_sql_Database( Widget w, int config_type, int port)
 
     pos_dialog(config_Sql_Database_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Sql_Database_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Sql_Database_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Sql_Database_dialog,
                             delw, Sql_Database_destroy_shell, (XtPointer)config_Sql_Database_dialog);
 
@@ -8167,7 +8167,7 @@ void Config_AGWPE( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_AGWPE_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_AGWPE_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_AGWPE_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_AGWPE_dialog, delw, AGWPE_destroy_shell, (XtPointer)config_AGWPE_dialog);
 
     if (config_type==0)
@@ -9014,7 +9014,7 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
 
         pos_dialog(choose_interface_dialog);
 
-        delw = XmInternAtom(XtDisplay(choose_interface_dialog),"WM_DELETE_WINDOW", FALSE);
+        delw = XInternAtom(XtDisplay(choose_interface_dialog),"WM_DELETE_WINDOW", FALSE);
         XmAddWMProtocolCallback(choose_interface_dialog, delw, Choose_interface_destroy_shell, (XtPointer)configure_interface_dialog);
 
         XtManageChild(form);
@@ -9676,7 +9676,7 @@ void control_interface( Widget UNUSED(w),  XtPointer UNUSED(clientData),  XtPoin
     XtAddCallback(button_start_all, XmNactivateCallback, start_stop_all_interfaces, "0");
     XtAddCallback(button_stop_all, XmNactivateCallback, start_stop_all_interfaces, "1");
 
-    delw = XmInternAtom(XtDisplay(control_interface_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(control_interface_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(control_interface_dialog, delw, Control_interface_destroy_shell, (XtPointer)control_interface_dialog);
 
     XtVaSetValues(control_iface_list, XmNbackground, colors[0x0f], NULL);
