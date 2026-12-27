@@ -1757,7 +1757,7 @@ void Smart_Beacon(Widget w, XtPointer UNUSED(clientData), XtPointer callData)
 
     pos_dialog(smart_beacon_dialog);
 
-    delw = XmInternAtom(XtDisplay(smart_beacon_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(smart_beacon_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(smart_beacon_dialog, delw, Smart_Beacon_destroy_shell, (XtPointer)smart_beacon_dialog);
 
     XtManageChild(form);
@@ -3201,7 +3201,7 @@ void Coordinate_calc(Widget w, XtPointer clientData, XtPointer callData)
 
     pos_dialog(coordinate_calc_dialog);
 
-    delw = XmInternAtom(XtDisplay(coordinate_calc_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(coordinate_calc_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(coordinate_calc_dialog, delw, Coordinate_calc_destroy_shell, (XtPointer)coordinate_calc_dialog);
 
     XtManageChild(form);
@@ -4546,7 +4546,7 @@ void Change_Debug_Level(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointe
 
     pos_dialog(change_debug_level_dialog);
 
-    delw = XmInternAtom(XtDisplay(change_debug_level_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(change_debug_level_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(change_debug_level_dialog, delw, Change_debug_level_destroy_shell, (XtPointer)change_debug_level_dialog);
 
     XtManageChild(my_form);
@@ -4720,7 +4720,7 @@ void Gamma_adjust(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(gamma_adjust_dialog);
 
-    delw = XmInternAtom(XtDisplay(gamma_adjust_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(gamma_adjust_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(gamma_adjust_dialog,
                             delw, Gamma_adjust_destroy_shell, (XtPointer)gamma_adjust_dialog);
 
@@ -5202,7 +5202,7 @@ void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(c
 
     pos_dialog(map_font_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_font_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_font_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_font_dialog,
                             delw, Map_font_destroy_shell, (XtPointer)map_font_dialog);
 
@@ -10703,7 +10703,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   // the above 'cuz it contains all of them.
   XtManageChild(form);
 
-  WM_DELETE_WINDOW = XmInternAtom(XtDisplay(appshell),"WM_DELETE_WINDOW", FALSE);
+  WM_DELETE_WINDOW = XInternAtom(XtDisplay(appshell),"WM_DELETE_WINDOW", FALSE);
   XmAddWMProtocolCallback(appshell, WM_DELETE_WINDOW, Window_Quit, (XtPointer) NULL);
   XtAddCallback(appshell,XtNsaveCallback, save_state, (XtPointer) NULL);
   XtAddCallback(appshell,XtNdieCallback, Window_Quit, (XtPointer) NULL);
@@ -15093,7 +15093,7 @@ void Custom_Zoom( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(custom_zoom_dialog);
 
-    delw = XmInternAtom(XtDisplay(custom_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(custom_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(custom_zoom_dialog, delw, Custom_Zoom_destroy_shell, (XtPointer)custom_zoom_dialog);
 
 
@@ -15668,7 +15668,7 @@ void Center_Zoom( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer call
 
     pos_dialog(center_zoom_dialog);
 
-    delw = XmInternAtom(XtDisplay(center_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(center_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(center_zoom_dialog, delw, Center_Zoom_destroy_shell, (XtPointer)center_zoom_dialog);
 
 
@@ -17456,7 +17456,7 @@ void GPS_transfer_select( void )
 
     pos_dialog(GPS_operations_dialog);
 
-    delw = XmInternAtom(
+    delw = XInternAtom(
              XtDisplay(GPS_operations_dialog),
              "WM_DELETE_WINDOW",
              FALSE);
@@ -20080,7 +20080,7 @@ void Display_data( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(Display_data_dialog);
 
-    delw = XmInternAtom(XtDisplay(Display_data_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(Display_data_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(Display_data_dialog,
                             delw,
                             Display_data_destroy_shell,
@@ -20375,7 +20375,7 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
         XtVaSetValues(help_view_dialog, XmNx, x, XmNy, y, NULL);
       }
 
-      delw = XmInternAtom(XtDisplay(help_view_dialog),"WM_DELETE_WINDOW", FALSE);
+      delw = XInternAtom(XtDisplay(help_view_dialog),"WM_DELETE_WINDOW", FALSE);
       XmAddWMProtocolCallback(help_view_dialog, delw, help_view_destroy_shell, (XtPointer)help_view_dialog);
 
       XtManageChild(my_form);
@@ -20544,7 +20544,7 @@ void Help_Index( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(help_index_dialog);
 
-    delw = XmInternAtom(XtDisplay(help_index_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(help_index_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(help_index_dialog, delw, help_index_destroy_shell, (XtPointer)help_index_dialog);
 
     XtManageChild(my_form);
@@ -22204,7 +22204,7 @@ void map_properties( Widget UNUSED(widget), XtPointer UNUSED(clientData), XtPoin
 
     pos_dialog(map_properties_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_properties_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_properties_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_properties_dialog, delw, map_properties_destroy_shell, (XtPointer)map_properties_dialog);
 
     XtManageChild(rowcol1);
@@ -23716,7 +23716,7 @@ void Config_DRG( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(configure_DRG_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_DRG_dialog),
+    delw = XInternAtom(XtDisplay(configure_DRG_dialog),
                         "WM_DELETE_WINDOW",
                         FALSE);
     XmAddWMProtocolCallback(configure_DRG_dialog,
@@ -24196,7 +24196,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(map_chooser_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_chooser_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_chooser_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_chooser_dialog, delw, map_chooser_destroy_shell, (XtPointer)map_chooser_dialog);
 
     XtManageChild(rowcol);
@@ -25318,7 +25318,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
     }
     pos_dialog(configure_defaults_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_defaults_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_defaults_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_defaults_dialog, delw, Configure_defaults_destroy_shell, (XtPointer)configure_defaults_dialog);
 
     XtManageChild(my_form);
@@ -25918,7 +25918,7 @@ void Configure_timing( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
 
     pos_dialog(configure_timing_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_timing_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_timing_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_timing_dialog, delw, Configure_timing_destroy_shell, (XtPointer)configure_timing_dialog);
 
     XtManageChild(my_form);
@@ -26202,7 +26202,7 @@ void Configure_coordinates( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
 
     pos_dialog(configure_coordinates_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_coordinates_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_coordinates_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_coordinates_dialog, delw, Configure_coordinates_destroy_shell, (XtPointer)configure_coordinates_dialog);
 
     XtManageChild(my_form);
@@ -26971,7 +26971,7 @@ void Configure_audio_alarms( Widget UNUSED(w), XtPointer UNUSED(clientData), XtP
 
     pos_dialog(configure_audio_alarm_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_audio_alarm_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_audio_alarm_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_audio_alarm_dialog, delw, Configure_audio_alarm_destroy_shell,
                             (XtPointer)configure_audio_alarm_dialog);
 
@@ -27418,7 +27418,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
 
     pos_dialog(configure_speech_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_speech_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_speech_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_speech_dialog, delw, Configure_speech_destroy_shell,
                             (XtPointer)configure_speech_dialog);
 
@@ -29563,7 +29563,7 @@ void Configure_station( Widget UNUSED(ww), XtPointer UNUSED(clientData), XtPoint
 
     pos_dialog(configure_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_station_dialog),"WM_DELETE_WINDOW", FALSE);
 
     XmAddWMProtocolCallback(configure_station_dialog, delw, Configure_station_destroy_shell, (XtPointer)configure_station_dialog);
 

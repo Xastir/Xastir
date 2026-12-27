@@ -3765,7 +3765,7 @@ void Select_symbol( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UN
 
     pos_dialog(select_symbol_dialog);
 
-    delw = XmInternAtom(XtDisplay(select_symbol_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(select_symbol_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(select_symbol_dialog, delw, Select_symbol_destroy_shell, (XtPointer)select_symbol_dialog);
     XtManageChild(my_form3);
     XtManageChild(my_form2);

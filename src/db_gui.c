@@ -3658,7 +3658,7 @@ void Change_tactical(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
 
     pos_dialog(change_tactical_dialog);
 
-    delw = XmInternAtom(XtDisplay(change_tactical_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(change_tactical_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(change_tactical_dialog, delw, Change_tactical_destroy_shell, (XtPointer)change_tactical_dialog);
 
     XtManageChild(my_form);
@@ -4420,7 +4420,7 @@ void Station_data(Widget w, XtPointer clientData, XtPointer calldata)
 
     pos_dialog(db_station_info);
 
-    delw = XmInternAtom(XtDisplay(db_station_info),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(db_station_info),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(db_station_info, delw, Station_data_destroy_shell, (XtPointer)db_station_info);
 
     XtManageChild(form);
@@ -4842,7 +4842,7 @@ void Station_info(Widget w, XtPointer clientData, XtPointer UNUSED(calldata) )
 
         pos_dialog(db_station_popup);
 
-        delw = XmInternAtom(XtDisplay(db_station_popup),"WM_DELETE_WINDOW", FALSE);
+        delw = XInternAtom(XtDisplay(db_station_popup),"WM_DELETE_WINDOW", FALSE);
         XmAddWMProtocolCallback(db_station_popup, delw, Station_info_destroy_shell, (XtPointer)db_station_popup);
 
         XtManageChild(form);

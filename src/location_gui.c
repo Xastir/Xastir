@@ -639,7 +639,7 @@ void Jump_location(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(location_dialog);
 
-    delw = XmInternAtom(XtDisplay(location_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(location_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(location_dialog, delw, location_destroy_shell, (XtPointer)location_dialog);
 
     XtManageChild(form);

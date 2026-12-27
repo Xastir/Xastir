@@ -854,7 +854,7 @@ void Bulletins(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(
 
     pos_dialog(Display_bulletins_dialog);
 
-    delw = XmInternAtom(XtDisplay(Display_bulletins_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(Display_bulletins_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(Display_bulletins_dialog, delw, Display_bulletins_destroy_shell, (XtPointer)Display_bulletins_dialog);
 
     xastir_snprintf(temp, sizeof(temp), "%d", bulletin_range);

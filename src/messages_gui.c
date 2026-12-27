@@ -775,7 +775,7 @@ void Send_message_change_path( Widget UNUSED(widget), XtPointer clientData, XtPo
   pos_dialog(change_path_dialog);
 
   //delw
-  (void)XmInternAtom(XtDisplay(change_path_dialog),"WM_DELETE_WINDOW", FALSE);
+  (void)XInternAtom(XtDisplay(change_path_dialog),"WM_DELETE_WINDOW", FALSE);
 //    XmAddWMProtocolCallback(change_path_dialog, delw, Send_message_destroy_shell, (XtPointer)mw[ii].win);
 
   XtManageChild(form);
@@ -2474,7 +2474,7 @@ void Send_message( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(call
 
     pos_dialog(mw[i].send_message_dialog);
 
-    delw = XmInternAtom(XtDisplay(mw[i].send_message_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(mw[i].send_message_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(mw[i].send_message_dialog, delw, Send_message_destroy_shell, (XtPointer)mw[i].win);
 
     XtManageChild(mw[i].form);
@@ -2726,7 +2726,7 @@ void Auto_msg_set( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(auto_msg_dialog);
 
-    delw = XmInternAtom(XtDisplay(auto_msg_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(auto_msg_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(auto_msg_dialog, delw, Auto_msg_destroy_shell, (XtPointer)auto_msg_dialog);
     XmTextFieldSetString(auto_msg_set_data,auto_reply_message);
 

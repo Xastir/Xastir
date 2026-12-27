@@ -5635,7 +5635,7 @@ void Set_Del_Object( Widget w, XtPointer clientData, XtPointer calldata)
 
     pos_dialog(object_dialog);
 
-    delw = XmInternAtom(XtDisplay(object_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(object_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(object_dialog, delw, Object_destroy_shell, (XtPointer)object_dialog);
 
     if (Signpost_object_enabled)
