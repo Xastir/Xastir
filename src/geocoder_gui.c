@@ -385,7 +385,7 @@ static void populate_results_list(void)
             xastir_snprintf(temp, sizeof(temp), "%s",
                            subtitle);
         }
-
+        utf8_to_latin1_inplace(temp);
         items[i] = XmStringCreateLocalized(temp);
     }
 
