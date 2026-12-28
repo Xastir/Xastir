@@ -142,6 +142,7 @@ char *xastir_version=VERSION;
 #include "mgrs_utils.h"
 #include "log_utils.h"
 #include "cad_objects.h"
+#include "dialog_place_utils.h"
 
 #include "map_OSM.h"
 
@@ -159,6 +160,9 @@ char *xastir_version=VERSION;
 #include <Xm/XmAll.h>
 #include <X11/cursorfont.h>
 #include <Xm/ComboBox.h>
+#ifdef HAVE_XINERAMA
+  #include <X11/extensions/Xinerama.h>
+#endif  // HAVE_XINERAMA
 
 // Must be last include file
 #include "leak_detection.h"
@@ -1753,7 +1757,7 @@ void Smart_Beacon(Widget w, XtPointer UNUSED(clientData), XtPointer callData)
 
     pos_dialog(smart_beacon_dialog);
 
-    delw = XmInternAtom(XtDisplay(smart_beacon_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(smart_beacon_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(smart_beacon_dialog, delw, Smart_Beacon_destroy_shell, (XtPointer)smart_beacon_dialog);
 
     XtManageChild(form);
@@ -1913,12 +1917,7 @@ void Flush_Entire_Map_Queue(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
   {
 
     //Construct the entire path/filename
-    strcpy(fullpath, dir);
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
-    strcat(fullpath, "/");
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
-    strcat(fullpath, dl->d_name);
-    fullpath[sizeof(fullpath)-1] = '\0';  // Terminate string
+    xastir_snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, dl->d_name);
 
     if (stat(fullpath, &nfile) == 0)
     {
@@ -3202,7 +3201,7 @@ void Coordinate_calc(Widget w, XtPointer clientData, XtPointer callData)
 
     pos_dialog(coordinate_calc_dialog);
 
-    delw = XmInternAtom(XtDisplay(coordinate_calc_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(coordinate_calc_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(coordinate_calc_dialog, delw, Coordinate_calc_destroy_shell, (XtPointer)coordinate_calc_dialog);
 
     XtManageChild(form);
@@ -4013,10 +4012,7 @@ static void TrackMouse( Widget UNUSED(w), XtPointer clientData, XEvent *event, B
                         value*1.852);
       }
     }
-    strcpy(temp_my_course, temp1_my_course);
-    temp_my_course[sizeof(temp_my_course)-1] = '\0';  // Terminate string
-    strcat(temp_my_course, "\xB0");
-    temp_my_course[sizeof(temp_my_course)-1] = '\0';  // Terminate string
+    xastir_snprintf(temp_my_course, sizeof(temp_my_course), "%s%s", temp1_my_course, "\xB0");
 
     strncat(my_text,
             " ",
@@ -4550,7 +4546,7 @@ void Change_Debug_Level(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointe
 
     pos_dialog(change_debug_level_dialog);
 
-    delw = XmInternAtom(XtDisplay(change_debug_level_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(change_debug_level_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(change_debug_level_dialog, delw, Change_debug_level_destroy_shell, (XtPointer)change_debug_level_dialog);
 
     XtManageChild(my_form);
@@ -4724,7 +4720,7 @@ void Gamma_adjust(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(gamma_adjust_dialog);
 
-    delw = XmInternAtom(XtDisplay(gamma_adjust_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(gamma_adjust_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(gamma_adjust_dialog,
                             delw, Gamma_adjust_destroy_shell, (XtPointer)gamma_adjust_dialog);
 
@@ -4776,12 +4772,7 @@ void Load_station_font(void)
             rotated_label_fontname[FONT_STATION]);
     fprintf(stderr,"Loading default station font instead.\n");
 
-    strcpy(tempy, "Couldn't get font ");
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-    strcat(tempy, rotated_label_fontname[FONT_STATION]);
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-    strcat(tempy, ".  Loading default font instead.");
-    tempy[sizeof(tempy)-1] = '\0';  // Terminate string
+    xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s. Loading default font instead", rotated_label_fontname[FONT_STATION]);
 
     popup_message_always(langcode("POPEM00035"), tempy);
 
@@ -4907,7 +4898,7 @@ void Map_font_xfontsel(Widget UNUSED(widget), XtPointer clientData, XtPointer UN
   char xfontsel[70];
 
   /* invoke xfontsel -print and stick into map_font_text */
-  sprintf(xfontsel,
+  xastir_snprintf(xfontsel, sizeof(xfontsel),
           "%s -print -title \"xfontsel %d\"",
           XFONTSEL_PATH,
           fontsize);
@@ -5211,7 +5202,7 @@ void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(c
 
     pos_dialog(map_font_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_font_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_font_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_font_dialog,
                             delw, Map_font_destroy_shell, (XtPointer)map_font_dialog);
 
@@ -5842,7 +5833,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
     // size specified in the config file instead.
     //
     my_appshell_width = (Dimension)screen_width;
-    my_appshell_height = (Dimension)(screen_height + 60);
+    my_appshell_height = (Dimension)(screen_height + DP_MAIN_WINDOW_EXTRA_HEIGHT);
     XtSetArg(al[ac], XmNwidth,  my_appshell_width);
     ac++;
     XtSetArg(al[ac], XmNheight, my_appshell_height);
@@ -5877,12 +5868,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
       // as we have a font to work with!
       char tempy[100];
 
-      strcpy(tempy, "Couldn't get font ");
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-      strcat(tempy, rotated_label_fontname[FONT_SYSTEM]);
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
-      strcat(tempy, ".  Loading default font instead.");
-      tempy[sizeof(tempy)-1] = '\0';  // Terminate string
+      xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
 
       popup_message_always(langcode("POPEM00035"), tempy);
     }
@@ -10717,7 +10703,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   // the above 'cuz it contains all of them.
   XtManageChild(form);
 
-  WM_DELETE_WINDOW = XmInternAtom(XtDisplay(appshell),"WM_DELETE_WINDOW", FALSE);
+  WM_DELETE_WINDOW = XInternAtom(XtDisplay(appshell),"WM_DELETE_WINDOW", FALSE);
   XmAddWMProtocolCallback(appshell, WM_DELETE_WINDOW, Window_Quit, (XtPointer) NULL);
   XtAddCallback(appshell,XtNsaveCallback, save_state, (XtPointer) NULL);
   XtAddCallback(appshell,XtNdieCallback, Window_Quit, (XtPointer) NULL);
@@ -13051,7 +13037,7 @@ void UpdateTime( XtPointer clientData, XtIntervalId UNUSED(id) )
                   {
                     fprintf(stderr,"Retrieving GPS AUX port %d\n", i);
                   }
-                  sprintf(tmp, "%c%c",
+                  xastir_snprintf(tmp, sizeof(tmp), "%c%c",
                           '\3',
                           devices[i].gps_retrieve);
 
@@ -14325,76 +14311,111 @@ void usr2sig(int sig)
 
 
 
+/*********************  monitor list  ****************************/
+//
+// Read the current monitor layout. With Xinerama available and active
+// these are the real monitors; otherwise, or if the query fails, it is
+// one rectangle covering the whole X screen. Read on every call so that
+// monitors added or removed while running are noticed.
+//
+// Arguments:
+//   mons      out: monitor rectangles, in root-window coordinates
+//   max_mons  number of entries mons can hold; must be at least 1
+//
+// Returns the number of entries filled in (at least 1).
+//
+#define DP_MAX_MONITORS 16
+
+static int dp_get_monitors(dp_rect_t *mons, int max_mons)
+{
+  int n = 0;
+
+#ifdef HAVE_XINERAMA
+  if (XineramaIsActive(display))
+  {
+    int count = 0;
+    XineramaScreenInfo *info = XineramaQueryScreens(display, &count);
+
+    if (info != NULL)
+    {
+      int i;
+
+      for (i = 0; i < count && n < max_mons; i++)
+      {
+        mons[n].x = info[i].x_org;
+        mons[n].y = info[i].y_org;
+        mons[n].w = info[i].width;
+        mons[n].h = info[i].height;
+        n++;
+      }
+      XFree(info);
+    }
+  }
+#endif  // HAVE_XINERAMA
+
+  if (n == 0)
+  {
+    mons[0].x = 0;
+    mons[0].y = 0;
+    mons[0].w = DisplayWidth(display, DefaultScreen(display));
+    mons[0].h = DisplayHeight(display, DefaultScreen(display));
+    n = 1;
+  }
+
+  return(n);
+}
+
+
+
+
+
 /*********************  dialog position *************************/
 
 void pos_dialog(Widget w)
 {
   static Position x,y;
   Dimension wd, ht;
-  int max_x, max_y;
+  dp_rect_t main_win;
+  dp_rect_t mons[DP_MAX_MONITORS];
+  int n_mons;
+  int mon_idx;
+  int out_x, out_y;
 
   XtVaGetValues(appshell, XmNx, &x, XmNy, &y, NULL);
   XtVaGetValues(appshell, XmNwidth, &wd, XmNheight, &ht, NULL);
 
-  if (x > 1280)   // We sometimes get strange values for X/Y
-  {
-    x = 300;
-  }
+  main_win.x = (int)x;
+  main_win.y = (int)y;
+  main_win.w = (int)wd;
+  main_win.h = (int)ht;
 
-  if (y > 1024)   // We sometimes get strange values for X/Y
-  {
-    y = 200;
-  }
-
-  if (wd > 1280)  // And for width and height
-  {
-    wd = 640;
-  }
-
-  if (ht > 1024)  // And for width and height
-  {
-    ht = 480;
-  }
-
-  max_x = x + wd - (wd / 5);
-//    max_y = y + ht - (ht / 5);
-  max_y = y + ht/3;
-
-  // Check for proper values for last stored position
-  if (   (last_popup_x < x)
-         || (last_popup_y < y)
-         || (last_popup_x > max_x)
-         || (last_popup_y > max_y) )
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
-  else
-  {
-    last_popup_x += 10;     // Increment slightly for next dialog
-    last_popup_y += 20;     // Increment slightly for next dialog
-  }
-
-  if ((last_popup_y+50) > max_y)
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
-
-  if ((last_popup_x+50) > max_x)
-  {
-    last_popup_x = x + 20;  // Go to initial position again
-    last_popup_y = y + 30;  // Go to initial position again
-  }
+  n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+  // The monitor holding the main window, or the nearest one if it's
+  // on none of them.
+  mon_idx = dp_monitor_for_point(mons, n_mons, main_win.x, main_win.y);
 
 #ifdef FIXED_DIALOG_STARTUP
-  XtVaSetValues(w,XmNx,x,XmNy,y,NULL);
+  dp_cascade(main_win, 1, &last_popup_x, &last_popup_y, &out_x, &out_y);
 #else
-  XtVaSetValues(w,XmNx,last_popup_x,XmNy,last_popup_y,NULL);
+  dp_cascade(main_win, 0, &last_popup_x, &last_popup_y, &out_x, &out_y);
 #endif // FIXED_DIALOG_STARTUP
 
-  //fprintf(stderr,"max_x:%d max_y:%d x:%d y:%d wd:%d ht:%d last_x:%d last_y:%d\n",
-  //max_x,max_y,x,y,wd,ht,last_popup_x,last_popup_y);
+  // The dialog's size isn't known yet (it's created just after this
+  // call), so only its top-left corner can be clamped onto the
+  // monitor here; resize_dialog() clamps the whole dialog once the
+  // size is known.
+  if (mon_idx >= 0)
+  {
+    dp_clamp(mons[mon_idx], DP_DECORATION_TOP, DP_DECORATION_SIDE,
+             0, 0, &out_x, &out_y);
+  }
+
+  XtVaSetValues(w,XmNx,(Position)out_x,XmNy,(Position)out_y,NULL);
+  if (debug_level & 1)
+  {
+    fprintf(stderr,"Main window at %d,%d, monitor %d; placing dialog at %d,%d\n",
+            main_win.x, main_win.y, mon_idx, out_x, out_y);
+  }
 }
 
 
@@ -14428,9 +14449,14 @@ void pos_dialog(Widget w)
 void resize_dialog( Widget form, Widget dialog)
 {
   Dimension form_width, form_height;
-  Dimension final_width, final_height;
-  Dimension screen_width, screen_height;
-  int set_to_origin = 0;
+  Position dialog_x, dialog_y;
+  int final_width, final_height;
+  int max_width, max_height;
+  int out_x, out_y;
+  int set_to_origin;
+  dp_rect_t mons[DP_MAX_MONITORS];
+  int n_mons;
+  int mon_idx;
 
   // Fetch form size. Note that this will NOT include
   // the sizes of window decorations and title bar.
@@ -14439,83 +14465,60 @@ void resize_dialog( Widget form, Widget dialog)
                 XmNheight, &form_height,
                 NULL);
 
-  // Fetch screen size
-  screen_height = DisplayHeight(XtDisplay(appshell), DefaultScreen(display));
-  screen_width = DisplayWidth(XtDisplay(appshell), DefaultScreen(display));
+  // Fetch the dialog's current position, set by pos_dialog() (or a
+  // caller restoring a remembered position -- see Help/Station
+  // Info), so we measure and clamp against the monitor it's
+  // actually on rather than the whole (possibly multi-monitor) X
+  // screen.
+  XtVaGetValues(dialog,
+                XmNx, &dialog_x,
+                XmNy, &dialog_y,
+                NULL);
 
-  // Simulate a small screen for testing:
-  //screen_width  = 320;
-  //screen_height = 240;
-
-  // NOTE: 27 and 6 numbers below were discovered by capturing a
-  // known window size with XV, then examining the image with (any
-  // of) "xv" / "gimp" / "identify" to determine final size with
-  // decorations. On one system it was 3 pixels each side plus 21
-  // more for the titlebar, adding up to +6 left/right and +27
-  // top/bottom. This will vary per window manager, WM settings,
-  // and fonts selected.
-
-  // Find smaller of the two heights:
-  // If dialog height is larger than screen, make smaller which
-  // also activates the scrollbars.
-  if ( (form_height+27) > screen_height) {
-    // Set form height to screen height minus decorations and move
-    // to origin
-    final_height = screen_height-27;
-    set_to_origin++;
-  }
-  else {  // Dialog fits within the screen.
-    final_height = form_height+10;
+  n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+  mon_idx = dp_monitor_for_point(mons, n_mons, (int)dialog_x, (int)dialog_y);
+  if (mon_idx < 0)
+  {
+    mon_idx = 0;
   }
 
-  // Find smaller of the two widths:
-  // If dialog width is larger than screen, make smaller which
-  // also activates the scrollbars.
-  if ( (form_width+6) > screen_width) {
-    // Set form width to screen width minus decorations
-    // and move to origin
-    final_width = screen_width-6;
-    set_to_origin++;
-  }
-  else {  // Dialog fits within the screen.
-    final_width = form_width+10;
+  set_to_origin = dp_fit(mons[mon_idx], (int)form_width, (int)form_height,
+                          &final_width, &final_height,
+                          &max_width, &max_height);
+
+  out_x = (int)dialog_x;
+  out_y = (int)dialog_y;
+
+  if (set_to_origin)
+  {
+    // Shrunk to fit: put it at this monitor's corner (with room for
+    // the title bar/borders). (0, 0) may be a point that no
+    // monitor covers.
+    out_x = mons[mon_idx].x;
+    out_y = mons[mon_idx].y;
   }
 
-  if (set_to_origin) {
-    // Set dialog's origin to 0,0.
-    // Set width/height to the smaller of the two sizes.
-    // Set max width/height to size of original form.
-    // 10 was determined experimentally.
-    XtVaSetValues(dialog,
-                  XmNx, 0,
-                  XmNy, 0,
-                  XmNwidth, final_width,
-                  XmNheight, final_height,
-                  XmNmaxWidth,form_width+10,
-                  XmNmaxHeight,form_height+10,
-                  NULL);
-  }
-  else {
-    // Set width/height to the smaller of the two sizes.
-    // Set max width/height to size of original form.
-    // 10 was determined experimentally.
-    XtVaSetValues(dialog,
-                  XmNwidth, final_width,
-                  XmNheight, final_height,
-                  XmNmaxWidth,form_width+10,
-                  XmNmaxHeight,form_height+10,
-                  NULL);
-  }
+  // Clamp the whole (now-known-size) dialog into its monitor. A
+  // dialog that already fits is left where it was.
+  dp_clamp(mons[mon_idx], DP_DECORATION_TOP, DP_DECORATION_SIDE,
+           final_width, final_height, &out_x, &out_y);
+
+  XtVaSetValues(dialog,
+                XmNx, (Position)out_x,
+                XmNy, (Position)out_y,
+                XmNwidth, (Dimension)final_width,
+                XmNheight, (Dimension)final_height,
+                XmNmaxWidth, (Dimension)max_width,
+                XmNmaxHeight, (Dimension)max_height,
+                NULL);
 
   if (debug_level & 1)
   {
     fprintf(stderr,"Form size: X:%d\tY:%d\n", form_width, form_height);
-    fprintf(stderr,"Screen size: X:%i, Y:%i\n", screen_width, screen_height);
-    fprintf(stderr,"Setting dialog to width:%i, height:%i\n", final_width, final_height);
-
-    if (set_to_origin) {
-      fprintf(stderr,"Setting dialog to position 0,0\n");
-    }
+    fprintf(stderr,"Monitor %d size: X:%d, Y:%d\n", mon_idx, mons[mon_idx].w, mons[mon_idx].h);
+    fprintf(stderr,"Setting dialog to width:%d, height:%d\n", final_width, final_height);
+    fprintf(stderr,"Dialog was at position %d,%d\n", dialog_x, dialog_y);
+    fprintf(stderr,"Setting dialog to position %d,%d\n", out_x, out_y);
   }
 }
 
@@ -15090,7 +15093,7 @@ void Custom_Zoom( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(custom_zoom_dialog);
 
-    delw = XmInternAtom(XtDisplay(custom_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(custom_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(custom_zoom_dialog, delw, Custom_Zoom_destroy_shell, (XtPointer)custom_zoom_dialog);
 
 
@@ -15665,7 +15668,7 @@ void Center_Zoom( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer call
 
     pos_dialog(center_zoom_dialog);
 
-    delw = XmInternAtom(XtDisplay(center_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(center_zoom_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(center_zoom_dialog, delw, Center_Zoom_destroy_shell, (XtPointer)center_zoom_dialog);
 
 
@@ -16800,10 +16803,7 @@ void process_RINO_waypoints(void)
         // Strip off the "APRS" at the beginning of the
         // name.  Add spaces to flush out the length of an
         // APRS object name.
-        strcpy(temp2, &name[4]);
-        temp2[sizeof(temp2)-1] = '\0';  // Terminate string
-        strcat(temp2, "         ");
-        temp2[sizeof(temp2)-1] = '\0';  // Terminate string
+        xastir_snprintf(temp2, sizeof(temp2), "%s%s", &name[4], "         ");
 
         // Copy it back to the "name" variable.
         xastir_snprintf(name,
@@ -17108,57 +17108,20 @@ void GPS_operations_change_data(Widget widget, XtPointer clientData, XtPointer c
   // If doing waypoints, don't add the color onto the end
   if (strcmp("Waypoints",gps_map_type) == 0)
   {
-    strcpy(gps_map_filename, short_filename);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, gps_map_type);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, ".shp");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s_%s.shp", short_filename, gps_map_type);
 
     // Same without ".shp"
-    strcpy(gps_map_filename_base, short_filename);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, gps_map_type);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s_%s", short_filename, gps_map_type);
   }
   else    // Doing Tracks/Routes
   {
-    strcpy(gps_map_filename, short_filename);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, gps_map_type);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, "_");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, color_text);
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename, ".shp");
-    gps_map_filename[sizeof(gps_map_filename)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename, sizeof(gps_map_filename), "%s_%s_%s.shp", short_filename, gps_map_type, color_text);
 
     // Same without ".shp"
-    strcpy(gps_map_filename_base, short_filename);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, gps_map_type);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, "_");
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base, color_text);
-    gps_map_filename_base[sizeof(gps_map_filename_base)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base, sizeof(gps_map_filename_base), "%s_%s_%s", short_filename, gps_map_type, color_text);
 
     // Same without ".shp" *or* color
-    strcpy(gps_map_filename_base2, short_filename);
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base2, "_");
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
-    strcat(gps_map_filename_base2, gps_map_type);
-    gps_map_filename_base2[sizeof(gps_map_filename_base2)-1] = '\0';  // Terminate string
+    xastir_snprintf(gps_map_filename_base2, sizeof(gps_map_filename_base2), "%s_%s", short_filename, gps_map_type);
   }
 
 //fprintf(stderr,"%s\t%s\n",gps_map_filename,gps_map_filename_base);
@@ -17493,7 +17456,7 @@ void GPS_transfer_select( void )
 
     pos_dialog(GPS_operations_dialog);
 
-    delw = XmInternAtom(
+    delw = XInternAtom(
              XtDisplay(GPS_operations_dialog),
              "WM_DELETE_WINDOW",
              FALSE);
@@ -17589,24 +17552,7 @@ void check_for_new_gps_map(int curr_sec)
       // do this three times, once for each piece of the Shapefile
       // map.
 #if defined(HAVE_MV)
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s %s/%s %s/%s", MV_PATH, gps_base_dir, gps_temp_map_filename, gps_base_dir, gps_map_filename);
 
       if ( system(temp) )
       {
@@ -17619,26 +17565,7 @@ void check_for_new_gps_map(int curr_sec)
       // Done for the ".shp" file.  Now repeat for the ".shx" and
       // ".dbf" files.
 
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".shx ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".shx");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s %s/%s.shx %s/%s.shx", MV_PATH, gps_base_dir, gps_temp_map_filename_base, gps_base_dir,gps_map_filename_base);
 
       if ( system(temp) )
       {
@@ -17649,26 +17576,7 @@ void check_for_new_gps_map(int curr_sec)
         return;
       }
 
-      strcpy(temp, MV_PATH);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".dbf ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_map_filename_base);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, ".dbf");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s%s%s%s", MV_PATH, " ", gps_base_dir, "/", gps_temp_map_filename_base, ".dbf ", gps_base_dir, "/", gps_map_filename_base, ".dbf");
 
       if ( system(temp) )
       {
@@ -17791,12 +17699,7 @@ static void* gps_transfer_thread(void *arg)
 
   // Set up the postfix string.  The files will be created in the
   // "~/.xastir/gps/" directory.
-  strcpy(postfix, "Shapefile dim=2 ");
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
-  strcat(postfix, gps_base_dir);
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
-  strcat(postfix, "/");
-  postfix[sizeof(postfix)-1] = '\0';  // Terminate string
+  xastir_snprintf(postfix, sizeof(postfix), "Shapefile dim=2 %s/", gps_base_dir);
 
   input_param = atoi((char *)arg);
 
@@ -17825,14 +17728,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Track");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite TR ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s getwrite TR %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17860,14 +17756,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Routes");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite RT ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s getsrite RT %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17895,14 +17784,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "Waypoints");
 
-      strcpy(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite WP ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, postfix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s getwrite WP %s%s", prefix, postfix, gps_temp_map_filename);
 
       if ( system(temp) )
       {
@@ -17961,20 +17843,7 @@ static void* gps_transfer_thread(void *arg)
                       sizeof(gps_map_type),
                       "RINO");
 
-      strcpy(temp, "(");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, prefix);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " getwrite WP GPStrans ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_base_dir);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "/");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, gps_temp_map_filename);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " 2>&1) >/dev/null");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_snprintf(temp, sizeof(temp), "%s%s%s%s%s%s%s", "(", prefix, " getwrite WP GPStrans ", gps_base_dir, "/", gps_temp_map_filename, " 2>&1) >/dev/null");
 
       // Execute the command
       if (system(temp) != 0)
@@ -19767,6 +19636,18 @@ void  Server_port_toggle( Widget UNUSED(widget), XtPointer clientData, XtPointer
 
 
 
+// Unmap callback for the About dialog: destroys it along with its shell,
+// so each use of Help->About does not leave another dialog behind.  widget
+// is the dialog; clientData and callData are unused.  Returns nothing.
+static void Help_About_destroy( Widget widget, XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
+{
+  XtDestroyWidget(XtParent(widget));
+}
+
+
+
+
+
 void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
 {
   Widget about_dialog;
@@ -19840,14 +19721,7 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   version = XRotVersion( string1, 99 );
 
   xastir_snprintf(version_str, sizeof(version_str), "%0.2f", version);
-  strcpy(string2, "\n");
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, string1);
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, ", Version ");
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
-  strcat(string2, version_str);
-  string2[sizeof(string2)-1] = '\0';  // Terminate string
+  xastir_snprintf(string2, sizeof(string2), "\n%s, Version %s",  string1,  version_str);
 
 
   xb = XmStringCreateLocalized( string2);    // Add Xvertext version string
@@ -19877,6 +19751,9 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
   child = XmMessageBoxGetChild(about_dialog, XmDIALOG_MESSAGE_LABEL);
   XtVaSetValues(child, XmNfontList, fontlist1, NULL);
+
+  // Both OK and the window manager's close unmap the dialog.
+  XtAddCallback(about_dialog, XmNunmapCallback, Help_About_destroy, NULL);
 
   XtManageChild(about_dialog);
   pos_dialog(about_dialog);
@@ -20203,7 +20080,7 @@ void Display_data( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(Display_data_dialog);
 
-    delw = XmInternAtom(XtDisplay(Display_data_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(Display_data_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(Display_data_dialog,
                             delw,
                             Display_data_destroy_shell,
@@ -20457,10 +20334,7 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
           {
             if (data_on)
             {
-              strcpy(temp3, temp2);
-              temp3[sizeof(temp3)-1] = '\0';  // Terminate string
-              strcat(temp3, "\n");
-              temp3[sizeof(temp3)-1] = '\0';  // Terminate string
+              xastir_snprintf(temp3, sizeof(temp3), "%s\n", temp2);
 
               XmTextInsert(help_text,pos,temp3);
               pos += strlen(temp3);
@@ -20501,7 +20375,7 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
         XtVaSetValues(help_view_dialog, XmNx, x, XmNy, y, NULL);
       }
 
-      delw = XmInternAtom(XtDisplay(help_view_dialog),"WM_DELETE_WINDOW", FALSE);
+      delw = XInternAtom(XtDisplay(help_view_dialog),"WM_DELETE_WINDOW", FALSE);
       XmAddWMProtocolCallback(help_view_dialog, delw, help_view_destroy_shell, (XtPointer)help_view_dialog);
 
       XtManageChild(my_form);
@@ -20670,7 +20544,7 @@ void Help_Index( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(help_index_dialog);
 
-    delw = XmInternAtom(XtDisplay(help_index_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(help_index_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(help_index_dialog, delw, help_index_destroy_shell, (XtPointer)help_index_dialog);
 
     XtManageChild(my_form);
@@ -22330,7 +22204,7 @@ void map_properties( Widget UNUSED(widget), XtPointer UNUSED(clientData), XtPoin
 
     pos_dialog(map_properties_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_properties_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_properties_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_properties_dialog, delw, map_properties_destroy_shell, (XtPointer)map_properties_dialog);
 
     XtManageChild(rowcol1);
@@ -23842,7 +23716,7 @@ void Config_DRG( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(configure_DRG_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_DRG_dialog),
+    delw = XInternAtom(XtDisplay(configure_DRG_dialog),
                         "WM_DELETE_WINDOW",
                         FALSE);
     XmAddWMProtocolCallback(configure_DRG_dialog,
@@ -24322,7 +24196,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(map_chooser_dialog);
 
-    delw = XmInternAtom(XtDisplay(map_chooser_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(map_chooser_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(map_chooser_dialog, delw, map_chooser_destroy_shell, (XtPointer)map_chooser_dialog);
 
     XtManageChild(rowcol);
@@ -25444,7 +25318,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
     }
     pos_dialog(configure_defaults_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_defaults_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_defaults_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_defaults_dialog, delw, Configure_defaults_destroy_shell, (XtPointer)configure_defaults_dialog);
 
     XtManageChild(my_form);
@@ -26044,7 +25918,7 @@ void Configure_timing( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
 
     pos_dialog(configure_timing_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_timing_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_timing_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_timing_dialog, delw, Configure_timing_destroy_shell, (XtPointer)configure_timing_dialog);
 
     XtManageChild(my_form);
@@ -26328,7 +26202,7 @@ void Configure_coordinates( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
 
     pos_dialog(configure_coordinates_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_coordinates_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_coordinates_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_coordinates_dialog, delw, Configure_coordinates_destroy_shell, (XtPointer)configure_coordinates_dialog);
 
     XtManageChild(my_form);
@@ -27097,7 +26971,7 @@ void Configure_audio_alarms( Widget UNUSED(w), XtPointer UNUSED(clientData), XtP
 
     pos_dialog(configure_audio_alarm_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_audio_alarm_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_audio_alarm_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_audio_alarm_dialog, delw, Configure_audio_alarm_destroy_shell,
                             (XtPointer)configure_audio_alarm_dialog);
 
@@ -27544,7 +27418,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
 
     pos_dialog(configure_speech_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_speech_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_speech_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(configure_speech_dialog, delw, Configure_speech_destroy_shell,
                             (XtPointer)configure_speech_dialog);
 
@@ -29689,7 +29563,7 @@ void Configure_station( Widget UNUSED(ww), XtPointer UNUSED(clientData), XtPoint
 
     pos_dialog(configure_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(configure_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(configure_station_dialog),"WM_DELETE_WINDOW", FALSE);
 
     XmAddWMProtocolCallback(configure_station_dialog, delw, Configure_station_destroy_shell, (XtPointer)configure_station_dialog);
 
@@ -30618,51 +30492,71 @@ int main(int argc, char *argv[], char *envp[])
 
       // Adjust default window size based on actual screen dimensions
       // if still using the hardcoded defaults
-      // (DEFAULT_STARTUP_SCREEN_WIDTHxDEFAULT_STARTUP_SCREEN_HEIGHT).
-      // This improves the experience for users with larger displays
-      // while preserving existing user configurations.
-      if (screen_width == DEFAULT_STARTUP_SCREEN_WIDTH
-          && screen_height == DEFAULT_STARTUP_SCREEN_HEIGHT)
+      // (DEFAULT_STARTUP_SCREEN_WIDTHxDEFAULT_STARTUP_SCREEN_HEIGHT),
+      // and shrink an existing saved size that no longer fits the
+      // current monitor (e.g. saved on a larger external monitor
+      // that isn't connected this time). Measured against the
+      // monitor holding the pointer (there's no main window yet to
+      // check), falling back to the first monitor in the list. Left
+      // alone when the user gave a size with -geometry.
+      if ( !((WidthValue|HeightValue) & geometry_flags) )
       {
-        // Constants for screen sizing ratios
-        const double DEFAULT_SCREEN_RATIO = 0.70;
-        int screen_num = DefaultScreen(display);
-        int display_width = DisplayWidth(display, screen_num);
-        int display_height = DisplayHeight(display, screen_num);
+        dp_rect_t mons[DP_MAX_MONITORS];
+        int n_mons = dp_get_monitors(mons, DP_MAX_MONITORS);
+        int mon_idx = 0;
+        int first_start;
+        int new_width, new_height;
+        Window root_ret, child_ret;
+        int root_x, root_y, win_x, win_y;
+        unsigned int mask_ret;
 
-        // Use DEFAULT_SCREEN_RATIO of screen width and height as default
-        long new_width = (long)(display_width * DEFAULT_SCREEN_RATIO);
-        long new_height = (long)(display_height * DEFAULT_SCREEN_RATIO);
+        if (XQueryPointer(display, RootWindow(display, DefaultScreen(display)),
+                           &root_ret, &child_ret, &root_x, &root_y,
+                           &win_x, &win_y, &mask_ret))
+        {
+          int idx = dp_monitor_for_point(mons, n_mons, root_x, root_y);
 
-        // Enforce minimum sizes (use the old defaults as minimum)
-        if (new_width < 590l)
-        {
-          new_width = 590l;
-        }
-        if (new_height < 420l)
-        {
-          new_height = 420l;
-        }
-
-        // Enforce the upper bounds from the config system
-        if (new_width > 10000l)
-        {
-          new_width = 10000l;
-        }
-        if (new_height > 10000l)
-        {
-          new_height = 10000l;
+          if (idx >= 0)
+          {
+            mon_idx = idx;
+          }
         }
 
-        screen_width = new_width;
-        screen_height = new_height;
+        first_start = (screen_width == DEFAULT_STARTUP_SCREEN_WIDTH
+                        && screen_height == DEFAULT_STARTUP_SCREEN_HEIGHT);
 
-        fprintf(stderr,
-                "Auto-sizing window to %ldx%ld based on display size %dx%d\n",
-                screen_width,
-                screen_height,
-                display_width,
-                display_height);
+        dp_startup_size(mons[mon_idx], first_start,
+                        (int)screen_width, (int)screen_height,
+                        (int)DEFAULT_STARTUP_SCREEN_WIDTH,
+                        (int)DEFAULT_STARTUP_SCREEN_HEIGHT,
+                        DP_DECORATION_TOP, DP_DECORATION_SIDE,
+                        &new_width, &new_height);
+
+        if (first_start)
+        {
+          // Enforce the upper bounds from the config system
+          if (new_width > 10000)
+          {
+            new_width = 10000;
+          }
+          if (new_height > 10000)
+          {
+            new_height = 10000;
+          }
+        }
+
+        if (new_width != (int)screen_width || new_height != (int)screen_height)
+        {
+          screen_width = new_width;
+          screen_height = new_height;
+
+          fprintf(stderr,
+                  "Auto-sizing window to %ldx%ld based on monitor size %dx%d\n",
+                  screen_width,
+                  screen_height,
+                  mons[mon_idx].w,
+                  mons[mon_idx].h);
+        }
       }
 
 

@@ -187,7 +187,7 @@ void popup_message_always(char *banner, char *message)
                                    xmDialogShellWidgetClass, appshell,
                                    XmNdeleteResponse, XmDESTROY,
                                    XmNdefaultPosition, FALSE,
-                                   XmNtitleString,banner,
+                                   XmNtitle,banner,
 // An half-hearted attempt at fixing the problem where a popup
 // comes up extremely small.  Setting a minimum size for the popup.
                                    XmNminWidth, 220,
@@ -242,13 +242,13 @@ void popup_message_always(char *banner, char *message)
 
       xastir_snprintf(pw[i].name,10,"%9d",i%1000);
 
-      msg_str=XmStringCreateLtoR(message,XmFONTLIST_DEFAULT_TAG);
+      msg_str=xastir_xmstring_generate(message);
       XtVaSetValues(pw[i].popup_message_data,XmNlabelString,msg_str,NULL);
       XmStringFree(msg_str);
 
       XtAddCallback(pw[i].button_close, XmNactivateCallback, popup_message_destroy_shell,(XtPointer)pw[i].name);
 
-      delw = XmInternAtom(XtDisplay(pw[i].popup_message_dialog),"WM_DELETE_WINDOW", FALSE);
+      delw = XInternAtom(XtDisplay(pw[i].popup_message_dialog),"WM_DELETE_WINDOW", FALSE);
 
       XmAddWMProtocolCallback(pw[i].popup_message_dialog, delw, popup_message_destroy_shell, (XtPointer)pw[i].name);
 

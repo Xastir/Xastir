@@ -34,6 +34,16 @@ AT_KEYWORDS([interface wire encoders ax25])
 AT_CHECK([test_interface_encoders callsign_bad_ssid], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([interface encoder: callsign too long])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_too_long], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: callsign trailing space])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders callsign_trailing_space], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([interface encoder: callsign h bit])
 AT_KEYWORDS([interface wire encoders ax25])
 AT_CHECK([test_interface_encoders callsign_h_bit], [0], [ignore], [ignore])
@@ -64,6 +74,11 @@ AT_KEYWORDS([interface wire encoders ax25 gate])
 AT_CHECK([test_interface_encoders ax25_tx_gates], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([interface encoder: ax25 rejects bad address])
+AT_KEYWORDS([interface wire encoders ax25])
+AT_CHECK([test_interface_encoders ax25_rejects_bad_address], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([interface encoder: agwpe m frame])
 AT_KEYWORDS([interface wire encoders agwpe])
 AT_CHECK([test_interface_encoders agwpe_m_frame], [0], [ignore], [ignore])
@@ -82,6 +97,11 @@ AT_CLEANUP
 AT_SETUP([interface encoder: agwpe too long])
 AT_KEYWORDS([interface wire encoders agwpe])
 AT_CHECK([test_interface_encoders agwpe_too_long], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface encoder: agwpe V frame overflow])
+AT_KEYWORDS([interface wire encoders agwpe])
+AT_CHECK([test_interface_encoders agwpe_v_frame_overflow], [0], [ignore], [ignore])
 AT_CLEANUP
 
 AT_SETUP([interface encoder: agwpe login frame])
@@ -159,13 +179,4 @@ AT_CLEANUP
 AT_SETUP([interface test decoder: altitude six chars])
 AT_KEYWORDS([interface wire decoder])
 AT_CHECK([test_interface_encoders wire_altitude_six_chars], [0], [ignore], [ignore])
-AT_CLEANUP
-
-AT_BANNER([interface.c known bugs (expected failures)])
-
-# Bug 1 in tests/KNOWN_BUGS_interface.md.  Remove AT_XFAIL_IF when fixed.
-AT_SETUP([interface encoders: BUG agwpe V frame overflow])
-AT_KEYWORDS([interface wire encoders agwpe bug])
-AT_XFAIL_IF([true])
-AT_CHECK([test_interface_encoders bug_agwpe_v_frame_overflow], [0], [ignore], [ignore])
 AT_CLEANUP

@@ -22,6 +22,7 @@ XASTIR_SRC = \
     db_gis.c db_gis.h \
     db_gui.c db_gui.h \
     dbfawk.c dbfawk.h \
+    dialog_place_utils.c dialog_place_utils.h \
     dlm.c dlm.h \
     encoding.c encoding.h \
     dr_utils.c dr_utils.h \
@@ -58,6 +59,7 @@ XASTIR_SRC = \
     map_WMS.c \
     messages.c messages.h \
     messages_gui.c \
+    motif_utils.c motif_utils.h \
     mgrs_utils.c mgrs_utils.h \
     mutex_utils.c mutex_utils.h \
     objects.h objects.c \
@@ -70,6 +72,7 @@ XASTIR_SRC = \
     rpl_malloc.c rpl_malloc.h \
     shp_hash.c shp_hash.h \
     snprintf.c snprintf.h \
+    string_assembly_utils.c string_assembly_utils.h \
     sound.c sound.h symbols.h \
     tactical_call_utils.c tactical_call_utils.h \
     tile_mgmnt.c tile_mgmnt.h \

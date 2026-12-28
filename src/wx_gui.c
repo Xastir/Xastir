@@ -240,15 +240,13 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
 
     pos_dialog(wx_detailed_alert_shell);
 
-    delw = XmInternAtom(XtDisplay(wx_detailed_alert_shell), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_detailed_alert_shell), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_detailed_alert_shell, delw, wx_detailed_alert_destroy_shell, (XtPointer)wx_detailed_alert_shell);
 
     XtManageChild(my_form);
     XtManageChild(wx_detailed_alert_list);
     XtVaSetValues(wx_detailed_alert_list, XmNbackground, colors[0x0f], NULL);
     XtManageChild(pane);
-
-    resize_dialog(my_form, wx_detailed_alert_shell);
 
     XtPopup(wx_detailed_alert_shell, XtGrabNone);
 
@@ -280,7 +278,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: can't get socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     return;
@@ -302,7 +300,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: gethostbyname failed");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -318,7 +316,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "wx_alert_finger_output: connect to server failed");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd);    // Close the socket
@@ -333,7 +331,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't create duplicate write socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -356,7 +354,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't send finger command to wxsvr");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)fclose(fd);
@@ -379,7 +377,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
     xastir_snprintf(temp,
                     sizeof(temp),
                     "Couldn't create duplicate read socket");
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
     (void)close(server_fd); // Close the socket
@@ -407,7 +405,7 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
 
     // Create an XmString for each line and add it to the
     // end of the list.
-    item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+    item = xastir_xmstring_generate(temp);
     XmListAddItemUnselected(wx_detailed_alert_list, item, 0);
     XmStringFree(item);
   }
@@ -415,6 +413,11 @@ void wx_alert_finger_output( Widget UNUSED(widget), char *handle)
   // All done!
   fclose(fd);
   (void)close(server_fd); // Close the socket
+
+  // The detailed list is populated after the shell is created. Resize only
+  // after its geometry has settled, as the normal alert list does before
+  // sizing its dialog.
+  resize_dialog(my_form, wx_detailed_alert_shell);
 }
 
 
@@ -429,7 +432,11 @@ void wx_alert_double_click_action( Widget widget, XtPointer UNUSED(clientData), 
   char *ptr;
 
 
-  XmStringGetLtoR(selection->item, XmFONTLIST_DEFAULT_TAG, &choice);
+  choice = xastir_xmstring_unparse(selection->item);
+  if (choice == NULL)
+  {
+    return;
+  }
   //fprintf(stderr,"Selected item %d (%s)\n", selection->item_position, choice);
 
   // Grab the first 13 characters.  Remove spaces.  This is our handle
@@ -625,7 +632,7 @@ void wx_alert_update_list(void)
                       alert->desc2,
                       alert->desc3);
 
-      item = XmStringGenerate(temp, XmFONTLIST_DEFAULT_TAG, XmCHARSET_TEXT, NULL);
+      item = xastir_xmstring_generate(temp);
 
       ii++;
 
@@ -796,7 +803,7 @@ void Display_Wx_Alert( Widget UNUSED(wdgt), XtPointer UNUSED(clientData), XtPoin
 
     pos_dialog(wx_alert_shell);
 
-    delw = XmInternAtom(XtDisplay(wx_alert_shell), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_alert_shell), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_alert_shell, delw, wx_alert_destroy_shell, (XtPointer)wx_alert_shell);
 
     XtManageChild(my_form);
@@ -1832,7 +1839,7 @@ void WX_station( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
 
     pos_dialog(wx_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(wx_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(wx_station_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(wx_station_dialog, delw, WX_station_destroy_shell, (XtPointer)wx_station_dialog);
 
     XtManageChild(my_form);

@@ -392,7 +392,7 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
 
 
   // Check size of data
-  if (length > 512)
+  if (length < 0 || length > 512)
   {
     return;
   }
@@ -436,7 +436,7 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
                       agwpe_header_size);
   }
 
-  else if (Path == NULL)   // No ViaCalls, Data or login packet
+  else if (Path == NULL || Path[0] == '\0')   // No ViaCalls, Data or login packet
   {
 
     if (type == 'P')
@@ -652,23 +652,18 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
         break;
     }
 
-    // Write the Data onto the end.
-    // Doesn't need to be null-terminated, so strncpy is ok to
-    // use here.  strncpy stops at the first null byte though.
-    // Proper for a binary output routine?
-    strncpy((char *)(&output_string[((int)(output_string[agwpe_header_size]) * 10) + agwpe_header_size + 1]),
-            (char *)Data,
-            length);
-
-    //Fill in the data length field.  We're assuming the total
-    //is less than 512 + 37.
     data_length = length + ((int)(output_string[agwpe_header_size]) * 10) + 1;
-
     if ( data_length > 512 )
     {
       return;
     }
 
+    // Write the binary Data onto the end.
+    memcpy(&output_string[((int)(output_string[agwpe_header_size]) * 10) + agwpe_header_size + 1],
+           Data,
+           length);
+
+    // Fill in the data length field.
     output_string[28] = (unsigned char)(data_length % APRS_MAX_PACKET_DATA_LEN);
     output_string[29] = (unsigned char)((data_length >> 8) % APRS_MAX_PACKET_DATA_LEN);
 
@@ -3810,14 +3805,37 @@ int net_detach(int port)
 // byte.  The callsign as processed is ready for inclusion in an
 // AX.25 header.
 //
-void fix_up_callsign(unsigned char *data, int data_size)
+// Parameters:
+// data: on input, a NUL-terminated address such as "N0CALL-9" or
+//       "WIDE2-1*": a callsign of up to six characters, an optional
+//       "-" and SSID from 0 to 15, and an optional "*" meaning
+//       already digipeated.  Lower case is accepted and trailing
+//       whitespace is ignored.  On success it is overwritten with the
+//       seven encoded address bytes and a NUL.
+// data_size: size of the data buffer, at least 8 bytes.
+//
+// Returns:
+//  0: data holds the encoded address.
+// -1: the address can't be encoded in AX.25 (callsign part longer
+//     than six characters, or an SSID that isn't a number from 0 to
+//     15).  data is left unencoded, but may have been upper-cased.
+//
+int fix_up_callsign(unsigned char *data, int data_size)
 {
   unsigned char new_call[8] = "       ";  // Start with seven spaces
   int ssid = 0;
   int i;
   int j = 0;
+  int len = (int)strlen((const char *)data);
   int digipeated_flag = 0;
 
+
+  // Ignore trailing whitespace, such as a space before a comma in a
+  // hand-edited path.
+  while (len > 0 && isspace(data[len - 1]))
+  {
+    len--;
+  }
 
   // Check whether we've digipeated through this callsign yet.
   if (strstr((const char *)data,"*") != 0)
@@ -3827,7 +3845,7 @@ void fix_up_callsign(unsigned char *data, int data_size)
 
   // Change callsign to upper-case and pad out to six places with
   // space characters.
-  for (i = 0; i < (int)strlen((const char *)data); i++)
+  for (i = 0; i < len; i++)
   {
     data[i] = toupper(data[i]);
 
@@ -3840,29 +3858,44 @@ void fix_up_callsign(unsigned char *data, int data_size)
     }
     else
     {
+      if (j >= 6)   // Callsign part too long for AX.25
+      {
+        return(-1);
+      }
       new_call[j++] = data[i];
     }
   }
   new_call[7] = '\0';
 
   // Handle SSID.  'i' should now be pointing at a dash or at the
-  // terminating zero character.
-  if ( (i < (int)strlen((const char *)data)) && (data[i++] == '-') )     // We might have an SSID
+  // terminating zero character.  The SSID is one or two digits,
+  // optionally followed by '*'.  A dash with nothing after it
+  // means SSID 0.
+  if ( (i < len) && (data[i++] == '-') )     // We might have an SSID
   {
-    if (data[i] != '\0')
+    int digits = 0;
+
+    while (i < len && isdigit(data[i]))
     {
-      ssid = atoi((const char *)&data[i]);
+      ssid = (ssid * 10) + (data[i] - '0');
+      digits++;
+      i++;
+      if (digits > 2)
+      {
+        return(-1);
+      }
+    }
+    while (i < len && data[i] == '*')
+    {
+      i++;
+    }
+    if (i < len || ssid > 15)
+    {
+      return(-1);
     }
   }
 
-  if (ssid >= 0 && ssid <= 15)
-  {
-    new_call[6] = ssid | 0x30;  // Set 2 reserved bits
-  }
-  else    // Whacko SSID.  Set it to zero
-  {
-    new_call[6] = 0x30;     // Set 2 reserved bits
-  }
+  new_call[6] = ssid | 0x30;  // Set 2 reserved bits
 
   if (digipeated_flag)
   {
@@ -3882,6 +3915,37 @@ void fix_up_callsign(unsigned char *data, int data_size)
                   data_size,
                   "%s",
                   new_call);
+  return(0);
+}
+
+
+
+
+
+// Report an address that send_ax25_frame() can't encode.  Only
+// report it when it differs from the last one reported, so a bad
+// callsign or path doesn't print on every beacon.
+//
+// Parameters:
+// port: the port the frame was meant for, shown in the message.
+// address: the source, destination or whole path that was rejected.
+//
+// Returns nothing.  Prints one line on stderr.
+//
+static void report_bad_ax25_address(int port, const char *address)
+{
+  static char last_reported[MAX_LINE_SIZE+1] = "";
+
+  if (strcmp(last_reported, address) == 0)
+  {
+    return;
+  }
+  xastir_snprintf(last_reported, sizeof(last_reported), "%s", address);
+  fprintf(stderr,
+          "Port %d: not sending AX.25 frame, invalid address \"%s\" "
+          "(callsign at most 6 characters, SSID 0-15)\n",
+          port,
+          address);
 }
 
 
@@ -3958,6 +4022,18 @@ void port_write_binary(int port, unsigned char *data, int length)
 // Create an AX25 frame and then turn it into a KISS packet.  Dump
 // it into the transmit queue.
 //
+// Parameters:
+// port: the KISS or MKISS port to transmit on.
+// source: the source callsign, such as "N0CALL-9".
+// destination: the destination (TOCALL), such as "APX219".
+// path: comma-separated digipeaters, such as "WIDE1-1,WIDE2-1", or ""
+//       for none.
+// data: the information field.
+//
+// Returns nothing.  If the source, destination or any path element
+// can't be encoded (see fix_up_callsign()), no frame is sent and the
+// address is reported once on stderr.
+//
 void send_ax25_frame(int port, char *source, char *destination, char *path, char *data)
 {
   unsigned char temp_source[15];
@@ -3988,22 +4064,40 @@ void send_ax25_frame(int port, char *source, char *destination, char *path, char
   transmit_txt[0] = '\0';
 
   // Format the destination callsign
+  if (strlen(destination) >= sizeof(temp_dest))
+  {
+    report_bad_ax25_address(port, destination);
+    return;
+  }
   xastir_snprintf((char *)temp_dest,
                   sizeof(temp_dest),
                   "%s",
                   destination);
-  fix_up_callsign(temp_dest, sizeof(temp_dest));
+  if (fix_up_callsign(temp_dest, sizeof(temp_dest)) != 0)
+  {
+    report_bad_ax25_address(port, destination);
+    return;
+  }
   xastir_snprintf((char *)transmit_txt,
                   sizeof(transmit_txt),
                   "%s",
                   temp_dest);
 
   // Format the source callsign
+  if (strlen(source) >= sizeof(temp_source))
+  {
+    report_bad_ax25_address(port, source);
+    return;
+  }
   xastir_snprintf((char *)temp_source,
                   sizeof(temp_source),
                   "%s",
                   source);
-  fix_up_callsign(temp_source, sizeof(temp_source));
+  if (fix_up_callsign(temp_source, sizeof(temp_source)) != 0)
+  {
+    report_bad_ax25_address(port, source);
+    return;
+  }
   strncat((char *)transmit_txt,
           (char *)temp_source,
           sizeof(transmit_txt) - 1 - strlen((char *)transmit_txt));
@@ -4021,6 +4115,11 @@ void send_ax25_frame(int port, char *source, char *destination, char *path, char
       i = 0;
       while ( (path[j] != ',') && (path[j] != '\0') )
       {
+        if (i >= (int)sizeof(temp) - 1)   // Element too long
+        {
+          report_bad_ax25_address(port, path);
+          return;
+        }
         temp[i++] = path[j++];
       }
       temp[i] = '\0';
@@ -4030,7 +4129,11 @@ void send_ax25_frame(int port, char *source, char *destination, char *path, char
         j++;
       }
 
-      fix_up_callsign(temp, sizeof(temp));
+      if (fix_up_callsign(temp, sizeof(temp)) != 0)
+      {
+        report_bad_ax25_address(port, path);
+        return;
+      }
       strncat((char *)transmit_txt,
               (char *)temp,
               sizeof(transmit_txt) - 1 - strlen((char *)transmit_txt));
@@ -5744,7 +5847,7 @@ int del_device(int port)
 
           begin_critical_section(&devices_lock, "interface.c:del_device");
 
-          sprintf(temp, "config/%s", devices[port].tnc_down_file);
+          xastir_snprintf(temp, sizeof(temp), "config/%s", devices[port].tnc_down_file);
 
           end_critical_section(&devices_lock, "interface.c:del_device");
 
@@ -7668,7 +7771,8 @@ enum tx_path_kind classify_caller_path(const char *path)
 //   select_unproto_path(), which may pop up WPUPCFT045.
 // The caller decides when to call it: TNC-family ports call it
 // while setting up, for every port, including ports that are down
-// (quirk Q6); AGWPE ports call it only when transmitting.
+// (quirk Q6); AGWPE ports, and KISS ports sending raw data, call
+// it only when transmitting.
 //***********************************************************
 enum tx_path_kind select_transmit_path(int port, int use_igate_path, const char *path,
                                        char *path_out, size_t path_out_size)
@@ -8249,6 +8353,7 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
   }
 
   data_txt_save[0] = '\0';
+  path_txt[0] = '\0';
   rotation_path[0] = '\0';
   caller_path_kind = classify_caller_path(path);
 
@@ -8385,6 +8490,15 @@ void output_my_data(char *message, int incoming_port, int type, int loopback_onl
         if ( (port_data[port].device_type == DEVICE_SERIAL_KISS_TNC)
              || (port_data[port].device_type == DEVICE_SERIAL_MKISS_TNC) )
         {
+
+          // Raw data skips the setup above, so its unproto path is
+          // chosen here, in the same order as for TNC ports.
+          if (type != 0
+              && select_transmit_path(port, use_igate_path, path,
+                                      path_txt, sizeof(path_txt)) == TX_PATH_ROTATION)
+          {
+            xastir_snprintf(rotation_path, sizeof(rotation_path), "%s", path_txt);
+          }
 
           // Transmit
           send_ax25_frame(port,

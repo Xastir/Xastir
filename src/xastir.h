@@ -55,6 +55,7 @@
 
 //#include "database.h"
 #include "util.h"
+#include "motif_utils.h"
 #include "messages.h"
 #include "fcc_data.h"
 #include "rac_data.h"

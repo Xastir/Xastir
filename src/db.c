@@ -16390,7 +16390,7 @@ void relay_digipeat(char *call, char *path, char *info, int port)
   else if (devices[port].device_type == DEVICE_NET_AGWPE)
   {
     send_agwpe_packet(port, // Xastir interface port
-                      atoi(devices[port].device_host_filter_string), // AGWPE RadioPort
+                      atoi(devices[port].device_host_filter_string) - 1, // AGWPE RadioPort
                       '\0',                         // Type of frame (data)
                       (unsigned char *)call,        // source
                       (unsigned char *)destination, // destination
@@ -16432,6 +16432,7 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
   char tmp_line2[630];
   char tmp_path[100+1];
   char *ViaCalls[10];
+  size_t line_len;
 
 
   // Check guard band around pointers.  Make sure it's pristine.
@@ -16481,14 +16482,17 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
     return(FALSE);
   }
 
-  if (line[strlen(line)-1] == '\n')           // better: look at other places,
+  // Check the length first: an empty line has no last character, and
+  // line[-1] is outside the buffer.
+  line_len = strlen(line);
+  if (line_len > 0 && line[line_len-1] == '\n')   // better: look at other places,
     // so that we don't get it here...
   {
-    line[strlen(line)-1] = '\0';  // Wipe out '\n', to be sure
+    line[--line_len] = '\0';  // Wipe out '\n', to be sure
   }
-  if (line[strlen(line)-1] == '\r')
+  if (line_len > 0 && line[line_len-1] == '\r')
   {
-    line[strlen(line)-1] = '\0';  // Wipe out '\r'
+    line[--line_len] = '\0';  // Wipe out '\r'
   }
 
   call_sign   = NULL;
@@ -16805,7 +16809,7 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
     if (debug_level & 1)
     {
       char filtered_data[MAX_LINE_SIZE+80];
-      sprintf(filtered_data,
+      xastir_snprintf(filtered_data, sizeof(filtered_data),
               "Registering data %s %s %s %s %c %d %d",
               call, path, info, origin, from, port, third_party);
       makePrintable(filtered_data);
@@ -17038,7 +17042,7 @@ void search_tracked_station(DataRow **p_tracked)
 
         if (sound_play_prox_message)
         {
-          sprintf(station_id,"%s < %.3f %s from %s",t->call_sign, distance,
+          xastir_snprintf(station_id, sizeof(station_id),"%s < %.3f %s from %s",t->call_sign, distance,
                   english_units?langcode("UNIOP00004"):langcode("UNIOP00005"),
                   curr->call_sign);
           statusline(station_id,0);
@@ -17050,30 +17054,30 @@ void search_tracked_station(DataRow **p_tracked)
           if (english_units)
           {
             if (distance < 1.0)
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign,
                       (int)(distance * 1760), langcode("SPCHSTR004"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else if ((int)((distance * 10) + 0.5) % 10)
-              sprintf(station_id, langcode("SPCHSTR008"), t->call_sign, distance,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR008"), t->call_sign, distance,
                       langcode("SPCHSTR003"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
             else
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
                       langcode("SPCHSTR003"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
           }
           else                  /* metric */
           {
             if (distance < 1.0)
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign,
                       (int)(distance * 1000), langcode("SPCHSTR002"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else if ((int)((distance * 10) + 0.5) % 10)
-              sprintf(station_id, langcode("SPCHSTR008"), t->call_sign, distance,
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR008"), t->call_sign, distance,
                       langcode("SPCHSTR001"),
                       convert_bearing_to_name(bearing,1), curr->call_sign);
             else
-              sprintf(station_id, langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
+              xastir_snprintf(station_id, sizeof(station_id), langcode("SPCHSTR007"), t->call_sign, (int)(distance + 0.5),
                       langcode("SPCHSTR001"), convert_bearing_to_name(bearing,1),
                       curr->call_sign);
           }

@@ -262,10 +262,7 @@ void create_shapefile_map(char *dir, char *shapefile_name, int type,
   }
 
   // Write out a WKT in a .prj file to go with this shapefile.
-  strcpy(temp_prj_name, temp_shapefile_name);
-  temp_prj_name[sizeof(temp_prj_name)-1] = '\0';  // Terminate string
-  strcat(temp_prj_name, ".prj");
-  temp_prj_name[sizeof(temp_prj_name)-1] = '\0';  // Terminate string
+  xastir_snprintf(temp_prj_name, sizeof(temp_prj_name), "%s.prj", temp_shapefile_name);
 
   xastirWriteWKT(temp_prj_name);
 

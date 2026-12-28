@@ -32,6 +32,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <locale.h>
+#include <signal.h>
 
 #include <Xm/XmAll.h>
 
@@ -69,6 +70,11 @@
 #define MAX_VALUE 300
 
 char xa_config_dir[1000];       /* cmdline option user config dir */
+
+// The process that owns the config file.  Forked children inherit the
+// quit() signal handlers, so a Ctrl-C reaches all of them at once; only
+// this process may write xastir.cnf.
+static pid_t config_owner_pid = 0;
 
 
 
@@ -517,7 +523,7 @@ char *get_data_base_dir(char *dir)
 // xastir.cnf file.  If the backups exist, we should copy them
 // across.
 //
-void save_data(void)
+static void write_config_file(void)
 {
   int i;
   char name_temp[20];
@@ -555,8 +561,9 @@ void save_data(void)
   get_user_base_dir(CONFIG_FILE_BAK4, config_file_bak4,
                     sizeof(config_file_bak4));
 
-  // Save to the new config file
-  fout = fopen (config_file_tmp, "a");
+  // Save to the new config file.  Truncate it: a temp file left by an
+  // earlier failed save must not end up in front of this one.
+  fout = fopen (config_file_tmp, "w");
   if (fout != NULL)
   {
     //        Position x_return;
@@ -1213,8 +1220,16 @@ void save_data(void)
       fprintf(stderr,"Save Data Stop\n");
     }
 
-    // Close the config_file_tmp file, we're done writing it.
-    (void)fclose (fout);
+    // Close the config_file_tmp file, we're done writing it.  If any
+    // write failed (disk full, say), keep the current config.
+    if (ferror(fout) | fclose(fout))
+    {
+      fprintf(stderr,
+              "Couldn't write %s, cancelling save_data()\n",
+              config_file_tmp);
+      unlink(config_file_tmp);
+      return;
+    }
 
 
     //
@@ -1401,6 +1416,33 @@ void save_data(void)
 
 
 
+void save_data(void)
+{
+  static volatile sig_atomic_t save_in_progress = 0;
+
+  // Only the main process saves.  Children forked for the servers,
+  // hostname lookups and sounds would otherwise write the same temp
+  // file at the same time and interleave their output.
+  if (config_owner_pid != 0 && getpid() != config_owner_pid)
+  {
+    return;
+  }
+
+  // save_data() is called from signal handlers too.  A save that
+  // interrupts another one would mix two copies into one file.
+  if (save_in_progress)
+  {
+    return;
+  }
+  save_in_progress = 1;
+  write_config_file();
+  save_in_progress = 0;
+}
+
+
+
+
+
 void load_data_or_default(void)
 {
   int i;
@@ -1408,6 +1450,8 @@ void load_data_or_default(void)
   char name[50];
   long temp;
   char user_base_dir[MAX_VALUE];
+
+  config_owner_pid = getpid();
 
   // Force the locale to a default so that we don't have
   // conversion problems due to LANG/LC_ALL/LC_CTYPE/LC_NUMERIC

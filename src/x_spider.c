@@ -152,6 +152,7 @@
 #endif  // SIGRET
 
 #include "xastir.h"
+#include "util.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -375,7 +376,7 @@ void str_echo2(int sockfd, int pipe_from_parent, int pipe_to_parent)
 
   //Send our callsign to spider clients as "#callsign" much like APRS-IS sends "# javaAPRS"
   // # xastir 1.5.1 callsign:<mycall>
-  sprintf(line,"# Welcome to Xastir's server port, callsign: %s\r\n",my_callsign);
+  xastir_snprintf(line, sizeof(line),"# Welcome to Xastir's server port, callsign: %s\r\n",my_callsign);
   writen(sockfd,line,strlen(line));
 
   // Infinite loop
@@ -1371,9 +1372,9 @@ void TCP_Server(int argc, char *argv[], char *envp[])
       //
 
 
-      // Go back to default signal handler instead of calling
-      // restart() on SIGHUP
-      (void) signal(SIGHUP,SIG_DFL);
+      // Go back to the default signal handlers instead of
+      // calling quit() or restart()
+      reset_child_signals();
 
 
       /*
@@ -1688,7 +1689,11 @@ void UDP_Server(int UNUSED(argc), char * UNUSED(argv[]), char * UNUSED(envp[]) )
     // original buffer.  Look for the first '\n' character which
     // is just before the text message itself.
     message = strchr(buf, '\n');
-    message++;  // Point to the first char after the '\n'
+    if (message != NULL)
+    {
+      message++;  // Point to the first char after the '\n' only if we
+                  // found one
+    }
 
     if (message == NULL || message[0] == '\0')
     {
@@ -1819,9 +1824,9 @@ int Fork_TCP_server(int argc, char *argv[], char *envp[])
     //
 
 
-    // Go back to default signal handler instead of calling
-    // restart() on SIGHUP
-    (void) signal(SIGHUP,SIG_DFL);
+    // Go back to the default signal handlers instead of
+    // calling quit() or restart()
+    reset_child_signals();
 
 
     // Change the name of the new child process.  So far this
@@ -1938,9 +1943,9 @@ int Fork_UDP_server(int argc, char *argv[], char *envp[])
     //
 
 
-    // Go back to default signal handler instead of calling
-    // restart() on SIGHUP
-    (void) signal(SIGHUP,SIG_DFL);
+    // Go back to the default signal handlers instead of
+    // calling quit() or restart()
+    reset_child_signals();
 
     // Store parent pid
     parent_pid = getppid();

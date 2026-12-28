@@ -33,17 +33,55 @@
 #include <ctype.h>
 
 #include "tests/test_framework.h"
+#include "interface.h"
 
 /* Forward declarations of functions under test */
 void pad_callsign(char *callsignout, char *callsignin);
 int extract_speed_course(char *info, char *speed, char *course);
 int extract_signpost(char *info, char *signpost);
+int decode_ax25_line(char *line, char from, int port, int dbadd);
+void relay_digipeat(char *call, char *path, char *info, int port);
 
-/* Local implementation of substr helper function */
-static void substr(char *dest, char *src, int size)
+/* Globals that relay_digipeat() uses */
+extern char relay_digipeater_calls[];
+ioparam devices[MAX_IFACE_DEVICES];
+
+/* Last call to send_agwpe_packet() */
+static int agwpe_calls = 0;
+static int agwpe_interface;
+static int agwpe_radio_port;
+static char agwpe_path[200];
+
+/* Records the call instead of sending a frame */
+void send_agwpe_packet(int xastir_interface, int RadioPort, unsigned char type,
+                       unsigned char *FromCall, unsigned char *ToCall,
+                       unsigned char *Path, unsigned char *Data, int length)
 {
-  memcpy(dest, src, size+1);
-  dest[size] = '\0';  // Terminate string
+    (void)type;
+    (void)FromCall;
+    (void)ToCall;
+    (void)Data;
+    (void)length;
+
+    agwpe_calls++;
+    agwpe_interface = xastir_interface;
+    agwpe_radio_port = RadioPort;
+    snprintf(agwpe_path, sizeof(agwpe_path), "%s", (char *)Path);
+}
+
+/* Same behavior as split_string() in util.c */
+void split_string(char *data, char *cptr[], int max, char search_char)
+{
+    int i;
+
+    for (i = 0; i < max; i++)
+    {
+        cptr[i] = data;
+        if (data != NULL && (data = strchr(data, search_char)) != NULL)
+        {
+            *data++ = '\0';
+        }
+    }
 }
 
 /* Test cases for pad_callsign() */
@@ -639,6 +677,69 @@ int test_extract_signpost_no_close_brace(void)
     TEST_PASS("extract_signpost with missing closing brace");
 }
 
+/* Test cases for decode_ax25_line() line-ending stripping.
+ *
+ * Each line starts one byte into its buffer, after a sentinel byte, so
+ * a write to line[-1] changes the sentinel.  dbadd is 0, so a line that
+ * doesn't parse returns before reaching the database.
+ */
+
+int test_decode_ax25_line_empty_line(void)
+{
+    /* sentinel, then the line */
+    char after_lf[]     = "\n";        /* line is "" */
+    char after_cr[]     = "\r";        /* line is "" */
+    char lone_newline[] = "\r\n";      /* line is "\n", "" once stripped */
+
+    decode_ax25_line(after_lf + 1, 'T', -1, 0);
+    decode_ax25_line(after_cr + 1, 'T', -1, 0);
+    decode_ax25_line(lone_newline + 1, 'T', -1, 0);
+
+    TEST_ASSERT(after_lf[0] == '\n', "Byte before an empty line should be unchanged");
+    TEST_ASSERT(after_cr[0] == '\r', "Byte before an empty line should be unchanged");
+    TEST_ASSERT(lone_newline[0] == '\r', "Byte before a lone newline should be unchanged");
+    TEST_ASSERT(lone_newline[1] == '\0', "Lone newline should be stripped");
+
+    TEST_PASS("decode_ax25_line leaves the byte before an empty line alone");
+}
+
+int test_decode_ax25_line_strips_crlf(void)
+{
+    char line[] = "N0CALL\r\n";
+
+    decode_ax25_line(line, 'T', -1, 0);
+
+    TEST_ASSERT_STR_EQ("N0CALL", line, "Trailing CR LF should be stripped");
+
+    TEST_PASS("decode_ax25_line strips a trailing CR LF");
+}
+
+/* Test cases for relay_digipeat() */
+
+/*
+ * The Radio Port setting counts from 1.  The AGWPE header counts from 0, so
+ * send_agwpe_packet() must be given the setting minus 1.
+ */
+int test_relay_digipeat_agwpe_radio_port(void)
+{
+    char path[] = "APRS,WIDE1-1,WIDE2-1";
+
+    strcpy(relay_digipeater_calls, "WIDE1-1");
+    devices[2].device_type = DEVICE_NET_AGWPE;
+    devices[2].transmit_data = 1;
+    devices[2].relay_digipeat = 1;
+    strcpy(devices[2].device_host_filter_string, "3");
+
+    relay_digipeat("N0CALL", path, "!test", 2);
+
+    TEST_ASSERT(agwpe_calls == 1, "One packet should be digipeated");
+    TEST_ASSERT(agwpe_interface == 2, "Packet should go out the interface it came in on");
+    TEST_ASSERT_STR_EQ("TEST*,WIDE2-1", agwpe_path, "Our call should replace WIDE1-1");
+    TEST_ASSERT(agwpe_radio_port == 2, "Radio Port 3 should be sent as AGWPE port 2");
+
+    TEST_PASS("relay_digipeat uses the configured AGWPE radio port");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -691,6 +792,11 @@ int main(int argc, char *argv[])
         {"extract_signpost_no_signpost", test_extract_signpost_no_signpost},
         {"extract_signpost_too_long", test_extract_signpost_too_long},
         {"extract_signpost_no_close_brace", test_extract_signpost_no_close_brace},
+        /* decode_ax25_line tests */
+        {"decode_ax25_line_empty_line", test_decode_ax25_line_empty_line},
+        {"decode_ax25_line_strips_crlf", test_decode_ax25_line_strips_crlf},
+        /* relay_digipeat tests */
+        {"relay_digipeat_agwpe_radio_port", test_relay_digipeat_agwpe_radio_port},
         {NULL, NULL}
     };
 

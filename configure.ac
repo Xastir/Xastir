@@ -500,6 +500,24 @@ AC_CHECK_HEADERS(X11/xpm.h,
 ])
 
 
+# Check for Xinerama, used to keep dialogs on the monitor that holds
+# the main window instead of just the whole (possibly multi-monitor)
+# X screen. On by default; use --without-xinerama to disable even
+# when present. A single monitor behaves the same either way, so
+# this only matters for multi-monitor setups.
+use_xinerama=yes
+AC_ARG_WITH(xinerama, [  --without-xinerama        Disable Xinerama multi-monitor dialog placement.], use_xinerama=$withval)
+if test "${use_xinerama}" = "yes"; then
+  AC_CHECK_HEADERS([X11/extensions/Xinerama.h], , use_xinerama="no")
+  if test "${use_xinerama}" = "yes"; then
+    AC_SEARCH_LIBS(XineramaQueryScreens, [Xinerama], ,use_xinerama="no")
+    if test "${use_xinerama}" = "yes"; then
+      AC_DEFINE(HAVE_XINERAMA, 1, [Define to 1 if you have the Xinerama extension library (-lXinerama).])
+    fi
+  fi
+fi
+
+
 use_geotiff=yes
 AC_ARG_WITH(geotiff, [  --without-geotiff         Disable geotiff features.], use_geotiff=$withval)
 if test "${use_geotiff}" = "yes"; then
@@ -928,6 +946,7 @@ echo "  GeoTiff (Georeferenced TIFF files) ........ : $use_geotiff"
 echo "  Festival (Text-to-speech) ................. : $use_festival"
 echo "  Cairo (Antialiased map text) .............. : $use_cairo"
 echo "  GPSMan/gpsmanshp (GPS downloads) .......... : $use_gpsman"
+echo "  Xinerama (dialogs stay on one monitor) .... : $use_xinerama"
 #echo "  GPSD Client (libgps) ...................... : $use_libgps"
 
 if test "${use_err_popups}" = "yes" -o "${use_libgc}" = "yes" -o "${use_profiling}" = "yes" -o "${use_spatial_db}" = "yes" -o "$use_mysql_any" = "yes"; then

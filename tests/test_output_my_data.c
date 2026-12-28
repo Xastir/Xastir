@@ -762,10 +762,39 @@ static int test_agwpe_default_overrides_igate(void)
 }
 
 /*
+ * Verifies: "DIRECT PATH" sends an 'M' (unproto, no vias) frame whose data
+ *           field is exactly the info field.
+ * Source:   [AGWPE] ('M' = unproto without vias, 'V' = 1-8 vias), [AX25 §3.12]
+ *           (an empty callsign is not a valid address).
+ */
+static int test_agwpe_direct_path_m_frame(void)
+{
+  agwpe_frame_t f[4];
+  unsigned char raw[1024];
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
+  if (h_wire_agwpe(0, f, 4, raw, sizeof(raw)) != 1)
+  {
+    fprintf(stderr, "FAIL: expected exactly one valid AGWPE frame "
+            "(an empty via slot is rejected by the decoder)\n");
+    return 1;
+  }
+  H_ASSERT_INT('M', f[0].kind, "AGWPE kind 'M' (no vias)");
+  H_ASSERT_INT(0xF0, f[0].pid, "PID");
+  H_ASSERT_STR(H_CALL, f[0].from, "From");
+  H_ASSERT_STR(H_TOCALL, f[0].to, "To");
+  H_ASSERT_INT((int)strlen(MSG), (int)f[0].data_len, "DataLen = info only");
+  H_ASSERT_MEM(MSG, (int)strlen(MSG), f[0].data, (int)f[0].data_len, "data field");
+  if (check_msg(MSG)) return 1;
+  TEST_PASS("AGWPE DIRECT PATH sends an 'M' frame");
+}
+
+/*
  * Verifies: On an AGWPE port "DIRECT PATH" beats the igate path: the frame is
  *           byte for byte the one sent without an igate path.
- * Source:   Xastir behavior (no spec rule). The frame itself is bug 2 in
- *           KNOWN_BUGS_interface.md (quirk_agwpe_direct_sends_empty_via).
+ * Source:   Xastir behavior (no spec rule). The frame itself is checked by
+ *           agwpe_direct_path_m_frame.
  */
 static int test_agwpe_direct_overrides_igate(void)
 {
@@ -805,37 +834,6 @@ static int test_quirk_agwpe_igate_warns_when_overridden(void)
   TEST_PASS("QUIRK: AGWPE igate path warning raised though a custom path is sent");
 }
 
-/*
- * Verifies: CURRENT (wrong) AGWPE bytes for DIRECT PATH.
- * Source:   [AGWPE] (a 'V' frame should carry 1-8 real vias; no vias means an
- *           'M' frame).
- * Note:     Kept so a refactor cannot change it silently. See
- *           bug_agwpe_direct_path_m_frame and KNOWN_BUGS_interface.md, bug 2.
- */
-static int test_quirk_agwpe_direct_sends_empty_via(void)
-{
-  /* "DIRECT PATH" passes an empty (non-NULL) path to send_agwpe_packet(),
-   * which then builds a 'V' frame with ONE EMPTY via slot instead of an
-   * 'M' frame.  aprs_wire's strict decoder rejects that, so check bytes. */
-  unsigned char raw[512];
-  int n;
-  int i;
-
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
-  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
-  n = h_wire(0, raw, sizeof(raw));
-  H_ASSERT_INT(36 + 1 + 10 + (int)strlen(MSG), n, "frame length");
-  H_ASSERT_INT('V', raw[4], "frame kind 'V'");
-  H_ASSERT_INT(1 + 10 + (int)strlen(MSG), raw[28] | (raw[29] << 8), "DataLen");
-  H_ASSERT_INT(1, raw[36], "via count 1");
-  for (i = 37; i < 47; i++)
-  {
-    H_ASSERT_INT(0, raw[i], "empty via slot");
-  }
-  H_ASSERT_MEM(MSG, (int)strlen(MSG), &raw[47], n - 47, "info");
-  TEST_PASS("QUIRK: AGWPE DIRECT PATH sends 'V' frame with one empty via");
-}
-
 
 /* ------------------------------------------------------------------ */
 /* Raw (igated) data                                                   */
@@ -865,6 +863,52 @@ static int test_raw_tnc(void)
   output_my_data("}W1AW>APRS,TCPIP,N7ABC-9*:" MSG, -1, 1, 0, 0, NULL);
   H_ASSERT_WIRE(0, "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG "\r", "raw data, no TNC commands");
   TEST_PASS("type 1 on TNC: no MYCALL/UNPROTO/CONV");
+}
+
+/*
+ * Verifies: Raw data on a KISS port goes out in one valid UI frame, with the
+ *           port's unproto path as digipeaters and the data unchanged.
+ * Source:   [AX25 §3.12, §4.3.3.6], [KISS], [APRS101 ch.17] (third-party '}'
+ *           info field carried verbatim).
+ * Note:     The path used to come from an uninitialized buffer. The stack is
+ *           pre-filled with "BAD,BAD,...\0" at every alignment of the
+ *           pattern, so a leftover path is caught on every run.
+ */
+#define RAW_3RD  "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG
+#define POISON   "BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD"
+
+static int __attribute__((noinline)) raw_kiss_once(int shift)
+{
+  ax25_frame_t f[4];
+  char hdr[256];
+
+  h_reset();
+  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_poison_stack(POISON, shift);
+  output_my_data(RAW_3RD, -1, 1, 0, 0, NULL);
+
+  if (h_wire_kiss(0, f, 4) != 1)
+  {
+    fprintf(stderr, "FAIL: stack pattern shift %d: no single valid AX.25 frame; "
+            "the path came from uninitialized memory\n", shift);
+    return 1;
+  }
+  ax25_header_str(&f[0], hdr, sizeof(hdr));
+  H_ASSERT_STR(H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1", hdr, "unproto path");
+  H_ASSERT_MEM(RAW_3RD "\r", (int)strlen(RAW_3RD "\r"), f[0].info, f[0].info_len,
+               "info carries the raw data unchanged");
+  return 0;
+}
+
+static int test_raw_kiss(void)
+{
+  int shift;
+
+  for (shift = 0; shift < (int)sizeof(POISON); shift++)
+  {
+    if (raw_kiss_once(shift)) return 1;
+  }
+  TEST_PASS("type 1 on KISS: sent with the port's unproto path");
 }
 
 /*
@@ -1222,102 +1266,6 @@ static int test_quirk_decode_string_raw_spider(void)
 }
 
 
-/* ------------------------------------------------------------------ */
-/* Known bugs (expected failures; see tests/KNOWN_BUGS_interface.md)  */
-/* ------------------------------------------------------------------ */
-
-/*
- * BUG 2: AGWPE "DIRECT PATH" sends a 'V' frame with one empty via.
- *
- * Verifies: a packet sent with no digipeaters goes to AGWPE as an 'M'
- * (unproto, no vias) frame whose data field is exactly the info field.
- * Source: [AGWPE] 'M' = unproto without via calls, 'V' = unproto with a
- * via count of 1-8 followed by 10-byte callsign slots; an empty callsign
- * is not a valid AX.25 address [AX25 §3.12].
- * Currently pinned as quirk_agwpe_direct_sends_empty_via.
- */
-static int test_bug_agwpe_direct_path_m_frame(void)
-{
-  agwpe_frame_t f[4];
-  unsigned char raw[1024];
-
-  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
-  output_my_data(MSG, -1, 0, 0, 0, "DIRECT PATH");
-  if (h_wire_agwpe(0, f, 4, raw, sizeof(raw)) != 1)
-  {
-    fprintf(stderr, "FAIL: expected exactly one valid AGWPE frame "
-            "(an empty via slot is rejected by the decoder)\n");
-    return 1;
-  }
-  H_ASSERT_INT('M', f[0].kind, "AGWPE kind 'M' (no vias)");
-  H_ASSERT_INT(0xF0, f[0].pid, "PID");
-  H_ASSERT_STR(H_CALL, f[0].from, "From");
-  H_ASSERT_STR(H_TOCALL, f[0].to, "To");
-  H_ASSERT_INT((int)strlen(MSG), (int)f[0].data_len, "DataLen = info only");
-  H_ASSERT_MEM(MSG, (int)strlen(MSG), f[0].data, (int)f[0].data_len, "data field");
-  if (check_msg(MSG)) return 1;
-  TEST_PASS("AGWPE DIRECT PATH sends an 'M' frame");
-}
-
-/*
- * BUG 3: raw (type 1) data on a KISS port uses an uninitialized path.
- *
- * Verifies: when output_my_data() wraps raw/third-party data in an AX.25
- * frame for a KISS TNC, the digipeater path is one Xastir chose (none, or
- * the port's unproto path) and never leftover stack contents, and the
- * frame is a valid UI frame carrying the data unchanged.
- * Source: [AX25 §3.12, §4.3.3.6], [KISS], [APRS101 ch.17] (third-party
- * '}' info field carried verbatim).
- *
- * How the bug is detected: path_txt[] is only filled in for type 0, so
- * for type 1 send_ax25_frame() reads whatever was on the stack.  The test
- * pre-fills the stack with "BAD,BAD,...\0" at every alignment of the
- * pattern, so the garbage path is reproducible instead of random.
- */
-#define RAW_3RD  "}W1AW>APRS,TCPIP,N7ABC-9*:" MSG
-#define POISON   "BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD,BAD"
-
-static int __attribute__((noinline)) raw_kiss_once(int shift)
-{
-  ax25_frame_t f[4];
-  char hdr[256];
-
-  h_reset();
-  h_add_port(0, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
-  h_poison_stack(POISON, shift);
-  output_my_data(RAW_3RD, -1, 1, 0, 0, NULL);
-
-  if (h_wire_kiss(0, f, 4) != 1)
-  {
-    fprintf(stderr, "FAIL: stack pattern shift %d: no single valid AX.25 frame; "
-            "the path came from uninitialized memory\n", shift);
-    return 1;
-  }
-  ax25_header_str(&f[0], hdr, sizeof(hdr));
-  if (strcmp(hdr, H_CALL ">" H_TOCALL) != 0
-      && strcmp(hdr, H_CALL ">" H_TOCALL ",WIDE1-1,WIDE2-1") != 0)
-  {
-    fprintf(stderr, "FAIL: stack pattern shift %d: address field '%s' contains a "
-            "path Xastir never chose\n", shift, hdr);
-    return 1;
-  }
-  H_ASSERT_MEM(RAW_3RD "\r", (int)strlen(RAW_3RD "\r"), f[0].info, f[0].info_len,
-               "info carries the raw data unchanged");
-  return 0;
-}
-
-static int test_bug_raw_kiss_uninitialized_path(void)
-{
-  int shift;
-
-  for (shift = 0; shift < (int)sizeof(POISON); shift++)
-  {
-    if (raw_kiss_once(shift)) return 1;
-  }
-  TEST_PASS("raw data on KISS uses a defined path");
-}
-
-
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -1358,11 +1306,12 @@ int main(int argc, char *argv[])
     {"quirk_agwpe_igate_display_empty_path", test_quirk_agwpe_igate_display_empty_path},
     {"agwpe_custom_overrides_igate", test_agwpe_custom_overrides_igate},
     {"agwpe_default_overrides_igate", test_agwpe_default_overrides_igate},
+    {"agwpe_direct_path_m_frame", test_agwpe_direct_path_m_frame},
     {"agwpe_direct_overrides_igate", test_agwpe_direct_overrides_igate},
     {"quirk_agwpe_igate_warns_when_overridden", test_quirk_agwpe_igate_warns_when_overridden},
-    {"quirk_agwpe_direct_sends_empty_via", test_quirk_agwpe_direct_sends_empty_via},
     {"raw_net", test_raw_net},
     {"raw_tnc", test_raw_tnc},
+    {"raw_kiss", test_raw_kiss},
     {"quirk_raw_display_gets_our_header", test_quirk_raw_display_gets_our_header},
     {"single_port", test_single_port},
     {"all_ports", test_all_ports},
@@ -1382,8 +1331,6 @@ int main(int argc, char *argv[])
     {"quirk_decode_string_tnc_form", test_quirk_decode_string_tnc_form},
     {"quirk_decode_string_spider_form", test_quirk_decode_string_spider_form},
     {"quirk_decode_string_raw_spider", test_quirk_decode_string_raw_spider},
-    {"bug_agwpe_direct_path_m_frame", test_bug_agwpe_direct_path_m_frame},
-    {"bug_raw_kiss_uninitialized_path", test_bug_raw_kiss_uninitialized_path},
     {NULL, NULL}
   };
 

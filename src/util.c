@@ -288,6 +288,23 @@ char *remove_leading_spaces(char *data)
 
 
 
+// Called in a newly forked child.  The child inherits the parent's
+// handlers, which call quit() or restart() and would save the config,
+// shut down ports and remove the PID file on the parent's behalf.
+// Ctrl-C reaches every process in the group, so the child should just
+// die and leave the cleanup to the parent.
+void reset_child_signals(void)
+{
+  (void) signal(SIGHUP, SIG_DFL);
+  (void) signal(SIGINT, SIG_DFL);
+  (void) signal(SIGQUIT, SIG_DFL);
+  (void) signal(SIGTERM, SIG_DFL);
+}
+
+
+
+
+
 char *remove_trailing_spaces(char *data)
 {
   int datalen;
@@ -4052,7 +4069,11 @@ static short doHash(char *theCall)
   short i,len;
   char *ptr = rootCall;
 
-  while ((*theCall != '-') && (*theCall != '\0'))
+  // Limit this loop to prevent it running past size of the rootCall
+  // array, which could happen if we are taking unsanitized input
+  // from a server port
+  while ((*theCall != '-') && (*theCall != '\0')  && (p1 < rootCall +
+                                                      +sizeof(rootCall) - 1) )
   {
     *p1++ = toupper((int)(*theCall++));
   }

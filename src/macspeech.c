@@ -25,6 +25,7 @@
 /* can't include this or X11's Cursor conflicts */
 /* #include "xastir.h"*/
 #include "snprintf.h"
+#include "util.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -101,9 +102,9 @@ int SayText(char *text)
     macspeech_processes++;
 
 
-    // Go back to default signal handler instead of calling
-    // restart() on SIGHUP
-    (void) signal(SIGHUP,SIG_DFL);
+    // Go back to the default signal handlers instead of
+    // calling quit() or restart()
+    reset_child_signals();
 
 
     // Wait for the speech system to be freed up.  Note that if

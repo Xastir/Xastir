@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <Xm/XmAll.h>
 #include <X11/Xatom.h>
@@ -161,7 +162,7 @@ void view_message_print_record(Message *m_fill)
       return;
     }
 
-    sprintf(temp,"%-9s>%-9s %s:%5s %s:%c :%s\n",
+    xastir_snprintf(temp, my_size,"%-9s>%-9s %s:%5s %s:%c :%s\n",
             m_fill->from_call_sign,
             m_fill->call_sign,
             langcode("WPUPMSB013"),
@@ -342,24 +343,8 @@ void all_messages(char from, char *call_sign, char *from_call, char *message)
 
       xastir_snprintf(from_str, sizeof(from_str), "%c", from);
 
-      strcpy(temp, from_call);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " to ");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, call_sign);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, " via:");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, from_str);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "\t");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, data1);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, data2);
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
-      strcat(temp, "\n");
-      temp[sizeof(temp)-1] = '\0';  // Terminate string
+      xastir_format_view_message(temp, my_size, from_call, call_sign,
+                                 from_str, data1, data2);
     }
 
     if ((All_messages_dialog != NULL))
@@ -759,10 +744,10 @@ void view_all_messages( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointe
 
     pos_dialog(All_messages_dialog);
 
-    delw = XmInternAtom(XtDisplay(All_messages_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(All_messages_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(All_messages_dialog, delw, All_messages_destroy_shell, (XtPointer)All_messages_dialog);
 
-    sprintf(temp,"%d",vm_range);
+    xastir_snprintf(temp, sizeof(temp),"%d",vm_range);
     XmTextFieldSetString(vm_dist_data,temp);
 
     switch (Read_messages_packet_data_type)

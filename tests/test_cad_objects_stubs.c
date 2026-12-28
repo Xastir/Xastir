@@ -94,6 +94,27 @@ void redraw_symbols(Widget w)
   (void)w;
 }
 
+XmString xastir_xmstring_generate(const char *text)
+{
+  (void) text;
+  fprintf(stderr,"ERROR: xastir_xmstring_generate stub called\n");
+  abort();
+}
+
+char *xastir_xmstring_unparse (XmString string)
+{
+  (void) string;
+  fprintf(stderr,"ERROR: xastir_xmstring_unparse stub called\n");
+  abort();
+}
+
+int xastir_selected_list_position (Widget list)
+{
+  (void) list;
+  fprintf(stderr,"ERROR: xastir_selected_list_position stub called\n");
+  abort();
+}
+
 // global variables referenced but unused:
 int debug_level=0;
 Widget appshell;

@@ -2100,10 +2100,7 @@ void Create_SAR_Object(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(
     // Note: Converting to float only to use width specifiers
     // properly and quiet a compiler warning.
     xastir_snprintf(num_string, sizeof(num_string), "%2.0f", (float)extra_num);
-    strcpy(call, orig_call);
-    call[sizeof(call)-1] = '\0';  // Terminate string
-    strcat(call, num_string);
-    call[sizeof(call)-1] = '\0';  // Terminate string
+    xastir_snprintf(call, sizeof(call), "%s%s", orig_call, num_string);
 // ****** Bug ********
 // need to check length of call - if it has gone over 9 characters only
 // the first 9 will be treated as unique, thus FirstAid11 will become FirstAid1
@@ -5638,7 +5635,7 @@ void Set_Del_Object( Widget w, XtPointer clientData, XtPointer calldata)
 
     pos_dialog(object_dialog);
 
-    delw = XmInternAtom(XtDisplay(object_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(object_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(object_dialog, delw, Object_destroy_shell, (XtPointer)object_dialog);
 
     if (Signpost_object_enabled)

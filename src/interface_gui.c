@@ -733,7 +733,7 @@ void Config_TNC( Widget UNUSED(w), int device_type, int config_type, int port)
 
       default:
         // "Configure TNC w/INVALID ENUM"
-        sprintf(tmp_string, langcode("WPUPCFT029"), (int)device_type);
+        xastir_snprintf(tmp_string, sizeof(tmp_string), langcode("WPUPCFT029"), (int)device_type);
         tmp = tmp_string;
         break;
     }
@@ -1725,7 +1725,7 @@ void Config_TNC( Widget UNUSED(w), int device_type, int config_type, int port)
 
     pos_dialog(config_TNC_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_TNC_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_TNC_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_TNC_dialog, delw, Config_TNC_destroy_shell, (XtPointer)config_TNC_dialog);
 
     if (config_type==0)
@@ -2598,7 +2598,7 @@ void Config_GPS( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_GPS_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_GPS_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_GPS_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_GPS_dialog, delw, Config_GPS_destroy_shell, (XtPointer)config_GPS_dialog);
 
     if (config_type==0)
@@ -3296,7 +3296,7 @@ void Config_WX( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_WX_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_WX_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_WX_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_WX_dialog, delw, Config_WX_destroy_shell, (XtPointer)config_WX_dialog);
 
     begin_critical_section(&devices_lock, "interface_gui.c:Config_WX" );
@@ -3939,7 +3939,7 @@ void Config_NWX( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_NWX_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_NWX_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_NWX_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_NWX_dialog, delw, Config_NWX_destroy_shell, (XtPointer)config_NWX_dialog);
 
     begin_critical_section(&devices_lock, "interface_gui.c:Config_NWX" );
@@ -4432,7 +4432,7 @@ void Config_NGPS( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_NGPS_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_NGPS_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_NGPS_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_NGPS_dialog, delw, Config_NGPS_destroy_shell, (XtPointer)config_NGPS_dialog);
 
     if (config_type==0)
@@ -5142,7 +5142,7 @@ void Config_AX25( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_AX25_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_AX25_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_AX25_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_AX25_dialog, delw, Config_AX25_destroy_shell, (XtPointer)config_AX25_dialog);
 
     if (config_type==0)
@@ -5712,7 +5712,7 @@ void Config_Inet( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_Inet_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Inet_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Inet_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Inet_dialog, delw, Inet_destroy_shell, (XtPointer)config_Inet_dialog);
 
     if (config_type==0)
@@ -6264,7 +6264,7 @@ void Config_Database( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_Database_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Database_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Database_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Database_dialog, delw, Database_destroy_shell, (XtPointer)config_Database_dialog);
 
     if (config_type==0)
@@ -6372,16 +6372,13 @@ Widget Sql_Database_errormessage_data;   // display most recent error message on
 void Sql_Database_set_defaults_mysql(Widget widget, XtPointer clientData,  XtPointer callData)
 {
   XmString cb_item;
-  //cb_item = XmStringCreateLtoR("MySQL (lat/long)", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL][0], XmFONTLIST_DEFAULT_TAG);
-  //cb_item = XmStringCreateLtoR("MySQL (spatial)", XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL][0]);
 #ifdef HAVE_MYSQL_SPATIAL
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL_SPATIAL][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL_SPATIAL][0]);
 #endif /* HAVE_MYSQL_SPATIAL */
   XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
   XmStringFree(cb_item);
-  //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
   XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
   XmStringFree(cb_item);
   XmToggleButtonSetState(Sql_Database_active_on_startup,TRUE,FALSE);
@@ -6408,12 +6405,10 @@ void Sql_Database_set_defaults_mysql(Widget widget, XtPointer clientData,  XtPoi
 void Sql_Database_set_defaults_postgis(Widget widget, XtPointer clientData,  XtPointer callData)
 {
   XmString cb_item;
-  //cb_item = XmStringCreateLtoR("Postgres/Postgis", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_POSTGIS][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_POSTGIS][0]);
   XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
   XmStringFree(cb_item);
-  //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-  cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+  cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
   XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
   XmStringFree(cb_item);
   XmToggleButtonSetState(Sql_Database_active_on_startup,TRUE,FALSE);
@@ -6774,15 +6769,12 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // Combo box to pick dbms
     cb_items [0] = (XmString *) XtMalloc ( sizeof (XmString) * 4 );
     // Combo box items are defined by xastir_dbms_type, defined in db_gis.c
-    cb_items[0][0] = XmStringCreateLtoR( &xastir_dbms_type[1][0], XmFONTLIST_DEFAULT_TAG);
-    cb_items[0][1] = XmStringCreateLtoR( &xastir_dbms_type[2][0], XmFONTLIST_DEFAULT_TAG);
-    cb_items[0][2] = XmStringCreateLtoR( &xastir_dbms_type[3][0], XmFONTLIST_DEFAULT_TAG);
+    cb_items[0][0] = xastir_xmstring_generate(&xastir_dbms_type[1][0]);
+    cb_items[0][1] = xastir_xmstring_generate(&xastir_dbms_type[2][0]);
+    cb_items[0][2] = xastir_xmstring_generate(&xastir_dbms_type[3][0]);
     // mysql
-    //cb_items[0][0] = XmStringCreateLtoR("MySQL (lat/long)", XmFONTLIST_DEFAULT_TAG);
     // postgresql
-    //cb_items[0][1] = XmStringCreateLtoR("Postgres/Postgis", XmFONTLIST_DEFAULT_TAG);
     // mysql with spatial extensions
-    //cb_items[0][2] = XmStringCreateLtoR("MySQL (spatial)", XmFONTLIST_DEFAULT_TAG);
     cb_items[0][3] = NULL;
     Sql_Database_dbms_data = XtVaCreateManagedWidget("select dbms", xmComboBoxWidgetClass, form,
                              XmNtopAttachment,     XmATTACH_FORM,
@@ -6815,13 +6807,13 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // *** when localizing these strings propagate the localizations to
     // the set default functions above and to constants for picklist
     // selection recognition.  ***
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,1,1);
     //XmStringFree(cb_item);
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_POSTGIS][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_POSTGIS][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,2,1);
     //XmStringFree(cb_item);
-    //cb_item = XmStringCreateLtoR(&xastir_dbms_type[DB_MYSQL_SPATIAL][0], XmFONTLIST_DEFAULT_TAG);
+    //cb_item = xastir_xmstring_generate(&xastir_dbms_type[DB_MYSQL_SPATIAL][0]);
     //XmComboBoxAddItem(Sql_Database_dbms_data,cb_item,3,1);
     //XmStringFree(cb_item);
 
@@ -6859,24 +6851,23 @@ void Config_sql_Database( Widget w, int config_type, int port)
     // ?or some other form of key-value pairs?
 
     // simple
-    //cb_item = XmStringCreateLtoR("Xastir - simple", XmFONTLIST_DEFAULT_TAG);
-    cb_item = XmStringCreateLtoR(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0], XmFONTLIST_DEFAULT_TAG);
+    cb_item = xastir_xmstring_generate(&xastir_schema_type[XASTIR_SCHEMA_SIMPLE][0]);
     XmComboBoxAddItem(Sql_Database_schema_type_data,cb_item,1,1);
     XmStringFree(cb_item);
 
     /* not yet implemented
             // aprs world
-            cb_item = XmStringCreateLtoR("APRSWorld", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("APRSWorld");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
 
             // full
-            cb_item = XmStringCreateLtoR("Xastir - full", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("Xastir - full");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
 
             // cad
-            cb_item = XmStringCreateLtoR("Xastir - CAD", XmFONTLIST_DEFAULT_TAG);
+            cb_item = xastir_xmstring_generate("Xastir - CAD");
             XmComboBoxAddItem(cad_line_style_data,cb_item,2,1);
             XmStringFree(cb_item);
     */
@@ -7294,7 +7285,7 @@ void Config_sql_Database( Widget w, int config_type, int port)
 
     pos_dialog(config_Sql_Database_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_Sql_Database_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_Sql_Database_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_Sql_Database_dialog,
                             delw, Sql_Database_destroy_shell, (XtPointer)config_Sql_Database_dialog);
 
@@ -7324,12 +7315,12 @@ void Config_sql_Database( Widget w, int config_type, int port)
       begin_critical_section(&devices_lock, "interface_gui.c:Config_sql_Database" );
 
       // *** need to look up localized string for database_type ***
-      cb_item = XmStringCreateLtoR(&xastir_dbms_type[devices[Sql_Database_port].database_type][0], XmFONTLIST_DEFAULT_TAG);
+      cb_item = xastir_xmstring_generate(&xastir_dbms_type[devices[Sql_Database_port].database_type][0]);
       XmComboBoxSelectItem(Sql_Database_dbms_data,cb_item);
       XmComboBoxSetItem(Sql_Database_dbms_data,cb_item);
       XmStringFree(cb_item);
 
-      cb_item = XmStringCreateLtoR(&xastir_schema_type[devices[Sql_Database_port].database_schema_type][0], XmFONTLIST_DEFAULT_TAG);
+      cb_item = xastir_xmstring_generate(&xastir_schema_type[devices[Sql_Database_port].database_schema_type][0]);
       XmComboBoxSelectItem(Sql_Database_schema_type_data,cb_item);
       XmComboBoxSetItem(Sql_Database_schema_type_data,cb_item);
       XmStringFree(cb_item);
@@ -8176,7 +8167,7 @@ void Config_AGWPE( Widget UNUSED(w), int config_type, int port)
 
     pos_dialog(config_AGWPE_dialog);
 
-    delw = XmInternAtom(XtDisplay(config_AGWPE_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(config_AGWPE_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(config_AGWPE_dialog, delw, AGWPE_destroy_shell, (XtPointer)config_AGWPE_dialog);
 
     if (config_type==0)
@@ -8519,7 +8510,7 @@ void modify_device_list(int option, int port)
               break;
           }
           /* look at list data (Must be "Device" port#) */
-          XmListAddItem(control_iface_list, str_ptr = XmStringCreateLtoR(temp,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(control_iface_list, str_ptr = xastir_xmstring_generate(temp),n++);
 
           XmStringFree(str_ptr);
           break;
@@ -8645,7 +8636,7 @@ void modify_device_list(int option, int port)
               break;
           }
           /* look at list data (Must be "Device" port#) */
-          XmListAddItem(control_iface_list, str_ptr = XmStringCreateLtoR(temp,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(control_iface_list, str_ptr = xastir_xmstring_generate(temp),n++);
           XmStringFree(str_ptr);
           break;
 
@@ -8691,10 +8682,8 @@ void update_interface_list(void)
 void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData) )
 {
   char *what = (char *)clientData;
-  int x,i,do_w;
-  char *temp;
+  int do_w;
   /*char temp2[100];*/
-  XmString *list;
   int port;
   int found;
 
@@ -8702,23 +8691,7 @@ void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData)
   found=0;
   do_w=atoi(what);
 
-  /* get option selected */
-  XtVaGetValues(interface_type_list,
-                XmNitemCount,&i,
-                XmNitems,&list,
-                NULL);
-
-  for (x=1; x<=i; x++)
-  {
-    if (XmListPosSelected(interface_type_list,x))
-    {
-      found=x;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-      {
-        x=i+1;
-      }
-    }
-  }
+  found = xastir_selected_list_position(interface_type_list);
 
   /* if selection was made */
   if (found)
@@ -8889,7 +8862,6 @@ void interface_setup(Widget w, XtPointer clientData,  XtPointer UNUSED(callData)
 
     }
     /*fprintf(stderr,"SELECTION is %s\n",temp);*/
-    XtFree(temp);
   }
 }
 
@@ -9002,7 +8974,7 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
         n=1;
         for (i=1; i<MAX_IFACE_DEVICE_TYPES; i++)
         {
-          XmListAddItem(interface_type_list, str_ptr = XmStringCreateLtoR(dtype[i].device_name,XmFONTLIST_DEFAULT_TAG),n++);
+          XmListAddItem(interface_type_list, str_ptr = xastir_xmstring_generate(dtype[i].device_name),n++);
           XmStringFree(str_ptr);
         }
         button_add = XtVaCreateManagedWidget(langcode("UNIOP00007"),xmPushButtonGadgetClass, form,
@@ -9042,7 +9014,7 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
 
         pos_dialog(choose_interface_dialog);
 
-        delw = XmInternAtom(XtDisplay(choose_interface_dialog),"WM_DELETE_WINDOW", FALSE);
+        delw = XInternAtom(XtDisplay(choose_interface_dialog),"WM_DELETE_WINDOW", FALSE);
         XmAddWMProtocolCallback(choose_interface_dialog, delw, Choose_interface_destroy_shell, (XtPointer)configure_interface_dialog);
 
         XtManageChild(form);
@@ -9077,15 +9049,15 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
                     XmNitems,&list,
                     NULL);
 
-      for (x=1; x<=i; x++)
+      x = xastir_selected_list_position(control_iface_list);
+      found = (x != 0);
+      if (found)
       {
-        if(XmListPosSelected(control_iface_list,x))
+        temp = xastir_xmstring_unparse(list[x - 1]);
+        if (temp == NULL)
         {
-          found=1;
-          if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-          {
-            x=i+1;
-          }
+          found=0; // clear found just for good measure.
+          break;
         }
       }
 
@@ -9096,6 +9068,8 @@ void interface_option(Widget w, XtPointer clientData,  XtPointer UNUSED(callData
         if (2 != sscanf(temp,"%49s %d",temp2,&port))
         {
           fprintf(stderr,"interface_option:sscanf parsing error\n");
+          XtFree(temp);
+          break;
         }
         if(do_w==1)
         {
@@ -9367,15 +9341,15 @@ void start_stop_interface( Widget UNUSED(widget), XtPointer clientData,  XtPoint
                 XmNitems,&list,
                 NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(control_iface_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(control_iface_list,x))
+    temp = xastir_xmstring_unparse(list[x - 1]);
+    if (temp == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-      {
-        x=i+1;
-      }
+      busy_cursor(appshell);
+      return;
     }
   }
 
@@ -9393,6 +9367,9 @@ void start_stop_interface( Widget UNUSED(widget), XtPointer clientData,  XtPoint
     if (2 != sscanf(temp,"%49s %d",temp2,&port))
     {
       fprintf(stderr,"start_stop_interface:sscanf parsing error\n");
+      XtFree(temp);
+      busy_cursor(appshell);
+      return;
     }
     /*fprintf(stderr,"Port to change %d\n",port);*/
     do_w = atoi(which);
@@ -9502,6 +9479,11 @@ void control_interface( Widget UNUSED(w),  XtPointer UNUSED(clientData),  XtPoin
                                XmNresize, TRUE,
                                XmNfontList, fontlist1,
                                NULL);
+
+    // Position the dialog before it has any contents: managing the first
+    // child pops the shell up, and a position set after that can't be
+    // read back straight away.
+    pos_dialog(control_interface_dialog);
 
     scrollwindow = XtVaCreateManagedWidget("scrollwindow",
                                            xmScrolledWindowWidgetClass,
@@ -9694,12 +9676,10 @@ void control_interface( Widget UNUSED(w),  XtPointer UNUSED(clientData),  XtPoin
     XtAddCallback(button_start_all, XmNactivateCallback, start_stop_all_interfaces, "0");
     XtAddCallback(button_stop_all, XmNactivateCallback, start_stop_all_interfaces, "1");
 
-    delw = XmInternAtom(XtDisplay(control_interface_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(control_interface_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(control_interface_dialog, delw, Control_interface_destroy_shell, (XtPointer)control_interface_dialog);
 
     XtVaSetValues(control_iface_list, XmNbackground, colors[0x0f], NULL);
-
-    pos_dialog(control_interface_dialog);
 
     XtManageChild(control_iface_list);
     XtManageChild(form);

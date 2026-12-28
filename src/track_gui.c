@@ -405,7 +405,7 @@ void Track_station( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UN
 
     pos_dialog(track_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(track_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(track_station_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(track_station_dialog, delw, track_station_destroy_shell, (XtPointer)track_station_dialog);
 
 //        if (track_station_on==1)
@@ -518,7 +518,7 @@ static void* findu_transfer_thread(void *arg)
   // there due to findu.com filtering them out.
   //
 // "sed -i -e \"s/<br>/   <br>/\" %s",
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/<br>/   /\" %s",
           SED_PATH,
           log_filename);
@@ -528,7 +528,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Greater-than symbol '>'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&gt;/>/\" %s",
           SED_PATH,
           log_filename);
@@ -538,7 +538,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Less-than symbol '<'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&lt;/</\" %s",
           SED_PATH,
           log_filename);
@@ -548,7 +548,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Ampersand '&' (A difficult character to escape from the shell!)
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&amp;/\\&/\" %s",
           SED_PATH,
           log_filename);
@@ -558,7 +558,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Double-quote symbol '"'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/&quot;/""/\" %s",
           SED_PATH,
           log_filename);
@@ -569,7 +569,7 @@ static void* findu_transfer_thread(void *arg)
 
 // Remove whitespace at the start of a line
 // sed 's/^[ \t]*//'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/^[ \t]*//\" %s",
           SED_PATH,
           log_filename);
@@ -579,7 +579,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Remove any lines that start with '<'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"s/^<.*$//\" %s",
           SED_PATH,
           log_filename);
@@ -589,7 +589,7 @@ static void* findu_transfer_thread(void *arg)
   }
 
 // Remove any lines that start with '"http'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"/^\\\"http.*$/d\" %s",
           SED_PATH,
           log_filename);
@@ -600,7 +600,7 @@ static void* findu_transfer_thread(void *arg)
 
 // Remove any blank lines from the file
 // sed '/^$/d'
-  sprintf(sys_cmd,
+  xastir_snprintf(sys_cmd, sizeof(sys_cmd),
           "%s -i -e \"/^$/d\" %s",
           SED_PATH,
           log_filename);
@@ -723,10 +723,7 @@ void Download_trail_now(Widget w, XtPointer clientData, XtPointer callData)
 
 //    busy_cursor(appshell);
 
-  strcpy(log_filename, tmp_base_dir);
-  log_filename[sizeof(log_filename)-1] = '\0';  // Terminate string
-  strcat(log_filename, "/map.log");
-  log_filename[sizeof(log_filename)-1] = '\0';  // Terminate string
+  xastir_snprintf(log_filename, sizeof(log_filename), "%s%s", tmp_base_dir, "/map.log");
 
   // Erase any previously existing local file by the same name.
   // This avoids the problem of having an old tracklog here and
@@ -1057,7 +1054,7 @@ void Download_findu_trail( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoi
 
     pos_dialog(download_findu_dialog);
 
-    delw = XmInternAtom(XtDisplay(download_findu_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(download_findu_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(download_findu_dialog, delw, Download_trail_destroy_shell, (XtPointer)download_findu_dialog);
 
     XmTextFieldSetString(download_trail_station_data,download_trail_station_call);

@@ -1,0 +1,22 @@
+AT_BANNER([String assembly helpers])
+
+AT_SETUP([message log formatting])
+AT_KEYWORDS([string assembly])
+AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" message_log], [0],
+[PASS: message log format
+])
+AT_CLEANUP
+
+AT_SETUP([view message formatting])
+AT_KEYWORDS([string assembly])
+AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" view_message], [0],
+[PASS: view message format
+])
+AT_CLEANUP
+
+AT_SETUP([string assembly truncation])
+AT_KEYWORDS([string assembly])
+AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" truncation], [0],
+[PASS: bounded truncation
+])
+AT_CLEANUP

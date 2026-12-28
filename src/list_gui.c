@@ -2740,7 +2740,7 @@ void Station_List(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callD
                                            NULL);
 
     pos_dialog(station_list_dialog[type]);  // calculate position
-    delw = XmInternAtom(XtDisplay(station_list_dialog[type]), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(station_list_dialog[type]), "WM_DELETE_WINDOW", FALSE);
 
     /* call backs */
     XtAddCallback(SL_scroll[type], XmNdecrementCallback,     decrementCallback,     (char *)clientData);

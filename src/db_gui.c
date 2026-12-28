@@ -633,11 +633,11 @@ void display_station(Widget w, DataRow *p_station, int single)
 
     if (value < 5.0)
     {
-      sprintf(temp_my_distance,"%0.1f%s",value,un_dst);
+      xastir_snprintf(temp_my_distance, sizeof(temp_my_distance),"%0.1f%s",value,un_dst);
     }
     else
     {
-      sprintf(temp_my_distance,"%0.0f%s",value,un_dst);
+      xastir_snprintf(temp_my_distance, sizeof(temp_my_distance),"%0.0f%s",value,un_dst);
     }
 
     xastir_snprintf(temp_my_course, sizeof(temp_my_course), "%.0f\xB0",
@@ -2439,7 +2439,6 @@ void station_data_fill_in ( Widget w, XtPointer clientData, XtPointer calldata )
     xastir_snprintf(temp, sizeof(temp), langcode("WPUPSTI024"),weather->wx_type,weather->wx_station);
     XmTextInsert(si_text,pos,temp);
     pos += strlen(temp);
-    sprintf(temp, "\n");
     xastir_snprintf(temp, sizeof(temp), "\n");
     XmTextInsert(si_text,pos,temp);
     pos += strlen(temp);
@@ -3659,7 +3658,7 @@ void Change_tactical(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
 
     pos_dialog(change_tactical_dialog);
 
-    delw = XmInternAtom(XtDisplay(change_tactical_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(change_tactical_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(change_tactical_dialog, delw, Change_tactical_destroy_shell, (XtPointer)change_tactical_dialog);
 
     XtManageChild(my_form);
@@ -4421,7 +4420,7 @@ void Station_data(Widget w, XtPointer clientData, XtPointer calldata)
 
     pos_dialog(db_station_info);
 
-    delw = XmInternAtom(XtDisplay(db_station_info),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(db_station_info),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(db_station_info, delw, Station_data_destroy_shell, (XtPointer)db_station_info);
 
     XtManageChild(form);
@@ -4539,15 +4538,14 @@ void Station_info_select_destroy_shell(Widget widget, XtPointer UNUSED(clientDat
   {
     XtVaGetValues(station_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-    for (x=1; x<=i; x++)
+    x = xastir_selected_list_position(station_list);
+    found = (x != 0);
+    if (found)
     {
-      if (XmListPosSelected(station_list,x))
+      temp = xastir_xmstring_unparse(list[x - 1]);
+      if (temp == NULL)
       {
-        found=1;
-        if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&temp))
-        {
-          x=i+1;
-        }
+        found = 0;
       }
     }
 
@@ -4828,13 +4826,11 @@ void Station_info(Widget w, XtPointer clientData, XtPointer UNUSED(calldata) )
                 {
                   xastir_snprintf(tactical_string, sizeof(tactical_string), "%s (%s)", p_station->call_sign,
                                   p_station->tactical_call_sign);
-                  XmListAddItem(station_list, str_ptr = XmStringCreateLtoR(tactical_string,
-                                                        XmFONTLIST_DEFAULT_TAG), (int)n++);
+                  XmListAddItem(station_list, str_ptr = xastir_xmstring_generate(tactical_string), (int)n++);
                 }
                 else
                 {
-                  XmListAddItem(station_list, str_ptr = XmStringCreateLtoR(p_station->call_sign,
-                                                        XmFONTLIST_DEFAULT_TAG), (int)n++);
+                  XmListAddItem(station_list, str_ptr = xastir_xmstring_generate(p_station->call_sign), (int)n++);
                 }
                 XmStringFree(str_ptr);
               }
@@ -4846,7 +4842,7 @@ void Station_info(Widget w, XtPointer clientData, XtPointer UNUSED(calldata) )
 
         pos_dialog(db_station_popup);
 
-        delw = XmInternAtom(XtDisplay(db_station_popup),"WM_DELETE_WINDOW", FALSE);
+        delw = XInternAtom(XtDisplay(db_station_popup),"WM_DELETE_WINDOW", FALSE);
         XmAddWMProtocolCallback(db_station_popup, delw, Station_info_destroy_shell, (XtPointer)db_station_popup);
 
         XtManageChild(form);

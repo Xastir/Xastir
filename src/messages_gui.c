@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdlib.h>
 #include <stdio.h>                      // printf
@@ -475,7 +476,7 @@ void Send_message_change_path( Widget UNUSED(widget), XtPointer clientData, XtPo
                        xmDialogShellWidgetClass, appshell,
                        XmNdeleteResponse,XmDESTROY,
                        XmNdefaultPosition, FALSE,
-                       XmNtitleString,"Change Path",
+                       XmNtitle,"Change Path",
                        XmNfontList, fontlist1,
                        NULL);
 
@@ -774,7 +775,7 @@ void Send_message_change_path( Widget UNUSED(widget), XtPointer clientData, XtPo
   pos_dialog(change_path_dialog);
 
   //delw
-  (void)XmInternAtom(XtDisplay(change_path_dialog),"WM_DELETE_WINDOW", FALSE);
+  (void)XInternAtom(XtDisplay(change_path_dialog),"WM_DELETE_WINDOW", FALSE);
 //    XmAddWMProtocolCallback(change_path_dialog, delw, Send_message_destroy_shell, (XtPointer)mw[ii].win);
 
   XtManageChild(form);
@@ -1178,20 +1179,8 @@ void Send_message_now( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(
       {
         char temp_msg[MAX_MESSAGE_LENGTH+1];
 
-        strcpy(temp_msg, mw[ii].to_call_sign);// To
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ">");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, temp1);              // From
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ",");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, path);               // Path
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, ":");
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
-        strcat(temp_msg, temp2);              // Message
-        temp_msg[sizeof(temp_msg)-1] = '\0';  // Terminate string
+        xastir_format_message_log(temp_msg, sizeof(temp_msg),
+                                   mw[ii].to_call_sign, temp1, path, temp2);
 
         log_data( get_user_base_dir(LOGFILE_MESSAGE, temp_file_path,
                                     sizeof(temp_file_path)),
@@ -2067,10 +2056,9 @@ void Send_message( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(call
                                 xmDialogShellWidgetClass, appshell,
                                 XmNdeleteResponse,XmDESTROY,
                                 XmNdefaultPosition, FALSE,
-                                XmNtitleString,"Send Message",
+                                XmNtitle,"Send Message",
                                 XmNfontList, fontlist1,
                                 NULL);
-
     mw[i].pane = XtVaCreateWidget("Send_message pane",
                                   xmPanedWindowWidgetClass,
                                   mw[i].send_message_dialog,
@@ -2486,7 +2474,7 @@ void Send_message( Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(call
 
     pos_dialog(mw[i].send_message_dialog);
 
-    delw = XmInternAtom(XtDisplay(mw[i].send_message_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(mw[i].send_message_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(mw[i].send_message_dialog, delw, Send_message_destroy_shell, (XtPointer)mw[i].win);
 
     XtManageChild(mw[i].form);
@@ -2738,7 +2726,7 @@ void Auto_msg_set( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(auto_msg_dialog);
 
-    delw = XmInternAtom(XtDisplay(auto_msg_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(auto_msg_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(auto_msg_dialog, delw, Auto_msg_destroy_shell, (XtPointer)auto_msg_dialog);
     XmTextFieldSetString(auto_msg_set_data,auto_reply_message);
 

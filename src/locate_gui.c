@@ -498,7 +498,7 @@ void Locate_station(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer ca
 
     pos_dialog(locate_station_dialog);
 
-    delw = XmInternAtom(XtDisplay(locate_station_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(locate_station_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(locate_station_dialog, delw, Locate_station_destroy_shell, (XtPointer)locate_station_dialog);
 
     XtManageChild(form);
@@ -561,9 +561,6 @@ void Locate_place_chooser_select(Widget widget,
                                  XtPointer UNUSED(callData) )
 {
 
-  int ii, xx;
-  char *temp;
-  XmString *list;
   int found = 0;
   int index = 0;
 
@@ -571,25 +568,8 @@ void Locate_place_chooser_select(Widget widget,
 
   if (locate_place_chooser)
   {
-    XtVaGetValues(locate_place_list,
-                  XmNitemCount,
-                  &ii,
-                  XmNitems,
-                  &list,
-                  NULL);
-
-    for (xx=1; xx<=ii; xx++)
-    {
-      if (XmListPosSelected(locate_place_list, xx))
-      {
-        found = 1;
-        index = xx;
-        if (XmStringGetLtoR(list[(xx-1)], XmFONTLIST_DEFAULT_TAG, &temp))
-        {
-          xx=ii+1;
-        }
-      }
-    }
+    index = xastir_selected_list_position(locate_place_list);
+    found = (index != 0);
 
     if (found)
     {
@@ -599,7 +579,6 @@ void Locate_place_chooser_select(Widget widget,
                        match_array_lat[index-1],
                        match_array_long[index-1]);
 
-      XtFree(temp);
     }
   }
 
@@ -734,15 +713,14 @@ void Locate_place_chooser(Widget UNUSED(widget),
     for (ii = 0; ii < match_quantity; ii++)
     {
       XmListAddItem(locate_place_list,
-                    str_ptr = XmStringCreateLtoR(match_array_name[ii],
-                              XmFONTLIST_DEFAULT_TAG),
+                    str_ptr = xastir_xmstring_generate(match_array_name[ii]),
                     (int)nn++);
       XmStringFree(str_ptr);
     }
 
     pos_dialog(locate_place_chooser);
 
-    delw = XmInternAtom(XtDisplay(locate_place_chooser),
+    delw = XInternAtom(XtDisplay(locate_place_chooser),
                         "WM_DELETE_WINDOW",
                         FALSE);
 
@@ -1263,7 +1241,7 @@ void Locate_place(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
     pos_dialog(locate_place_dialog);
 
-    delw = XmInternAtom(XtDisplay(locate_place_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(locate_place_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(locate_place_dialog, delw, Locate_place_destroy_shell, (XtPointer)locate_place_dialog);
 
     XtManageChild(form);

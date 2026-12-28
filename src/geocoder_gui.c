@@ -288,7 +288,7 @@ static char *get_selected_country_code(Widget combo, Widget custom_text_widget, 
 
     if (selected_count > 0) {
         char *selected_text = NULL;
-        XmStringGetLtoR(selected_items[0], XmFONTLIST_DEFAULT_TAG, &selected_text);
+        selected_text = xastir_xmstring_unparse(selected_items[0]);
 
         if (selected_text) {
             // Find matching option in our array
@@ -385,7 +385,7 @@ static void populate_results_list(void)
             xastir_snprintf(temp, sizeof(temp), "%s",
                            subtitle);
         }
-
+        utf8_to_latin1_inplace(temp);
         items[i] = XmStringCreateLocalized(temp);
     }
 
@@ -858,7 +858,7 @@ void Geocoder_place(Widget w, XtPointer UNUSED(clientData), XtPointer UNUSED(cal
 
     pos_dialog(geocoder_dialog);
 
-    delw = XmInternAtom(XtDisplay(geocoder_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(geocoder_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(geocoder_dialog, delw, close_callback,
                            (XtPointer)geocoder_dialog);
 
@@ -1167,7 +1167,7 @@ void Configure_geocoder_settings(Widget UNUSED(w), XtPointer UNUSED(clientData),
 
     pos_dialog(geocoder_config_dialog);
 
-    delw = XmInternAtom(XtDisplay(geocoder_config_dialog), "WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(geocoder_config_dialog), "WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(geocoder_config_dialog, delw, geocoder_config_destroy_shell,
                            (XtPointer)geocoder_config_dialog);
 

@@ -119,15 +119,14 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
   found=0;
   XtVaGetValues(location_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(location_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(location_list,x))
+    location = xastir_xmstring_unparse(list[x - 1]);
+    if (location == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&location))
-      {
-        x=i+1;
-      }
+      return;
     }
   }
   get_user_base_dir("config/locations.sys", location_file_path,
@@ -158,6 +157,7 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
               if (3 != sscanf(pos,"%19s %19s %9s", s_lat, s_long, s_sz))
               {
                 fprintf(stderr,"location_view:sscanf parsing error\n");
+                break;
               }
               map_pos(convert_lat_s2l(s_lat),convert_lon_s2l(s_long),atol(s_sz));
               done=1;
@@ -252,17 +252,16 @@ void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
   ok=0;
   XtVaGetValues(location_list,XmNitemCount,&i,XmNitems,&list,NULL);
 
-  for (x=1; x<=i; x++)
+  x = xastir_selected_list_position(location_list);
+  found = (x != 0);
+  if (found)
   {
-    if (XmListPosSelected(location_list,x))
+    location = xastir_xmstring_unparse(list[x - 1]);
+    if (location == NULL)
     {
-      found=1;
-      if (XmStringGetLtoR(list[(x-1)],XmFONTLIST_DEFAULT_TAG,&location))
-      {
-        XmListDeletePos(location_list,x);
-        x=i+1;
-      }
+      return;
     }
+    XmListDeletePos(location_list, x);
   }
   if(found)
   {
@@ -640,7 +639,7 @@ void Jump_location(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 
     pos_dialog(location_dialog);
 
-    delw = XmInternAtom(XtDisplay(location_dialog),"WM_DELETE_WINDOW", FALSE);
+    delw = XInternAtom(XtDisplay(location_dialog),"WM_DELETE_WINDOW", FALSE);
     XmAddWMProtocolCallback(location_dialog, delw, location_destroy_shell, (XtPointer)location_dialog);
 
     XtManageChild(form);

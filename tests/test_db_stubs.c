@@ -73,7 +73,6 @@ STUB_IMPL(valid_call)
 STUB_IMPL(valid_inet_name)
 STUB_IMPL(valid_object)
 STUB_IMPL(valid_path)
-STUB_IMPL(split_string)
 STUB_IMPL(statusline)
 STUB_IMPL(begin_critical_section)
 STUB_IMPL(bulletin_data_add)
@@ -126,7 +125,6 @@ STUB_IMPL(remove_trailing_spaces)
 STUB_IMPL(SayText)
 STUB_IMPL(spell_it_out)
 STUB_IMPL(sec_now)
-STUB_IMPL(send_agwpe_packet)
 STUB_IMPL(send_ax25_frame)
 STUB_IMPL(stations_types)
 STUB_IMPL(output_igate_net)
@@ -183,7 +181,6 @@ int bando_min = 0;
 int bando_max = 0;
 
 /* Device globals */
-void *devices = NULL;
 void *mw = NULL;
 void *port_data = NULL;
 int transmit_compressed_posit;

@@ -103,7 +103,7 @@
 #include "aprs_wire.h"
 
 /* interface.c functions without a prototype in interface.h */
-void fix_up_callsign(unsigned char *data, int data_size);
+int fix_up_callsign(unsigned char *data, int data_size);
 unsigned char *select_unproto_path(int port);
 void output_fixed_position(char *info, size_t info_size,
                            const char *pos, const char *phg, const char *alt,
