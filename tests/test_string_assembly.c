@@ -65,6 +65,26 @@ static int test_truncation(void)
   TEST_PASS("bounded truncation");
 }
 
+// Verify the reusable fixed-width decimal formatter at its valid boundaries
+// and its failure boundaries.
+static int test_fixed_width_helpers(void)
+{
+  char output[8];
+
+  TEST_ASSERT(xastir_format_three_digit_number(output, sizeof(output), 0),
+              "zero should format");
+  TEST_ASSERT_STR_EQ("000", output, "zero-padded zero");
+  TEST_ASSERT(xastir_format_three_digit_number(output, sizeof(output), 999),
+              "999 should format");
+  TEST_ASSERT_STR_EQ("999", output, "zero-padded upper boundary");
+  TEST_ASSERT(!xastir_format_three_digit_number(output, sizeof(output), 1000),
+              "1000 should be rejected");
+  TEST_ASSERT_STR_EQ("", output, "failed number format should clear output");
+  xastir_copy_string_prefix(output, 4, "abcdef");
+  TEST_ASSERT_STR_EQ("abc", output, "prefix helper should truncate explicitly");
+  TEST_PASS("fixed-width string helpers");
+}
+
 int main(int argc, char **argv)
 {
   if (argc != 2)
@@ -82,6 +102,10 @@ int main(int argc, char **argv)
   if (strcmp(argv[1], "truncation") == 0)
   {
     return test_truncation();
+  }
+  if (strcmp(argv[1], "fixed_width") == 0)
+  {
+    return test_fixed_width_helpers();
   }
   return 2;
 }

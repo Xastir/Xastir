@@ -21,6 +21,8 @@
  * Look at the README for more information on the program.
  */
 
+#include <string.h>
+
 #include "snprintf.h"
 #include "string_assembly_utils.h"
 
@@ -39,4 +41,47 @@ int xastir_format_view_message(char *dest, size_t dest_size,
 {
   return xastir_snprintf(dest, dest_size, "%s to %s via:%s\t%s%s\n",
                          from_call, call_sign, via, data1, data2);
+}
+
+// Copy source into dest, retaining at most dest_size - 1 characters.
+// Returns the number of characters copied, including zero for an empty
+// destination size.
+int xastir_copy_string_prefix(char *dest, size_t dest_size,
+                              const char *source)
+{
+  size_t copy_length;
+
+  if (dest_size == 0)
+  {
+    return 0;
+  }
+  copy_length = strlen(source);
+  if (copy_length >= dest_size)
+  {
+    copy_length = dest_size - 1;
+  }
+  memcpy(dest, source, copy_length);
+  dest[copy_length] = '\0';
+  return (int)copy_length;
+}
+
+// Format value as a zero-padded three-digit decimal number.
+// Returns nonzero when value fits in the three-digit range and zero
+// otherwise; a failing call leaves an empty terminated destination.
+int xastir_format_three_digit_number(char *dest, size_t dest_size,
+                                     int value)
+{
+  if (dest_size < 4 || value < 0 || value > 999)
+  {
+    if (dest_size > 0)
+    {
+      dest[0] = '\0';
+    }
+    return 0;
+  }
+  dest[0] = (char)('0' + value / 100);
+  dest[1] = (char)('0' + (value / 10) % 10);
+  dest[2] = (char)('0' + value % 10);
+  dest[3] = '\0';
+  return 1;
 }

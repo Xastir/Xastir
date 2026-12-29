@@ -426,6 +426,12 @@ static int test_compressed_expander(void)
     "BOM list with one-digit suffixes should expand");
   TEST_ASSERT_STR_EQ(",TAS_MW002,TAS_MW003,TAS_MW005,TAS_MW006,TAS_MW007,TAS_MW009",
                      expanded, "BOM expansion should pad one-digit suffixes");
+
+  TEST_ASSERT(alert_test_expand_compressed_wx(
+    "TAS_MW998>999", expanded, sizeof(expanded), 1),
+    "BOM list at the three-digit boundary should expand");
+  TEST_ASSERT_STR_EQ(",TAS_MW998,TAS_MW999",
+                     expanded, "BOM expansion should retain three-digit suffixes");
   TEST_PASS("compressed area expansion helper");
 }
 

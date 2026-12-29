@@ -7,6 +7,13 @@ AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" message_log], [0],
 ])
 AT_CLEANUP
 
+AT_SETUP([fixed-width string helpers])
+AT_KEYWORDS([string assembly])
+AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" fixed_width], [0],
+[PASS: fixed-width string helpers
+])
+AT_CLEANUP
+
 AT_SETUP([view message formatting])
 AT_KEYWORDS([string assembly])
 AT_CHECK(["$abs_top_builddir/tests/test_string_assembly" view_message], [0],

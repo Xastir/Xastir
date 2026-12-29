@@ -70,6 +70,7 @@ test_log_utils_SOURCES = test_log_utils.c test_log_utils_stubs.c $(top_srcdir)/s
 test_log_utils_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_cad_objects_SOURCES = test_cad_objects.c test_cad_objects_stubs.c $(top_srcdir)/src/cad_objects.c $(top_srcdir)/src/util.c
+test_cad_objects_SOURCES += $(top_srcdir)/src/string_assembly_utils.c
 test_cad_objects_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 # dialog_place_utils.c is pure math (no X server, no stubs needed).
@@ -82,7 +83,7 @@ test_string_assembly_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src 
 
 test_alert_SOURCES = test_alert.c test_alert_stubs.c $(top_srcdir)/src/alert.c \
       $(top_srcdir)/src/hashtable.c $(top_srcdir)/src/hashtable_itr.c $(top_srcdir)/src/util.c \
-      $(top_srcdir)/src/snprintf.c
+      $(top_srcdir)/src/snprintf.c $(top_srcdir)/src/string_assembly_utils.c
 # The alert and utility code use time() directly as well as through sec_now().
 test_alert_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir) \
       -Dtime=alert_test_time -DALERT_UNIT_TEST
