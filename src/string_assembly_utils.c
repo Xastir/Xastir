@@ -200,3 +200,35 @@ int xastir_format_three_digit_number(char *dest, size_t dest_size,
   dest[3] = '\0';
   return 1;
 }
+
+// Format an APRS weather temperature using the specification's range.
+// Inputs are the destination buffer, its size, and a Fahrenheit value;
+// output is nonzero for 000-999 or -01--99 and zero otherwise.
+int xastir_format_aprs_temperature(char *dest, size_t dest_size,
+                                   int value)
+{
+  if (dest_size < 5 || value < -99 || value > 999)
+  {
+    if (dest_size > 0)
+    {
+      dest[0] = '\0';
+    }
+    return 0;
+  }
+  if (value < 0)
+  {
+    value = -value;
+    dest[0] = '-';
+    dest[1] = (char)('0' + value / 10);
+    dest[2] = (char)('0' + value % 10);
+    dest[3] = '\0';
+  }
+  else
+  {
+    dest[0] = (char)('0' + value / 100);
+    dest[1] = (char)('0' + (value / 10) % 10);
+    dest[2] = (char)('0' + value % 10);
+    dest[3] = '\0';
+  }
+  return 1;
+}

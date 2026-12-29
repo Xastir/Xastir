@@ -52,5 +52,7 @@ int xastir_assemble_strings_checked(char *dest, size_t dest_size,
                                     size_t part_count);
 int xastir_format_three_digit_number(char *dest, size_t dest_size,
                                      int value);
+int xastir_format_aprs_temperature(char *dest, size_t dest_size,
+                                    int value);
 
 #endif

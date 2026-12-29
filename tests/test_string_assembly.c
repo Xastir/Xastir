@@ -80,6 +80,24 @@ static int test_fixed_width_helpers(void)
   TEST_ASSERT(!xastir_format_three_digit_number(output, sizeof(output), 1000),
               "1000 should be rejected");
   TEST_ASSERT_STR_EQ("", output, "failed number format should clear output");
+  TEST_ASSERT(xastir_format_aprs_temperature(output, sizeof(output), 0),
+              "zero temperature should format");
+  TEST_ASSERT_STR_EQ("000", output, "zero temperature");
+  TEST_ASSERT(xastir_format_aprs_temperature(output, sizeof(output), 999),
+              "maximum positive temperature should format");
+  TEST_ASSERT_STR_EQ("999", output, "maximum positive temperature");
+  TEST_ASSERT(xastir_format_aprs_temperature(output, sizeof(output), -1),
+              "negative temperature should format");
+  TEST_ASSERT_STR_EQ("-01", output, "negative temperature");
+  TEST_ASSERT(xastir_format_aprs_temperature(output, sizeof(output), -99),
+              "minimum negative temperature should format");
+  TEST_ASSERT_STR_EQ("-99", output, "minimum negative temperature");
+  TEST_ASSERT(!xastir_format_aprs_temperature(output, sizeof(output), -100),
+              "temperatures below APRS range should be rejected");
+  TEST_ASSERT_STR_EQ("", output, "failed temperature format should clear output");
+  TEST_ASSERT(!xastir_format_aprs_temperature(output, sizeof(output), 1000),
+              "temperatures above APRS range should be rejected");
+  TEST_ASSERT_STR_EQ("", output, "failed high temperature should clear output");
   xastir_copy_string_prefix(output, 4, "abcdef");
   TEST_ASSERT_STR_EQ("abc", output, "prefix helper should truncate explicitly");
   xastir_copy_string_prefix(output, sizeof(output), "ab");
