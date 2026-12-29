@@ -730,20 +730,18 @@ static int test_write_ax25_device(void)
  */
 static int test_fixed_position_format(void)
 {
-  char save[600], txt[600];
+  char save[600];
 
   aprs_station_message_type = '=';
   output_fixed_position(save, sizeof(save), "4722.94N/12244.18W>", "PHG5132",
-                        "/A=001234", "Hi", txt, sizeof(txt), "N7ABC-9>APZTST,TCPIP*:");
+                        "/A=001234", "Hi");
   H_ASSERT_STR("=4722.94N/12244.18W>PHG5132/A=001234Hi\r", save, "info field");
-  H_ASSERT_STR("N7ABC-9>APZTST,TCPIP*:=4722.94N/12244.18W>PHG5132/A=001234Hi\r", txt,
-               "header + info");
   TEST_PASS("output_fixed_position orders type, position, PHG, altitude, comment");
 }
 
 static int fixed_trunc_case(int compressed, const char *pos, int comment_len, int expect_len)
 {
-  char save[600], txt[600], comment[200], expect[600], msg[120];
+  char save[600], comment[200], expect[600], msg[120];
 
   memset(comment, 'a', (size_t)comment_len);
   comment[comment_len] = '\0';
@@ -752,15 +750,13 @@ static int fixed_trunc_case(int compressed, const char *pos, int comment_len, in
     comment[i] = (char)('A' + i % 26);
   }
   transmit_compressed_posit = compressed;
-  output_fixed_position(save, sizeof(save), (char *)pos, "", "", comment,
-                        txt, sizeof(txt), "");
+  output_fixed_position(save, sizeof(save), pos, "", "", comment);
   snprintf(expect, sizeof(expect), "!%s%s", pos, comment);
   expect[expect_len] = '\0';
   strcat(expect, "\r");
   snprintf(msg, sizeof(msg), "%s comment %d -> info %d", compressed ? "compressed" : "uncompressed",
            comment_len, expect_len);
   H_ASSERT_STR(expect, save, msg);
-  H_ASSERT_STR(expect, txt, "no header -> same as info");
   return 0;
 }
 

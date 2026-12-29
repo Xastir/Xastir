@@ -160,11 +160,9 @@ static int pop_count = 0;
 /* prototype for function that is only used in this file, need not be
    in the associated header */
 
-void output_fixed_position(char *data_txt_save, size_t data_txt_save_size,
-                           char *my_pos, char * output_phg, char * output_alt,
-                           char *my_comment_tx,
-                           char *data_txt, size_t data_txt_size,
-                           char *output_net);
+void output_fixed_position(char *info, size_t info_size,
+                           const char *pos, const char *phg, const char *alt,
+                           const char *comment);
 
 // Fetch a record from the circular queue.
 // Returns 0 if no records available
@@ -7304,6 +7302,290 @@ void truncate_and_terminate_packet(char *info, size_t info_size, size_t max_len)
 
 
 //***********************************************************
+// build_position_string
+//
+// Write our position as it appears in a posit: the compressed
+// form from compress_posit(), or "lat group lon symbol".
+//
+// lat, lon     already formatted for transmit (output_lat() and
+//              output_long())
+// course, speed, phg
+//              used only by the compressed form
+//***********************************************************
+void build_position_string(char *dest, size_t dest_size,
+                           const char *lat, char group, const char *lon, char symbol,
+                           int course, int speed, const char *phg, int compressed)
+{
+  if (compressed)
+  {
+    // compress_posit() returns a static buffer: copy it at once.
+    xastir_snprintf(dest,
+                    dest_size,
+                    "%s",
+                    compress_posit(lat,
+                                   group,
+                                   lon,
+                                   symbol,
+                                   course,
+                                   speed,  // In knots
+                                   phg));
+  }
+  else
+  {
+    xastir_snprintf(dest,
+                    dest_size,
+                    "%s%c%s%c",
+                    lat,
+                    group,
+                    lon,
+                    symbol);
+  }
+}
+
+
+
+
+
+//***********************************************************
+// build_posit_extensions
+//
+// Fill in the optional pieces that can follow our position:
+// PHG, course/speed and altitude.  Each station type uses a
+// different subset, so the caller picks which to send.
+//
+// Uncompressed: PHG only if it is at least 6 characters,
+// course/speed always ("%03d/%03d", speed in knots), altitude
+// only if we have an altitude fix ("/A=%06ld").
+//
+// Compressed: all three are empty.  The compressed position
+// already carries course/speed or PHG, and no altitude is sent.
+//***********************************************************
+void build_posit_extensions(struct posit_ext *ext, const char *phg, int course, int speed,
+                            long altitude, time_t altitude_time, int compressed)
+{
+  ext->phg[0] = '\0';
+  ext->cs[0] = '\0';
+  ext->alt[0] = '\0';
+
+  if (compressed)
+  {
+    return;
+  }
+
+  /* get PHG, if used for output */
+  if (strlen(phg) >= 6)
+    xastir_snprintf(ext->phg,
+                    sizeof(ext->phg),
+                    "%s",
+                    phg);
+
+  /* get CSE/SPD, Always needed for output even if 0 */
+  xastir_snprintf(ext->cs,
+                  sizeof(ext->cs),
+                  "%03d/%03d",
+                  course,
+                  speed);    // Speed in knots
+
+  /* get altitude */
+  if (altitude_time > 0)
+    xastir_snprintf(ext->alt,
+                    sizeof(ext->alt),
+                    "/A=%06ld",
+                    altitude);
+}
+
+
+
+
+
+//***********************************************************
+// format_timestamp_prefix
+//
+// Write the "@" data type and timestamp that start a posit of
+// this station type, or "" for a type with no timestamp:
+//
+//   OUTPUT_STATION_TYPE_MOBILE_LOCAL         @DDHHMM/  local time
+//   OUTPUT_STATION_TYPE_MOBILE_ZULU          @DDHHMMz
+//   OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS  @HHMMSSh
+//   OUTPUT_STATION_TYPE_WEATHER_ZULU         @DDHHMMz
+//
+// t is the time to send.  For weather it is the time of the
+// weather data, not the clock.
+//***********************************************************
+void format_timestamp_prefix(char *dest, size_t dest_size,
+                             int station_type, time_t t)
+{
+  struct tm *day_time;
+
+  switch (station_type)
+  {
+    case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
+      day_time = localtime(&t);
+      xastir_snprintf(dest,
+                      dest_size,
+                      "@%02d%02d%02d/",
+                      day_time->tm_mday,
+                      day_time->tm_hour,
+                      day_time->tm_min);
+      break;
+
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU:
+    case OUTPUT_STATION_TYPE_WEATHER_ZULU:
+      day_time = gmtime(&t);
+      xastir_snprintf(dest,
+                      dest_size,
+                      "@%02d%02d%02dz",
+                      day_time->tm_mday,
+                      day_time->tm_hour,
+                      day_time->tm_min);
+      break;
+
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
+      day_time = gmtime(&t);
+      xastir_snprintf(dest,
+                      dest_size,
+                      "@%02d%02d%02dh",
+                      day_time->tm_hour,
+                      day_time->tm_min,
+                      day_time->tm_sec);
+      break;
+
+    default:
+      if (dest_size > 0)
+      {
+        dest[0] = '\0';
+      }
+      break;
+  }
+}
+
+
+
+
+
+//***********************************************************
+// build_my_posit_info
+//
+// Build the info field of our own posit for the current
+// station type, truncated at that type's limit and ending in
+// '\r'.  Nothing in it depends on the port, so it is built
+// once and sent unchanged out every port.
+//
+// lat, lon   already formatted for transmit (output_lat() and
+//            output_long())
+// comment    the comment to send
+// now        the time for mobile timestamps
+//
+// Weather types read the weather data with wx_tx_data1().  If
+// there is none they send a fixed-station posit instead.
+//***********************************************************
+void build_my_posit_info(char *info, size_t info_size,
+                         const char *lat, const char *lon, const char *comment,
+                         time_t now)
+{
+  char pos[APRS_MAX_PACKET_DATA_LEN];
+  char timestamp[20];
+  char wx_data[200];
+  struct posit_ext ext;
+  time_t wx_time;
+
+  build_position_string(pos, sizeof(pos),
+                        lat, my_group, lon, my_symbol,
+                        my_last_course, my_last_speed, my_phg,
+                        transmit_compressed_posit);
+
+  build_posit_extensions(&ext, my_phg, my_last_course, my_last_speed,
+                         my_last_altitude, my_last_altitude_time,
+                         transmit_compressed_posit);
+
+  switch (output_station_type)
+  {
+    case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU:
+    case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
+      /* APRS_MOBILE: timestamp, course/speed and altitude, no PHG */
+      format_timestamp_prefix(timestamp, sizeof(timestamp),
+                              output_station_type, now);
+
+      xastir_snprintf(info,
+                      info_size,
+                      "%s%s%s%s%s",
+                      timestamp,
+                      pos,
+                      ext.cs,
+                      ext.alt,
+                      comment);
+
+      // Truncate at max length for this type of APRS
+      // packet, then add '\r' onto end.
+      truncate_and_terminate_packet(info, info_size,
+                                    transmit_compressed_posit
+                                    ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                    : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
+      return;
+
+    case OUTPUT_STATION_TYPE_WEATHER:
+      /* APRS position with WX data, no timestamp */
+      wx_time = wx_tx_data1(wx_data, sizeof(wx_data));
+      if (wx_time != 0)
+      {
+        xastir_snprintf(info,
+                        info_size,
+                        "%c%s%s",
+                        aprs_station_message_type,
+                        pos,
+                        wx_data);
+
+        // There's no limit on the max size for this kind of
+        // packet except for the AX.25 limit of 256 bytes, the
+        // same for compressed and uncompressed positions.
+        // Truncate there, then add '\r' onto end.
+        truncate_and_terminate_packet(info, info_size,
+                                      APRS_MAX_PACKET_DATA_LEN);
+        return;
+      }
+      break;  // no WX data: send a fixed posit
+
+    case OUTPUT_STATION_TYPE_WEATHER_ZULU:
+      /* APRS position with ZULU DATE-TIME and WX data */
+      wx_time = wx_tx_data1(wx_data, sizeof(wx_data));
+      if (wx_time != 0)
+      {
+        // The timestamp is the time of the WX data.
+        format_timestamp_prefix(timestamp, sizeof(timestamp),
+                                output_station_type, wx_time);
+
+        xastir_snprintf(info,
+                        info_size,
+                        "%s%s%s",
+                        timestamp,
+                        pos,
+                        wx_data);
+
+        // Truncate at max length for this type of APRS
+        // packet, then add '\r' onto end.
+        truncate_and_terminate_packet(info, info_size,
+                                      transmit_compressed_posit
+                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
+                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
+        return;
+      }
+      break;  // no WX data: send a fixed posit
+
+    case OUTPUT_STATION_TYPE_FIXED:
+    default:
+      break;
+  }
+
+  /* APRS_FIXED, no timestamp: PHG and altitude, no course/speed */
+  output_fixed_position(info, info_size, pos, ext.phg, ext.alt, comment);
+}
+
+
+
+
+
+//***********************************************************
 // is_kiss_port
 //
 // Returns 1 if the port is a KISS or MKISS TNC.  Those ports take
@@ -7558,16 +7840,10 @@ void output_my_aprs_data(void)
   char path_txt[MAX_LINE_SIZE+5];
   char *unproto_path = "";
   char data_txt2[5];
-  struct tm *day_time;
   time_t sec;
-  char my_pos[APRS_MAX_PACKET_DATA_LEN];
   char my_output_lat[MAX_LAT];
   char my_output_long[MAX_LONG];
   char output_net[APRS_MAX_PACKET_DATA_LEN];
-  char wx_data[200];
-  char output_phg[10];
-  char output_cs[10];
-  char output_alt[20];
 
   int ok;
   int port;
@@ -7698,6 +7974,10 @@ void output_my_aprs_data(void)
 
   output_net[0]='\0'; // Make sure this array at least starts initialized.
 
+  // Build the info field once: it is the same for every port.
+  build_my_posit_info(data_txt_save, sizeof(data_txt_save),
+                      my_output_lat, my_output_long, my_comment_tx, sec);
+
   begin_critical_section(&devices_lock, "interface.c:output_my_aprs_data" );
 
   // Iterate across the ports, set up each device's headers/paths/handshakes,
@@ -7809,217 +8089,9 @@ void output_my_aprs_data(void)
     } // End of switch
 
 
-    // Set up some more strings for later transmission
-
-    /* send station info */
-    output_cs[0] = '\0';
-    output_phg[0] = '\0';
-    output_alt[0] = '\0';
-
-
-    if (transmit_compressed_posit)
-      xastir_snprintf(my_pos,
-                      sizeof(my_pos),
-                      "%s",
-                      compress_posit(my_output_lat,
-                                     my_group,
-                                     my_output_long,
-                                     my_symbol,
-                                     my_last_course,
-                                     my_last_speed,  // In knots
-                                     my_phg));
-    else   /* standard non compressed mode */
-    {
-      xastir_snprintf(my_pos,
-                      sizeof(my_pos),
-                      "%s%c%s%c",
-                      my_output_lat,
-                      my_group,
-                      my_output_long,
-                      my_symbol);
-      /* get PHG, if used for output */
-      if (strlen(my_phg) >= 6)
-        xastir_snprintf(output_phg,
-                        sizeof(output_phg),
-                        "%s",
-                        my_phg);
-
-      /* get CSE/SPD, Always needed for output even if 0 */
-      xastir_snprintf(output_cs,
-                      sizeof(output_cs),
-                      "%03d/%03d",
-                      my_last_course,
-                      my_last_speed);    // Speed in knots
-
-      /* get altitude */
-      if (my_last_altitude_time > 0)
-        xastir_snprintf(output_alt,
-                        sizeof(output_alt),
-                        "/A=%06ld",
-                        my_last_altitude);
-    }
-
-
-    // And set up still more strings for later transmission
-    switch (output_station_type)
-    {
-      case OUTPUT_STATION_TYPE_MOBILE_LOCAL:
-        /* APRS_MOBILE LOCAL TIME */
-
-        day_time = localtime(&sec);
-
-        xastir_snprintf(data_txt_save,
-                        sizeof(data_txt_save),
-                        "@%02d%02d%02d/%s%s%s%s",
-                        day_time->tm_mday,
-                        day_time->tm_hour,
-                        day_time->tm_min,
-                        my_pos,
-                        output_cs,
-                        output_alt,
-                        my_comment_tx);
-
-        // Truncate at max length for this type of APRS
-        // packet, then add '\r' onto end.
-        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
-                                      transmit_compressed_posit
-                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
-                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
-
-        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
-
-        break;
-
-      case OUTPUT_STATION_TYPE_MOBILE_ZULU:
-        /* APRS_MOBILE ZULU DATE-TIME */
-
-        day_time = gmtime(&sec);
-
-        xastir_snprintf(data_txt_save,
-                        sizeof(data_txt_save),
-                        "@%02d%02d%02dz%s%s%s%s",
-                        day_time->tm_mday,
-                        day_time->tm_hour,
-                        day_time->tm_min,
-                        my_pos,
-                        output_cs,
-                        output_alt,
-                        my_comment_tx);
-
-        // Truncate at max length for this type of APRS
-        // packet, then add '\r' onto end.
-        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
-                                      transmit_compressed_posit
-                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
-                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
-
-        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
-
-        break;
-
-      case OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS:
-        /* APRS_MOBILE ZULU TIME w/SEC */
-
-        day_time = gmtime(&sec);
-
-        xastir_snprintf(data_txt_save,
-                        sizeof(data_txt_save),
-                        "@%02d%02d%02dh%s%s%s%s",
-                        day_time->tm_hour,
-                        day_time->tm_min,
-                        day_time->tm_sec,
-                        my_pos,
-                        output_cs,
-                        output_alt,
-                        my_comment_tx);
-
-        // Truncate at max length for this type of APRS
-        // packet, then add '\r' onto end.
-        truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
-                                      transmit_compressed_posit
-                                      ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
-                                      : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
-
-        xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
-
-        break;
-
-      case OUTPUT_STATION_TYPE_WEATHER:
-        /* APRS position with WX data, no timestamp */
-        sec = wx_tx_data1(wx_data, sizeof(wx_data));
-        if (sec != 0)
-        {
-
-          xastir_snprintf(data_txt_save,
-                          sizeof(data_txt_save),
-                          "%c%s%s",
-                          aprs_station_message_type,
-                          my_pos,
-                          wx_data);
-
-          // There's no limit on the max size for this kind of
-          // packet except for the AX.25 limit of 256 bytes, the
-          // same for compressed and uncompressed positions.
-          // Truncate there, then add '\r' onto end.
-          truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
-                                        APRS_MAX_PACKET_DATA_LEN);
-
-          xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
-        }
-        else
-        {
-          /* default to APRS FIXED if no wx data. No timestamp */
-          output_fixed_position(data_txt_save, sizeof(data_txt_save),
-                                my_pos, output_phg, output_alt, my_comment_tx,
-                                data_txt, sizeof(data_txt), output_net);
-        }
-
-        break;
-
-      case OUTPUT_STATION_TYPE_WEATHER_ZULU:
-        /* APRS position with ZULU DATE-TIME and WX data */
-        sec = wx_tx_data1(wx_data,sizeof(wx_data));
-        if (sec != 0)
-        {
-          day_time = gmtime(&sec);
-
-          xastir_snprintf(data_txt_save,
-                          sizeof(data_txt_save),
-                          "@%02d%02d%02dz%s%s",
-                          day_time->tm_mday,
-                          day_time->tm_hour,
-                          day_time->tm_min,
-                          my_pos,
-                          wx_data);
-
-          // Truncate at max length for this type of APRS
-          // packet, then add '\r' onto end.
-          truncate_and_terminate_packet(data_txt_save, sizeof(data_txt_save),
-                                        transmit_compressed_posit
-                                        ? APRS_MAX_POSIT_TS_COMPRESSED_LEN
-                                        : APRS_MAX_POSIT_TS_UNCOMPRESSED_LEN);
-
-          xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
-        }
-        else
-        {
-          /* default to APRS FIXED if no wx data */
-          output_fixed_position(data_txt_save, sizeof(data_txt_save),
-                                my_pos, output_phg, output_alt, my_comment_tx,
-                                data_txt, sizeof(data_txt),output_net);
-        }
-        break;
-
-      /* default to APRS FIXED if no wx data */
-      case OUTPUT_STATION_TYPE_FIXED:
-      default:
-        /* APRS_FIXED */
-        output_fixed_position(data_txt_save, sizeof(data_txt_save),
-                              my_pos, output_phg, output_alt, my_comment_tx,
-                              data_txt, sizeof(data_txt),output_net);
-
-        break;
-    }
+    // The info field was built once, before the loop.  Add this
+    // port's header (APRS-IS only) in front of it.
+    xastir_snprintf(data_txt, sizeof(data_txt), "%s%s", output_net, data_txt_save);
 
     if (ok)
     {
@@ -8901,34 +8973,34 @@ int tnc_get_data_type(char *buf, int UNUSED(port) )
 }
 
 
-/* This function is reused several times in the output_my_aprs_data function
-   to create a string for the fixed aprs station, no timestamp.
-
-   It is created to do away with three instances of cut/pasted code
-   that complicated maintenance and readability.
-*/
-void output_fixed_position(char *data_txt_save, size_t data_txt_save_size,
-                           char *my_pos, char * output_phg, char * output_alt,
-                           char *my_comment_tx,
-                           char *data_txt, size_t data_txt_size,
-                           char *output_net)
+//***********************************************************
+// output_fixed_position
+//
+// Build the info field of a fixed-station posit, with no
+// timestamp: message type, position, PHG, altitude, comment.
+// Truncated at the fixed-posit limit, then '\r' added.
+//
+// Used by build_my_posit_info() for fixed stations and for
+// weather stations that have no weather data to send.
+//***********************************************************
+void output_fixed_position(char *info, size_t info_size,
+                           const char *pos, const char *phg, const char *alt,
+                           const char *comment)
 {
 
-  xastir_snprintf(data_txt_save,
-                  data_txt_save_size,
+  xastir_snprintf(info,
+                  info_size,
                   "%c%s%s%s%s",
                   aprs_station_message_type,
-                  my_pos,
-                  output_phg,
-                  output_alt,
-                  my_comment_tx);
-  
+                  pos,
+                  phg,
+                  alt,
+                  comment);
+
   // Truncate at max length for this type of APRS
   // packet, then add '\r' onto end.
-  truncate_and_terminate_packet(data_txt_save, data_txt_save_size,
+  truncate_and_terminate_packet(info, info_size,
                                 transmit_compressed_posit
                                 ? APRS_MAX_FIXED_COMPRESSED_LEN
                                 : APRS_MAX_FIXED_UNCOMPRESSED_LEN);
-
-  xastir_snprintf(data_txt, data_txt_size, "%s%s", output_net, data_txt_save);
 }

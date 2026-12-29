@@ -29,6 +29,8 @@
  *   is_kiss_port(), can_transmit_on_port(), can_send_tnc_commands()
  *   build_unproto_command(), build_aprs_header()
  *   classify_caller_path(), select_transmit_path()
+ *   build_position_string(), build_posit_extensions(),
+ *   format_timestamp_prefix(), build_my_posit_info()
  *
  * The wire-level suites (test_output_my_aprs_data, test_interface_encoders)
  * check each limit through the real transmit paths.  These tests check the
@@ -405,6 +407,182 @@ static int test_select_path_popups(void)
   TEST_PASS("select_transmit_path: warnings and their order");
 }
 
+/* ------------------------------------------------------------------ */
+/* build_position_string / build_posit_extensions                      */
+/* ------------------------------------------------------------------ */
+
+static int test_position_string_uncompressed(void)
+{
+  char out[64];
+
+  build_position_string(out, sizeof(out), "4722.94N", '/', "12244.18W", '>',
+                        90, 5, "PHG5132", 0);
+  H_ASSERT_STR("4722.94N/12244.18W>", out, "lat group lon symbol");
+  TEST_PASS("build_position_string: uncompressed is lat group lon symbol");
+}
+
+static int test_position_string_compressed(void)
+{
+  char out[64], expect[64];
+
+  snprintf(expect, sizeof(expect), "%s",
+           compress_posit("4722.938N", '/', "12244.177W", '>', 90, 5, ""));
+  build_position_string(out, sizeof(out), "4722.938N", '/', "12244.177W", '>',
+                        90, 5, "", 1);
+  H_ASSERT_STR(expect, out, "same as compress_posit()");
+  TEST_ASSERT(strlen(out) == 13, "13-byte compressed position");
+
+  /* compress_posit() reuses a static buffer: the result must be a copy */
+  (void)compress_posit("0000.000N", '\\', "00000.000E", '_', 0, 0, "");
+  H_ASSERT_STR(expect, out, "unchanged by a later compress_posit() call");
+  TEST_PASS("build_position_string: compressed copies compress_posit()");
+}
+
+static int test_posit_ext_uncompressed(void)
+{
+  struct posit_ext ext;
+
+  build_posit_extensions(&ext, "PHG5132", 90, 5, 1234, 1, 0);
+  H_ASSERT_STR("PHG5132", ext.phg, "phg");
+  H_ASSERT_STR("090/005", ext.cs, "course/speed");
+  H_ASSERT_STR("/A=001234", ext.alt, "altitude");
+
+  build_posit_extensions(&ext, "", 0, 0, 0, 0, 0);
+  H_ASSERT_STR("", ext.phg, "no phg");
+  H_ASSERT_STR("000/000", ext.cs, "course/speed sent even when 0");
+  H_ASSERT_STR("", ext.alt, "no altitude");
+  TEST_PASS("build_posit_extensions: uncompressed fills phg, cs, alt");
+}
+
+static int test_posit_ext_compressed(void)
+{
+  struct posit_ext ext;
+
+  memset(&ext, 'x', sizeof(ext));
+  build_posit_extensions(&ext, "PHG5132", 90, 5, 1234, 1, 1);
+  H_ASSERT_STR("", ext.phg, "no phg");
+  H_ASSERT_STR("", ext.cs, "no course/speed");
+  H_ASSERT_STR("", ext.alt, "no altitude");
+  TEST_PASS("build_posit_extensions: compressed leaves all empty");
+}
+
+static int test_posit_ext_short_phg(void)
+{
+  struct posit_ext ext;
+
+  build_posit_extensions(&ext, "PHG51", 0, 0, 0, 0, 0);
+  H_ASSERT_STR("", ext.phg, "5 characters: not sent");
+  build_posit_extensions(&ext, "PHG513", 0, 0, 0, 0, 0);
+  H_ASSERT_STR("PHG513", ext.phg, "6 characters: sent");
+  TEST_PASS("build_posit_extensions: PHG needs at least 6 characters");
+}
+
+static int test_posit_ext_altitude_fix(void)
+{
+  struct posit_ext ext;
+
+  build_posit_extensions(&ext, "", 0, 0, 1234, 0, 0);
+  H_ASSERT_STR("", ext.alt, "no altitude fix: not sent");
+  build_posit_extensions(&ext, "", 0, 0, 1234, h_clock(), 0);
+  H_ASSERT_STR("/A=001234", ext.alt, "with a fix: sent");
+  build_posit_extensions(&ext, "", 0, 0, 0, h_clock(), 0);
+  H_ASSERT_STR("/A=000000", ext.alt, "altitude 0 with a fix: sent");
+  TEST_PASS("build_posit_extensions: altitude only with an altitude fix");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* format_timestamp_prefix                                             */
+/* ------------------------------------------------------------------ */
+
+/* h_clock() is day 5, 07:08:09 UTC; the harness sets TZ=EST5 (02:08 local). */
+static int test_timestamp_prefix(void)
+{
+  static const struct
+  {
+    int type;
+    const char *expect;
+  } cases[] =
+  {
+    {OUTPUT_STATION_TYPE_FIXED,               ""},
+    {OUTPUT_STATION_TYPE_MOBILE_LOCAL,        "@050208/"},
+    {OUTPUT_STATION_TYPE_MOBILE_ZULU,         "@050708z"},
+    {OUTPUT_STATION_TYPE_MOBILE_ZULU_SECONDS, "@070809h"},
+    {OUTPUT_STATION_TYPE_WEATHER,             ""},
+    {OUTPUT_STATION_TYPE_WEATHER_ZULU,        "@050708z"},
+    {6,                                       ""},
+    {-1,                                      ""},
+  };
+  char out[20], msg[64];
+  size_t i;
+
+  for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+  {
+    memset(out, 'x', sizeof(out));
+    out[sizeof(out) - 1] = '\0';
+    format_timestamp_prefix(out, sizeof(out), cases[i].type, h_clock());
+    snprintf(msg, sizeof(msg), "station type %d", cases[i].type);
+    H_ASSERT_STR(cases[i].expect, out, msg);
+  }
+  TEST_PASS("format_timestamp_prefix: every station type");
+}
+
+
+/* ------------------------------------------------------------------ */
+/* build_my_posit_info                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Each station type gets its own subset of PHG, course/speed, altitude. */
+static int test_my_posit_info_extensions_by_type(void)
+{
+  char info[300];
+
+  snprintf(my_phg, sizeof(my_phg), "PHG5132");
+  my_last_course = 90;
+  my_last_speed = 5;
+  my_last_altitude = 1234;
+  my_last_altitude_time = h_clock();
+
+  output_station_type = OUTPUT_STATION_TYPE_FIXED;
+  build_my_posit_info(info, sizeof(info), "4722.94N", "12244.18W", "Hi", h_clock());
+  H_ASSERT_STR("!4722.94N/12244.18W>PHG5132/A=001234Hi\r", info, "fixed: phg, alt");
+
+  output_station_type = OUTPUT_STATION_TYPE_MOBILE_ZULU;
+  build_my_posit_info(info, sizeof(info), "4722.94N", "12244.18W", "Hi", h_clock());
+  H_ASSERT_STR("@050708z4722.94N/12244.18W>090/005/A=001234Hi\r", info, "mobile: cs, alt");
+
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
+  h_set_wx("090/005g010", h_clock() - 3600);
+  build_my_posit_info(info, sizeof(info), "4722.94N", "12244.18W", "Hi", h_clock());
+  H_ASSERT_STR("@050608z4722.94N/12244.18W>090/005g010\r", info,
+               "weather: WX data time, no extensions, no comment");
+  H_ASSERT_INT(1, h_wx_calls, "weather data read once");
+
+  h_set_wx("", 0);
+  build_my_posit_info(info, sizeof(info), "4722.94N", "12244.18W", "Hi", h_clock());
+  H_ASSERT_STR("!4722.94N/12244.18W>PHG5132/A=001234Hi\r", info,
+               "no weather data: fixed posit");
+  TEST_PASS("build_my_posit_info: extensions by station type");
+}
+
+/* Only the weather types read the weather data. */
+static int test_my_posit_info_wx_reads(void)
+{
+  char info[300], msg[64];
+  int type;
+
+  h_set_wx("090/005g010", h_clock());
+  for (type = OUTPUT_STATION_TYPE_FIXED; type <= OUTPUT_STATION_TYPE_WEATHER_ZULU; type++)
+  {
+    h_wx_calls = 0;
+    output_station_type = (OutputStationType)type;
+    build_my_posit_info(info, sizeof(info), "4722.94N", "12244.18W", "Hi", h_clock());
+    snprintf(msg, sizeof(msg), "station type %d", type);
+    H_ASSERT_INT(output_station_type_is_weather(type) ? 1 : 0, h_wx_calls, msg);
+  }
+  TEST_PASS("build_my_posit_info: only weather types read the weather data");
+}
+
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -428,6 +606,15 @@ int main(int argc, char *argv[])
     {"select_path_igate_then_rotation", test_select_path_igate_then_rotation},
     {"select_path_copies", test_select_path_copies},
     {"select_path_popups", test_select_path_popups},
+    {"position_string_uncompressed", test_position_string_uncompressed},
+    {"position_string_compressed", test_position_string_compressed},
+    {"posit_ext_uncompressed", test_posit_ext_uncompressed},
+    {"posit_ext_compressed", test_posit_ext_compressed},
+    {"posit_ext_short_phg", test_posit_ext_short_phg},
+    {"posit_ext_altitude_fix", test_posit_ext_altitude_fix},
+    {"timestamp_prefix", test_timestamp_prefix},
+    {"my_posit_info_extensions_by_type", test_my_posit_info_extensions_by_type},
+    {"my_posit_info_wx_reads", test_my_posit_info_wx_reads},
     {NULL, NULL}
   };
 

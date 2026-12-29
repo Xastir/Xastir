@@ -427,6 +427,23 @@ static int test_message_capable_equals(void)
 }
 
 /*
+ * Verifies: A weather report without a timestamp also uses '=' when the
+ *           station is messaging-capable.
+ * Source:   [APRS101 ch.5, ch.12].
+ */
+static int test_wx_message_capable_equals(void)
+{
+  aprs_station_message_type = '=';
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  my_symbol = '_';
+  h_set_wx(WX, h_clock() - 600);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  if (expect_net(0, "=4722.94N/12244.18W_" WX)) return 1;
+  TEST_PASS("messaging-capable weather station uses '='");
+}
+
+/*
  * Verifies: Data Type Identifier for timestamped reports.
  * Source:   [APRS101 ch.5] ('/' without messaging, '@' with messaging).
  * Note:     QUIRK: Xastir always uses '@'.
@@ -1451,6 +1468,36 @@ static int test_multi_port(void)
   TEST_PASS("each port gets its own correctly framed copy");
 }
 
+/*
+ * Verifies: A timestamped weather posit (station type 5) reaches every port
+ *           as the identical info field, framed per port, and the timestamp
+ *           is the weather sample time.
+ * Source:   [APRS101 ch.6, ch.12]. Framing per [TNC2], [APRSIS], [KISS],
+ *           [AX25], [AGWPE].
+ */
+static int test_multi_port_wx_zulu(void)
+{
+  const char *info = "@050608z4722.94N/12244.18W_" WX;
+
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER_ZULU;
+  my_symbol = '_';
+  h_set_wx(WX, h_clock() - 3600);
+  h_add_port(0, DEVICE_SERIAL_TNC, DEVICE_UP, H_TX_ON);
+  h_add_port(1, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  h_add_port(2, DEVICE_SERIAL_KISS_TNC, DEVICE_UP, H_TX_ON);
+  h_set_paths(2, "WIDE2-2", NULL, NULL, NULL);
+  h_add_port(3, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  h_set_paths(3, "WIDE1-1", NULL, NULL, NULL);
+  output_my_aprs_data();
+  if (expect_tnc(0, "WIDE1-1,WIDE2-1", info)) return 1;
+  if (expect_net(1, info)) return 1;
+  if (expect_kiss(2, H_CALL ">" H_TOCALL ",WIDE2-2", info)) return 1;
+  if (expect_agwpe(3, "WIDE1-1", info)) return 1;
+  H_ASSERT_INT(4, h_display_n, "one display line per port");
+  TEST_ASSERT(h_wx_calls >= 1, "wx_tx_data1 consulted");
+  TEST_PASS("each port gets the same timestamped weather info field");
+}
+
 /* Five ports in mixed states, so each skipped port sits next to a working
  * one: 0 TNC down, 1 TNC working (default path), 2 NET transmit off,
  * 3 KISS working (WIDE2-2), 4 TNC transmit off. The skipped TNC ports use
@@ -1698,6 +1745,7 @@ int main(int argc, char *argv[])
     {"wx_zulu_compressed", test_wx_zulu_compressed},
     {"wx_zulu_none_falls_back_fixed", test_wx_zulu_none_falls_back_fixed},
     {"message_capable_equals", test_message_capable_equals},
+    {"wx_message_capable_equals", test_wx_message_capable_equals},
     {"quirk_timestamp_ignores_message_type", test_quirk_timestamp_ignores_message_type},
     {"altnet_off_uses_real_tocall", test_altnet_off_uses_real_tocall},
     {"dev_serial_tnc", test_dev_serial_tnc},
@@ -1752,6 +1800,7 @@ int main(int argc, char *argv[])
     {"rotation_agwpe", test_rotation_agwpe},
     {"agwpe_radio_port", test_agwpe_radio_port},
     {"multi_port", test_multi_port},
+    {"multi_port_wx_zulu", test_multi_port_wx_zulu},
     {"mixed_port_states", test_mixed_port_states},
     {"quirk_tnc_log_path_from_skipped_port", test_quirk_tnc_log_path_from_skipped_port},
     {"display_tnc", test_display_tnc},
