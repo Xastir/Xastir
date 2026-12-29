@@ -156,6 +156,30 @@ int xastir_join_path_checked(char *dest, size_t dest_size,
   return xastir_append_string_checked(dest, dest_size, name);
 }
 
+// Assemble a sequence of complete strings, clearing the destination on
+// overflow. Inputs are the destination buffer, its size, an array of strings,
+// and its element count; output is nonzero when the result fits.
+int xastir_assemble_strings_checked(char *dest, size_t dest_size,
+                                    const char *const *parts,
+                                    size_t part_count)
+{
+  size_t i;
+
+  if (dest_size == 0)
+  {
+    return 0;
+  }
+  dest[0] = '\0';
+  for (i = 0; i < part_count; i++)
+  {
+    if (!xastir_append_string_checked(dest, dest_size, parts[i]))
+    {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 // Format value as a zero-padded three-digit decimal number.
 // Returns nonzero when value fits in the three-digit range and zero
 // otherwise; a failing call leaves an empty terminated destination.

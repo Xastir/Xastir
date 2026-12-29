@@ -4450,7 +4450,20 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 
 
 #ifdef HAVE_CONVERT
-    xastir_snprintf(command, sizeof(command), "%s -filter Point %s %s", CONVERT_PATH, xpm_filename, ps_filename);
+    {
+      const char *command_parts[] = {
+        CONVERT_PATH, " -filter Point ", xpm_filename, " ", ps_filename
+      };
+
+      if (!xastir_assemble_strings_checked(command, sizeof(command),
+                                           command_parts,
+                                           sizeof(command_parts) /
+                                           sizeof(command_parts[0])))
+      {
+        fprintf(stderr, "Convert command is too long\n");
+        return;
+      }
+    }
 
     if ( debug_level & 512 )
     {
@@ -4486,7 +4499,18 @@ static void Print_window( Widget widget, XtPointer UNUSED(clientData), XtPointer
 // Since we could be running SUID root, we don't want to be
 // calling "system" anyway.  Several problems with it.
 
-    xastir_snprintf(command, sizeof(command), "%s %s", printer_program, ps_filename);
+    {
+      const char *command_parts[] = {printer_program, " ", ps_filename};
+
+      if (!xastir_assemble_strings_checked(command, sizeof(command),
+                                           command_parts,
+                                           sizeof(command_parts) /
+                                           sizeof(command_parts[0])))
+      {
+        fprintf(stderr, "Printer command is too long\n");
+        return;
+      }
+    }
 
     if ( debug_level & 512 )
     {
@@ -4745,7 +4769,21 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
     }
 
 #ifdef HAVE_CONVERT
-    xastir_snprintf(command, sizeof(command), "%s -filter Point %s%s%s%s%s %s %s", CONVERT_PATH, mono, invert, rotate, scale, density, xpm_filename, ps_filename);
+    {
+      const char *command_parts[] = {
+        CONVERT_PATH, " -filter Point ", mono, invert, rotate, scale, density,
+        " ", xpm_filename, " ", ps_filename
+      };
+
+      if (!xastir_assemble_strings_checked(command, sizeof(command),
+                                           command_parts,
+                                           sizeof(command_parts) /
+                                           sizeof(command_parts[0])))
+      {
+        fprintf(stderr, "Convert command is too long\n");
+        return;
+      }
+    }
 
     if ( debug_level & 512 )
     {
@@ -4778,7 +4816,20 @@ static void Print_preview( Widget widget, XtPointer UNUSED(clientData), XtPointe
 // calling "system" anyway.  Several problems with it.
 
     // Bring up the postscript viewer
-    xastir_snprintf(command, sizeof(command), "%s %s %s &", previewer_program, format, ps_filename);
+    {
+      const char *command_parts[] = {
+        previewer_program, " ", format, " ", ps_filename, " &"
+      };
+
+      if (!xastir_assemble_strings_checked(command, sizeof(command),
+                                           command_parts,
+                                           sizeof(command_parts) /
+                                           sizeof(command_parts[0])))
+      {
+        fprintf(stderr, "Preview command is too long\n");
+        return;
+      }
+    }
 
     if ( debug_level & 512 )
     {
@@ -5817,7 +5868,22 @@ static void* snapshot_thread(void * UNUSED(arg) )
 #ifdef HAVE_CONVERT
   // Convert it to a png file.  This depends upon having the
   // ImageMagick command "convert" installed.
-  xastir_snprintf(command, sizeof(command), "%s -quality 100 -colors 256 %s %s", CONVERT_PATH,  xpm_filename, png_filename);
+  {
+    const char *command_parts[] = {
+      CONVERT_PATH, " -quality 100 -colors 256 ", xpm_filename, " ",
+      png_filename
+    };
+
+    if (!xastir_assemble_strings_checked(command, sizeof(command),
+                                         command_parts,
+                                         sizeof(command_parts) /
+                                         sizeof(command_parts[0])))
+    {
+      fprintf(stderr, "Snapshot convert command is too long\n");
+      doing_snapshot = 0;
+      return(NULL);
+    }
+  }
 
   if ( system( command ) != 0 )
   {

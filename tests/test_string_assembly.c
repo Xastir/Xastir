@@ -153,6 +153,22 @@ static int test_checked_assembly_behavior(void)
               "path join avoids duplicate separators");
   TEST_ASSERT_STR_EQ("/tmp/x/map.log", output,
                      "path join preserves an existing separator");
+  {
+    const char *parts[] = {"convert", " ", "input.xpm", " ", "output.ps"};
+
+    TEST_ASSERT(xastir_assemble_strings_checked(output, sizeof(output), parts,
+                                                sizeof(parts) / sizeof(parts[0])),
+                "fitting string assembly succeeds");
+    TEST_ASSERT_STR_EQ("convert input.xpm output.ps", output,
+                       "fitting string assembly is preserved");
+    TEST_ASSERT(!xastir_assemble_strings_checked(small_output,
+                                                 sizeof(small_output),
+                                                 parts,
+                                                 sizeof(parts) / sizeof(parts[0])),
+                "overlong string assembly fails");
+    TEST_ASSERT_STR_EQ("", small_output,
+                       "overlong string assembly clears the destination");
+  }
   TEST_PASS("checked assembly behavior");
 }
 
