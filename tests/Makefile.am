@@ -4,7 +4,7 @@
 TESTSUITE = $(srcdir)/testsuite
 AUTOTEST = $(AUTOM4TE) --language=autotest
 
-TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at string_assembly_tests.at
+TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at string_assembly_tests.at motif_text_tests.at
 
 if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
@@ -13,14 +13,14 @@ endif
 EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
-check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place test_string_assembly
+check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place test_string_assembly test_motif_text
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
 check_PROGRAMS += test_nominatim
 endif
 
-test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
+test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c $(top_srcdir)/src/motif_text.c
 test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 #test_db_LDADD = -L$(top_builddir)/src/rtree -lrtree
 
@@ -63,13 +63,13 @@ test_output_my_data_LDADD = $(INTERFACE_TEST_LDADD)
 test_util_SOURCES = test_util.c test_util_stubs.c $(top_srcdir)/src/util.c $(top_srcdir)/src/path_utils.c
 test_util_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
-test_objects_SOURCES = test_objects.c test_objects_stubs.c $(top_srcdir)/src/objects.c $(top_srcdir)/src/util.c $(top_srcdir)/src/object_utils.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
+test_objects_SOURCES = test_objects.c test_objects_stubs.c $(top_srcdir)/src/objects.c $(top_srcdir)/src/util.c $(top_srcdir)/src/object_utils.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c $(top_srcdir)/src/motif_text.c
 test_objects_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_log_utils_SOURCES = test_log_utils.c test_log_utils_stubs.c $(top_srcdir)/src/log_utils.c $(top_srcdir)/src/util.c
 test_log_utils_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
-test_cad_objects_SOURCES = test_cad_objects.c test_cad_objects_stubs.c $(top_srcdir)/src/cad_objects.c $(top_srcdir)/src/util.c
+test_cad_objects_SOURCES = test_cad_objects.c test_cad_objects_stubs.c $(top_srcdir)/src/cad_objects.c $(top_srcdir)/src/util.c $(top_srcdir)/src/encoding.c $(top_srcdir)/src/motif_text.c
 test_cad_objects_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 # dialog_place_utils.c is pure math (no X server, no stubs needed).
@@ -79,6 +79,10 @@ test_dialog_place_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$
 test_string_assembly_SOURCES = test_string_assembly.c \
       $(top_srcdir)/src/string_assembly_utils.c $(top_srcdir)/src/snprintf.c
 test_string_assembly_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
+
+# Only the parts of motif_text.c that need no X server are tested.
+test_motif_text_SOURCES = test_motif_text.c $(top_srcdir)/src/motif_text.c $(top_srcdir)/src/encoding.c
+test_motif_text_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_alert_SOURCES = test_alert.c test_alert_stubs.c $(top_srcdir)/src/alert.c \
       $(top_srcdir)/src/hashtable.c $(top_srcdir)/src/hashtable_itr.c $(top_srcdir)/src/util.c \

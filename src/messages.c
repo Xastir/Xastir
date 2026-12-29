@@ -28,6 +28,7 @@
 #include "snprintf.h"
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 #include <X11/Xatom.h>
 #include <X11/Shell.h>
 

@@ -53,6 +53,7 @@
 #include <math.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #include "xastir.h"
 #include "globals.h"

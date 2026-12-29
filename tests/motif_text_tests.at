@@ -1,0 +1,59 @@
+# Autotest tests for motif_text.c
+# Latin-1/UTF-8 conversion at the Motif boundary.  Tests that need a
+# UTF-8 locale are skipped (exit 77) on systems without one.
+
+AT_BANNER([Motif text boundary])
+
+AT_SETUP([motif_text: text is unchanged until UTF-8 is enabled])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" passthrough_when_disabled], [0], [PASS: motif_text: text is unchanged until UTF-8 is enabled
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: LC_CTYPE stays C until UTF-8 is enabled])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" locale_stays_c_when_disabled], [0], [PASS: motif_text: LC_CTYPE stays C until UTF-8 is enabled
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: widget names become UTF-8])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" name_to_utf8], [0], [PASS: motif_text: widget names become UTF-8
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: widget text becomes Latin-1])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" from_widget_to_latin1], [0], [PASS: motif_text: widget text becomes Latin-1
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: XmString round trip keeps Latin-1 bytes])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" string_round_trip], [0], [PASS: motif_text: XmString round trip keeps Latin-1 bytes
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: LC_CTYPE stays UTF-8 once enabled])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" locale_is_utf8_when_enabled], [0], [PASS: motif_text: LC_CTYPE stays UTF-8 once enabled
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: NULL text is accepted])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" null_text], [0], [PASS: motif_text: NULL text is accepted
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: Family:size=N is accepted])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" font_spec_valid], [0], [PASS: motif_text: Family:size=N is accepted
+])
+AT_CLEANUP
+
+AT_SETUP([motif_text: other font names are rejected])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" font_spec_rejected], [0], [PASS: motif_text: other font names are rejected
+])
+AT_CLEANUP

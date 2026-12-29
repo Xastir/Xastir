@@ -35,6 +35,7 @@
 #include <signal.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #include "xa_config.h"
 #include "interface.h"
@@ -542,7 +543,7 @@ static void write_config_file(void)
   // conversion problems due to LANG/LC_ALL/LC_CTYPE/LC_NUMERIC
   // environment variables.
   (void)setlocale(LC_NUMERIC, "C");
-  (void)setlocale(LC_CTYPE, "C");
+  xastir_set_ctype_locale();
 
   //    if (debug_level & 1)
   //        fprintf(stderr,"Store String Start\n");
@@ -1457,7 +1458,7 @@ void load_data_or_default(void)
   // conversion problems due to LANG/LC_ALL/LC_CTYPE/LC_NUMERIC
   // environment variables.
   (void)setlocale(LC_NUMERIC, "C");
-  (void)setlocale(LC_CTYPE, "C");
+  xastir_set_ctype_locale();
 
   /* language */
   if (!get_string ("LANGUAGE", lang_to_use, sizeof(lang_to_use))

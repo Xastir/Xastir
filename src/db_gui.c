@@ -30,6 +30,7 @@
 #include "x_spider.h"
 #include "sound.h"
 #include "mgrs_utils.h"
+#include "motif_text.h"
 
 // Must be last include file
 #include "leak_detection.h"

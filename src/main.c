@@ -158,6 +158,7 @@ char *xastir_version=VERSION;
 #endif
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 #include <X11/cursorfont.h>
 #include <Xm/ComboBox.h>
 #ifdef HAVE_XINERAMA
@@ -19734,7 +19735,7 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   XtSetArg(al[ac], XmNmessageString, xms);
   ac++;
   // "About Xastir"
-  XtSetArg(al[ac], XmNtitle, langcode("PULDNHEL05") );
+  XtSetArg(al[ac], XmNtitle, xastir_widget_name(langcode("PULDNHEL05")));
   ac++;
   XtSetArg(al[ac], XmNforeground, MY_FG_COLOR);
   ac++;
@@ -24107,7 +24108,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "250k Topos"
-    button_C = XtVaCreateManagedWidget(langcode("PULDNMMC03"),
+    button_C = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC03")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24120,7 +24121,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "100k Topos"
-    button_F = XtVaCreateManagedWidget(langcode("PULDNMMC04"),
+    button_F = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC04")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24133,7 +24134,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "24k Topos"
-    button_O = XtVaCreateManagedWidget(langcode("PULDNMMC05"),
+    button_O = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC05")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24307,7 +24308,7 @@ void Read_File_Selection( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoin
 
     /*set args for color */
     ac=0;
-    XtSetArg(al[ac], XmNtitle, langcode("PULDNFI002"));
+    XtSetArg(al[ac], XmNtitle, xastir_widget_name(langcode("PULDNFI002")));
     ac++;  // Open Log File
     XtSetArg(al[ac], XmNtraversalOn, TRUE);
     ac++;
@@ -25119,7 +25120,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
                          XmNfontList, fontlist1,
                          NULL);
 
-    button_ok = XtVaCreateManagedWidget(langcode("UNIOP00001"),
+    button_ok = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("UNIOP00001")),
                                         xmPushButtonGadgetClass,
                                         my_form,
                                         XmNtopAttachment, XmATTACH_WIDGET,
@@ -25142,7 +25143,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
                                         NULL);
 
 
-    button_cancel = XtVaCreateManagedWidget(langcode("UNIOP00002"),
+    button_cancel = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("UNIOP00002")),
                                             xmPushButtonGadgetClass,
                                             my_form,
                                             XmNtopAttachment, XmATTACH_WIDGET,
@@ -27210,7 +27211,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                     XmNfontList, fontlist1,
                                     NULL);
 
-    speech_config_play_on_new_station  = XtVaCreateManagedWidget(langcode("WPUPCFSP03"),
+    speech_config_play_on_new_station  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP03")),
                                          xmToggleButtonWidgetClass,
                                          my_form,
                                          XmNtopAttachment, XmATTACH_WIDGET,
@@ -27228,7 +27229,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                          XmNfontList, fontlist1,
                                          NULL);
 
-    speech_config_play_on_new_message_alert  = XtVaCreateManagedWidget(langcode("WPUPCFSP04"),
+    speech_config_play_on_new_message_alert  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP04")),
         xmToggleButtonWidgetClass,
         my_form,
         XmNtopAttachment, XmATTACH_WIDGET,
@@ -27247,7 +27248,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
         XmNfontList, fontlist1,
         NULL);
 
-    speech_config_play_on_new_message_body  = XtVaCreateManagedWidget(langcode("WPUPCFSP05"),
+    speech_config_play_on_new_message_body  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP05")),
         xmToggleButtonWidgetClass,
         my_form,
         XmNtopAttachment, XmATTACH_WIDGET,
@@ -27266,7 +27267,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
         XmNfontList, fontlist1,
         NULL);
 
-    speech_config_play_on_prox  = XtVaCreateManagedWidget(langcode("WPUPCFSP06"),
+    speech_config_play_on_prox  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP06")),
                                   xmToggleButtonWidgetClass,
                                   my_form,
                                   XmNtopAttachment, XmATTACH_WIDGET,
@@ -27285,7 +27286,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                   XmNfontList, fontlist1,
                                   NULL);
 
-    speech_config_play_on_trak  = XtVaCreateManagedWidget(langcode("WPUPCFSP09"),
+    speech_config_play_on_trak  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP09")),
                                   xmToggleButtonWidgetClass,
                                   my_form,
                                   XmNtopAttachment, XmATTACH_WIDGET,
@@ -27304,7 +27305,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                   XmNfontList, fontlist1,
                                   NULL);
 
-    speech_config_play_on_bando  = XtVaCreateManagedWidget(langcode("WPUPCFSP07"),
+    speech_config_play_on_bando  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP07")),
                                    xmToggleButtonWidgetClass,
                                    my_form,
                                    XmNtopAttachment, XmATTACH_WIDGET,
@@ -27323,7 +27324,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                    XmNfontList, fontlist1,
                                    NULL);
 
-    speech_config_play_on_new_wx_alert  = XtVaCreateManagedWidget(langcode("WPUPCFSP08"),
+    speech_config_play_on_new_wx_alert  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP08")),
                                           xmToggleButtonWidgetClass,
                                           my_form,
                                           XmNtopAttachment, XmATTACH_WIDGET,
@@ -29838,7 +29839,7 @@ int main(int argc, char *argv[], char *envp[])
   program_start_time = sec_now(); // For use by "Display Uptime"
 
   (void)setlocale(LC_NUMERIC, "C");
-  (void)setlocale(LC_CTYPE, "C");
+  xastir_set_ctype_locale();
 
 #ifdef HAVE_LIBCURL
   curl_global_init(CURL_GLOBAL_ALL);
@@ -30484,7 +30485,7 @@ int main(int argc, char *argv[], char *envp[])
       // errors during init!
       //
 //            (void)setlocale(LC_NUMERIC, "C");       // DK7IN: It's now ok
-      (void)setlocale(LC_CTYPE, "C");         // K4INT: Make sure strings work OK.
+      xastir_set_ctype_locale();         // K4INT: Make sure strings work OK.
 
 
       setup_visual_info(display, DefaultScreen(display));
@@ -30597,7 +30598,7 @@ int main(int argc, char *argv[], char *envp[])
       // reset language attribs for numeric, program needs
       // decimal in US for all data!
       (void)setlocale(LC_NUMERIC, "C");
-      (void)setlocale(LC_CTYPE, "C");
+      xastir_set_ctype_locale();
       // DK7IN: now scanf and printf work as wanted...
 
 

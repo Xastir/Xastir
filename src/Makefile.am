@@ -25,6 +25,7 @@ XASTIR_SRC = \
     dialog_place_utils.c dialog_place_utils.h \
     dlm.c dlm.h \
     encoding.c encoding.h \
+    motif_text.c motif_text.h \
     dr_utils.c dr_utils.h \
     draw_symbols.c draw_symbols.h \
     fcc_data.c fcc_data.h \
