@@ -4224,6 +4224,13 @@ int check_unproto_path ( char *data )
   bad_path = ii = have_relay = have_wide = 0;
   have_widen = have_trace = have_tracen = 0;
 
+  // An empty path is fine.  The interface dialogs check every
+  // path field, including the ones left blank.
+  if (data[0] == '\0')
+  {
+    return(0);
+  }
+
   // Remember to free() tmpdata before we return
 #ifdef HAVE_STRNDUP
   tmpdata = (char *)strndup(data, strlen(data));
@@ -4265,6 +4272,19 @@ int check_unproto_path ( char *data )
     }
 
     lastp = strlen(ViaCalls[ii]) - 1;
+
+    // An empty entry, as in ",WIDE2-1", "WIDE1-1,,WIDE2-1" or
+    // "/WIDE2-1", is a bad path.  Stop before indexing it.
+    if (lastp < 0)
+    {
+      if (debug_level & 1)
+      {
+        fprintf(stderr,"Empty entry, slot %d\n", ii);
+      }
+      bad_path = 1;
+      break;
+    }
+
     prevp = lastp - 2;
     // Snag the N character, convert to integer
     last  = ViaCalls[ii][lastp] - 0x30;

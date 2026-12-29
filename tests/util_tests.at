@@ -191,3 +191,27 @@ AT_KEYWORDS([util calc_distance_course])
 AT_CHECK(["$abs_top_builddir/tests/test_util" calc_distance_course_no_nan], [0], [PASS: calc_distance_course: no nan
 ])
 AT_CLEANUP
+
+AT_SETUP([check_unproto_path: good and bad paths])
+AT_KEYWORDS([util check_unproto_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_good], [0], [PASS: check_unproto_path: good and bad paths
+])
+AT_CLEANUP
+
+AT_SETUP([check_unproto_path: empty path is good])
+AT_KEYWORDS([util check_unproto_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_empty], [0], [PASS: check_unproto_path: empty path
+])
+AT_CLEANUP
+
+AT_SETUP([check_unproto_path: empty first entry is bad])
+AT_KEYWORDS([util check_unproto_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_empty_first_entry], [0], [PASS: check_unproto_path: empty first entry
+])
+AT_CLEANUP
+
+AT_SETUP([check_unproto_path: empty later entry is bad])
+AT_KEYWORDS([util check_unproto_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_empty_later_entry], [0], [PASS: check_unproto_path: empty later entry
+])
+AT_CLEANUP
