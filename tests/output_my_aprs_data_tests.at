@@ -79,6 +79,11 @@ AT_KEYWORDS([interface wire aprs_data ])
 AT_CHECK([test_output_my_aprs_data message_capable_equals], [0], [ignore], [ignore])
 AT_CLEANUP
 
+AT_SETUP([output_my_aprs_data: weather message capable equals])
+AT_KEYWORDS([interface wire aprs_data wx])
+AT_CHECK([test_output_my_aprs_data wx_message_capable_equals], [0], [ignore], [ignore])
+AT_CLEANUP
+
 AT_SETUP([output_my_aprs_data: quirk timestamp ignores message type])
 AT_KEYWORDS([interface wire aprs_data quirk])
 AT_CHECK([test_output_my_aprs_data quirk_timestamp_ignores_message_type], [0], [ignore], [ignore])

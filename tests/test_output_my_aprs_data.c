@@ -427,6 +427,23 @@ static int test_message_capable_equals(void)
 }
 
 /*
+ * Verifies: A weather report without a timestamp also uses '=' when the
+ *           station is messaging-capable.
+ * Source:   [APRS101 ch.5, ch.12].
+ */
+static int test_wx_message_capable_equals(void)
+{
+  aprs_station_message_type = '=';
+  output_station_type = OUTPUT_STATION_TYPE_WEATHER;
+  my_symbol = '_';
+  h_set_wx(WX, h_clock() - 600);
+  h_add_port(0, DEVICE_NET_STREAM, DEVICE_UP, H_TX_ON);
+  output_my_aprs_data();
+  if (expect_net(0, "=4722.94N/12244.18W_" WX)) return 1;
+  TEST_PASS("messaging-capable weather station uses '='");
+}
+
+/*
  * Verifies: Data Type Identifier for timestamped reports.
  * Source:   [APRS101 ch.5] ('/' without messaging, '@' with messaging).
  * Note:     QUIRK: Xastir always uses '@'.
@@ -1728,6 +1745,7 @@ int main(int argc, char *argv[])
     {"wx_zulu_compressed", test_wx_zulu_compressed},
     {"wx_zulu_none_falls_back_fixed", test_wx_zulu_none_falls_back_fixed},
     {"message_capable_equals", test_message_capable_equals},
+    {"wx_message_capable_equals", test_wx_message_capable_equals},
     {"quirk_timestamp_ignores_message_type", test_quirk_timestamp_ignores_message_type},
     {"altnet_off_uses_real_tocall", test_altnet_off_uses_real_tocall},
     {"dev_serial_tnc", test_dev_serial_tnc},
