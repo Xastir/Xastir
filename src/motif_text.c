@@ -27,6 +27,7 @@
 
 #include <langinfo.h>
 #include <locale.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -114,6 +115,45 @@ int xastir_parse_xft_font_spec(const char *spec, char *family, size_t family_siz
   *size = (int)value;
   return 1;
 }
+
+
+
+#ifdef HAVE_MOTIF_XFT
+XmFontList xastir_xft_fontlist(Widget w, const char *spec)
+{
+  char family[100];
+  int size;
+  Arg args[4];
+  Cardinal n = 0;
+  XmRendition rendition;
+  XmFontList fontlist;
+
+  if (!xastir_parse_xft_font_spec(spec, family, sizeof(family), &size))
+  {
+    return NULL;
+  }
+
+  if (!xastir_motif_text_enable_utf8())
+  {
+    fprintf(stderr, "No UTF-8 locale found, can't use antialiased system font %s\n", spec);
+    return NULL;
+  }
+
+  // Motif takes the family and size separately, not as an Xft pattern.
+  XtSetArg(args[n], XmNfontName, family);
+  n++;
+  XtSetArg(args[n], XmNfontSize, size);
+  n++;
+  XtSetArg(args[n], XmNfontType, XmFONT_IS_XFT);
+  n++;
+  XtSetArg(args[n], XmNloadModel, XmLOAD_IMMEDIATE);
+  n++;
+  rendition = XmRenditionCreate(w, XmFONTLIST_DEFAULT_TAG, args, n);
+  fontlist = XmRenderTableAddRenditions(NULL, &rendition, 1, XmMERGE_REPLACE);
+  XmRenditionFree(rendition);
+  return fontlist;
+}
+#endif  // HAVE_MOTIF_XFT
 
 
 

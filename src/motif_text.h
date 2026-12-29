@@ -53,6 +53,13 @@ extern void xastir_set_ctype_locale(void);
 // and family fits in the buffer, otherwise 0.
 extern int xastir_parse_xft_font_spec(const char *spec, char *family, size_t family_size, int *size);
 
+#ifdef HAVE_MOTIF_XFT
+// Build a font list for an Xft font named like "DejaVu Sans:size=9" and
+// switch to UTF-8.  Returns NULL if spec is some other kind of font name,
+// or if there is no UTF-8 locale to go with it.
+extern XmFontList xastir_xft_fontlist(Widget w, const char *spec);
+#endif  // HAVE_MOTIF_XFT
+
 // Latin-1 to widget text.  The result is owned by Xt and must not be freed.
 extern const char *xastir_widget_name(const char *latin1);
 

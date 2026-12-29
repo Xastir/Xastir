@@ -5849,35 +5849,43 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   }
 
 
-// Set up default font
-  font1 = XLoadQueryFont(display, rotated_label_fontname[FONT_SYSTEM]);
+// Set up default font.  A name like "DejaVu Sans:size=9" selects an
+// antialiased (Xft) font, anything else is a core X font.
+#ifdef HAVE_MOTIF_XFT
+  fontlist1 = xastir_xft_fontlist(appshell, rotated_label_fontname[FONT_SYSTEM]);
+#endif  // HAVE_MOTIF_XFT
 
-  if (font1 == NULL)      // Couldn't get the font!!!
+  if (fontlist1 == NULL)
   {
-    fprintf(stderr,"create_appshell: Couldn't load system font %s.  ",
-            rotated_label_fontname[FONT_SYSTEM]);
-    fprintf(stderr,"Loading default system font instead.\n");
-    font1 = XLoadQueryFont(display, "fixed");
+    font1 = XLoadQueryFont(display, rotated_label_fontname[FONT_SYSTEM]);
+
     if (font1 == NULL)      // Couldn't get the font!!!
     {
-      fprintf(stderr,"create_appshell: Couldn't load default system font, exiting.\n");
-      exit(1);
-    }
-    else
-    {
-      // _Now_ we can do a popup message about the first error
-      // as we have a font to work with!
-      char tempy[100];
+      fprintf(stderr,"create_appshell: Couldn't load system font %s.  ",
+              rotated_label_fontname[FONT_SYSTEM]);
+      fprintf(stderr,"Loading default system font instead.\n");
+      font1 = XLoadQueryFont(display, "fixed");
+      if (font1 == NULL)      // Couldn't get the font!!!
+      {
+        fprintf(stderr,"create_appshell: Couldn't load default system font, exiting.\n");
+        exit(1);
+      }
+      else
+      {
+        // _Now_ we can do a popup message about the first error
+        // as we have a font to work with!
+        char tempy[100];
 
-      xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
+        xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
 
-      popup_message_always(langcode("POPEM00035"), tempy);
+        popup_message_always(langcode("POPEM00035"), tempy);
+      }
     }
+
+    font_entry = XmFontListEntryCreate(XmFONTLIST_DEFAULT_TAG, XmFONT_IS_FONT, font1);
+    fontlist1 = XmFontListAppendEntry(NULL, font_entry);
+    XmFontListEntryFree(&font_entry);
   }
-
-  font_entry = XmFontListEntryCreate(XmFONTLIST_DEFAULT_TAG, XmFONT_IS_FONT, font1);
-  fontlist1 = XmFontListAppendEntry(NULL, font_entry);
-  XmFontListEntryFree(&font_entry);
   XtSetArg(al[ac], XmNfontList, fontlist1);
   ac++;
 
