@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1336,7 +1337,7 @@ process:
                 symbol_id = label_text[1];
                 symbol_color = label_text[2];
                 // Take the object out of the label text
-                xastir_snprintf(label_text,sizeof(label_text),"%s",Buffer+3);
+                xastir_copy_string_prefix(label_text, sizeof(label_text), Buffer + 3);
               }
               else    // Could be in new or old format with a leading '#' character
               {
@@ -1346,7 +1347,7 @@ process:
                   symbol_id = label_text[2];
                   symbol_color = label_text[3];
                   // Take the object out of the label text
-                  xastir_snprintf(label_text,sizeof(label_text),"%s",Buffer+4);
+                  xastir_copy_string_prefix(label_text, sizeof(label_text), Buffer + 4);
                 }
                 else                                    // Old format: #xC
                 {
@@ -1354,7 +1355,7 @@ process:
                   symbol_id = label_text[1];
                   symbol_color = label_text[2];
                   // Take the object out of the label text
-                  xastir_snprintf(label_text,sizeof(label_text),"%s",Buffer+3);
+                  xastir_copy_string_prefix(label_text, sizeof(label_text), Buffer + 3);
                 }
               }
               if (debug_level & 512)

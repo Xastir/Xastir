@@ -65,6 +65,29 @@ int xastir_copy_string_prefix(char *dest, size_t dest_size,
   return (int)copy_length;
 }
 
+// Append source to the existing destination, retaining the destination
+// terminator and at most dest_size - 1 total characters.
+// Returns the number of characters appended.
+int xastir_append_string_prefix(char *dest, size_t dest_size,
+                                const char *source)
+{
+  size_t dest_length;
+
+  if (dest_size == 0)
+  {
+    return 0;
+  }
+  dest_length = strlen(dest);
+  if (dest_length >= dest_size - 1)
+  {
+    dest[dest_size - 1] = '\0';
+    return 0;
+  }
+  return xastir_copy_string_prefix(dest + dest_length,
+                                   dest_size - dest_length,
+                                   source);
+}
+
 // Format value as a zero-padded three-digit decimal number.
 // Returns nonzero when value fits in the three-digit range and zero
 // otherwise; a failing call leaves an empty terminated destination.

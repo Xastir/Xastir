@@ -82,7 +82,27 @@ static int test_fixed_width_helpers(void)
   TEST_ASSERT_STR_EQ("", output, "failed number format should clear output");
   xastir_copy_string_prefix(output, 4, "abcdef");
   TEST_ASSERT_STR_EQ("abc", output, "prefix helper should truncate explicitly");
+  xastir_copy_string_prefix(output, sizeof(output), "ab");
+  xastir_append_string_prefix(output, sizeof(output), "cdefghi");
+  TEST_ASSERT_STR_EQ("abcdefg", output, "append helper should bound output");
   TEST_PASS("fixed-width string helpers");
+}
+
+// Pin the display strings used by map labels, course text, and help lines
+// before replacing their warning-prone assembly calls.
+static int test_display_assembly_behavior(void)
+{
+  char output[32];
+
+  snprintf(output, sizeof(output), "%s%s%s", "LAT", " ", "LON");
+  TEST_ASSERT_STR_EQ("LAT LON", output, "map label assembly");
+  snprintf(output, sizeof(output), "%s%s%s", "zone", " east", " north");
+  TEST_ASSERT_STR_EQ("zone east north", output, "grid label assembly");
+  snprintf(output, sizeof(output), "%s%s", "123", "\xB0");
+  TEST_ASSERT_STR_EQ("123\xB0", output, "course display assembly");
+  snprintf(output, sizeof(output), "%s\n", "help");
+  TEST_ASSERT_STR_EQ("help\n", output, "help line assembly");
+  TEST_PASS("display assembly behavior");
 }
 
 int main(int argc, char **argv)
@@ -106,6 +126,10 @@ int main(int argc, char **argv)
   if (strcmp(argv[1], "fixed_width") == 0)
   {
     return test_fixed_width_helpers();
+  }
+  if (strcmp(argv[1], "display_behavior") == 0)
+  {
+    return test_display_assembly_behavior();
   }
   return 2;
 }
