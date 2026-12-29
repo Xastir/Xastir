@@ -642,6 +642,48 @@ int test_calc_distance_course_no_nan(void)
   TEST_PASS("calc_distance_course: no nan");
 }
 
+/* check_unproto_path() returns 1 for a bad path, 0 for a good one.
+ * It takes a writable string, so each case is copied first. */
+static int unproto_path_is_bad(const char *path)
+{
+  char buf[100];
+
+  snprintf(buf, sizeof(buf), "%s", path);
+  return check_unproto_path(buf);
+}
+
+int test_check_unproto_path_good(void)
+{
+  TEST_ASSERT(unproto_path_is_bad("WIDE1-1,WIDE2-1") == 0, "WIDE1-1,WIDE2-1 is good");
+  TEST_ASSERT(unproto_path_is_bad("WIDE2-2") == 0, "WIDE2-2 is good");
+  TEST_ASSERT(unproto_path_is_bad("wide1-1,wide2-1") == 0, "lower case is good");
+  TEST_ASSERT(unproto_path_is_bad("WIDE7-7") == 1, "WIDE7-7 is bad");
+  TEST_ASSERT(unproto_path_is_bad("WIDE2-1,WIDE1-1") == 1, "WIDE1-1 after the first slot is bad");
+  TEST_PASS("check_unproto_path: good and bad paths");
+}
+
+int test_check_unproto_path_empty(void)
+{
+  /* The interface dialogs check every path field, blank ones included */
+  TEST_ASSERT(unproto_path_is_bad("") == 0, "an empty path is good");
+  TEST_PASS("check_unproto_path: empty path");
+}
+
+int test_check_unproto_path_empty_first_entry(void)
+{
+  TEST_ASSERT(unproto_path_is_bad(",WIDE2-1") == 1, ",WIDE2-1 is bad");
+  TEST_ASSERT(unproto_path_is_bad(",,") == 1, ",, is bad");
+  TEST_ASSERT(unproto_path_is_bad("/WIDE2-1") == 1, "/WIDE2-1 is bad");
+  TEST_PASS("check_unproto_path: empty first entry");
+}
+
+int test_check_unproto_path_empty_later_entry(void)
+{
+  TEST_ASSERT(unproto_path_is_bad("WIDE1-1,,WIDE2-1") == 1, "WIDE1-1,,WIDE2-1 is bad");
+  TEST_ASSERT(unproto_path_is_bad("WIDE1-1,") == 1, "WIDE1-1, is bad");
+  TEST_PASS("check_unproto_path: empty later entry");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -681,6 +723,10 @@ int main(int argc, char *argv[])
     {"calc_distance_course_same_point",test_calc_distance_course_same_point},
     {"calc_distance_course_dateline",test_calc_distance_course_dateline},
     {"calc_distance_course_no_nan",test_calc_distance_course_no_nan},
+    {"check_unproto_path_good",test_check_unproto_path_good},
+    {"check_unproto_path_empty",test_check_unproto_path_empty},
+    {"check_unproto_path_empty_first_entry",test_check_unproto_path_empty_first_entry},
+    {"check_unproto_path_empty_later_entry",test_check_unproto_path_empty_later_entry},
     {NULL,NULL}
   };
 
