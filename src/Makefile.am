@@ -65,6 +65,7 @@ XASTIR_SRC = \
     objects.h objects.c \
     objects_gui.c objects_gui.h \
     object_utils.h object_utils.c \
+    path_utils.c path_utils.h \
     popup.h \
     popup_gui.c \
     rac_data.c rac_data.h \

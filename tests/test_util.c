@@ -37,6 +37,7 @@
 
 #include "util.h"
 #include "globals.h"
+#include "path_utils.h"
 
 extern long scale_x, scale_y;
 extern long center_longitude, center_latitude;
@@ -642,6 +643,49 @@ int test_calc_distance_course_no_nan(void)
   TEST_PASS("calc_distance_course: no nan");
 }
 
+/* reverse_path() works in place; get_path_data() gives it a 200-byte
+ * buffer, so the tests do too. */
+static int reverse_path_case(const char *path, const char *expect)
+{
+  char buf[200];
+
+  snprintf(buf, sizeof(buf), "%s", path);
+  reverse_path(buf);
+  if (strcmp(buf, expect) != 0)
+  {
+    fprintf(stderr, "FAIL: reverse_path(\"%s\")\n  Expected: '%s'\n  Got: '%s'\n",
+            path, expect, buf);
+    return 1;
+  }
+  return 0;
+}
+
+int test_reverse_path_digipeaters(void)
+{
+  if (reverse_path_case("APRS,WIDE1-1,WIDE2-1", "WIDE2-2,WIDE1-1")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,WIDE2*", "WIDE2-2,N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC-3*,K7XYZ*,WIDE2-1", "WIDE2-2,K7XYZ,N7ABC-3")) return 1;
+  if (reverse_path_case("apz,wide1-1,n7abc*", "n7abc,WIDE1-1")) return 1;
+  TEST_PASS("reverse_path: digipeaters reversed");
+}
+
+int test_reverse_path_wide_trace(void)
+{
+  if (reverse_path_case("APRS,WIDE3", "WIDE3-3")) return 1;
+  if (reverse_path_case("APRS,TRACE3*", "WIDE3-3")) return 1;
+  if (reverse_path_case("APRS,TRACE", "WIDE")) return 1;
+  TEST_PASS("reverse_path: WIDEn and TRACEn restored");
+}
+
+int test_reverse_path_skips(void)
+{
+  if (reverse_path_case("APRS,RELAY,WIDE", "WIDE")) return 1;
+  if (reverse_path_case("APRS,TCPIP*,N7ABC", "N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,qAR,K7XYZ", "N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,WIDE2*,qAO,K7XYZ", "WIDE2-2,N7ABC")) return 1;
+  TEST_PASS("reverse_path: RELAY, TCPIP and Q-construct dropped");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -681,6 +725,9 @@ int main(int argc, char *argv[])
     {"calc_distance_course_same_point",test_calc_distance_course_same_point},
     {"calc_distance_course_dateline",test_calc_distance_course_dateline},
     {"calc_distance_course_no_nan",test_calc_distance_course_no_nan},
+    {"reverse_path_digipeaters",test_reverse_path_digipeaters},
+    {"reverse_path_wide_trace",test_reverse_path_wide_trace},
+    {"reverse_path_skips",test_reverse_path_skips},
     {NULL,NULL}
   };
 

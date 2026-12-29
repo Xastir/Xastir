@@ -191,3 +191,21 @@ AT_KEYWORDS([util calc_distance_course])
 AT_CHECK(["$abs_top_builddir/tests/test_util" calc_distance_course_no_nan], [0], [PASS: calc_distance_course: no nan
 ])
 AT_CLEANUP
+
+AT_SETUP([reverse_path: digipeaters reversed])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_digipeaters], [0], [PASS: reverse_path: digipeaters reversed
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: WIDEn and TRACEn restored])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_wide_trace], [0], [PASS: reverse_path: WIDEn and TRACEn restored
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: RELAY, TCPIP and Q-construct dropped])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_skips], [0], [PASS: reverse_path: RELAY, TCPIP and Q-construct dropped
+])
+AT_CLEANUP
