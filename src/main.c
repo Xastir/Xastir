@@ -1918,7 +1918,14 @@ void Flush_Entire_Map_Queue(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
   {
 
     //Construct the entire path/filename
-    xastir_snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, dl->d_name);
+    if (!xastir_join_path_checked(fullpath, sizeof(fullpath), dir,
+                                  dl->d_name))
+    {
+      fprintf(stderr,
+              "Flush_Entire_Map_Queue: Path is too long, skipping %s\n",
+              dl->d_name);
+      continue;
+    }
 
     if (stat(fullpath, &nfile) == 0)
     {

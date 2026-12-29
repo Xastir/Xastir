@@ -135,6 +135,27 @@ int xastir_append_string_checked(char *dest, size_t dest_size,
   return 1;
 }
 
+// Join a base path and one name, clearing the destination on overflow.
+// Inputs are the destination buffer, its size, a base path, and a name;
+// output is nonzero when the complete path fits and zero otherwise.
+int xastir_join_path_checked(char *dest, size_t dest_size,
+                             const char *base, const char *name)
+{
+  size_t base_length;
+
+  if (!xastir_copy_string_checked(dest, dest_size, base))
+  {
+    return 0;
+  }
+  base_length = strlen(dest);
+  if (base_length > 0 && dest[base_length - 1] != '/' &&
+      !xastir_append_string_checked(dest, dest_size, "/"))
+  {
+    return 0;
+  }
+  return xastir_append_string_checked(dest, dest_size, name);
+}
+
 // Format value as a zero-padded three-digit decimal number.
 // Returns nonzero when value fits in the three-digit range and zero
 // otherwise; a failing call leaves an empty terminated destination.

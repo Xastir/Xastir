@@ -45,6 +45,8 @@ int xastir_append_string_prefix(char *dest, size_t dest_size,
                                 const char *source);
 int xastir_append_string_checked(char *dest, size_t dest_size,
                                  const char *source);
+int xastir_join_path_checked(char *dest, size_t dest_size,
+                             const char *base, const char *name);
 int xastir_format_three_digit_number(char *dest, size_t dest_size,
                                      int value);
 

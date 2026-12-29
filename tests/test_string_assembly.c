@@ -109,22 +109,50 @@ static int test_display_assembly_behavior(void)
 // before changing those call sites to reject incomplete results.
 static int test_checked_assembly_behavior(void)
 {
-  char output[8] = "";
+  char output[32] = "";
+  char small_output[8] = "";
+  char exact_path[15] = "";
 
   TEST_ASSERT(xastir_copy_string_checked(output, sizeof(output), "abcdef"),
               "fitting copy succeeds");
   TEST_ASSERT_STR_EQ("abcdef", output, "fitting copy is preserved");
-  TEST_ASSERT(!xastir_copy_string_checked(output, sizeof(output), "abcdefgh"),
+  TEST_ASSERT(!xastir_copy_string_checked(small_output, sizeof(small_output),
+                                          "abcdefgh"),
               "overlong copy fails");
-  TEST_ASSERT_STR_EQ("", output, "overlong copy clears the destination");
+  TEST_ASSERT_STR_EQ("", small_output,
+                     "overlong copy clears the destination");
   TEST_ASSERT(xastir_copy_string_checked(output, sizeof(output), "abc"),
               "short copy succeeds");
   TEST_ASSERT(xastir_append_string_checked(output, sizeof(output), "def"),
               "fitting append succeeds");
   TEST_ASSERT_STR_EQ("abcdef", output, "fitting append is preserved");
-  TEST_ASSERT(!xastir_append_string_checked(output, sizeof(output), "ghi"),
+  TEST_ASSERT(xastir_copy_string_checked(small_output, sizeof(small_output),
+                                         "abcdef"),
+              "small fitting copy succeeds");
+  TEST_ASSERT(!xastir_append_string_checked(small_output, sizeof(small_output),
+                                            "ghi"),
               "overlong append fails");
-  TEST_ASSERT_STR_EQ("", output, "overlong append clears the destination");
+  TEST_ASSERT_STR_EQ("", small_output,
+                     "overlong append clears the destination");
+  TEST_ASSERT(xastir_join_path_checked(output, sizeof(output), "/tmp/x",
+                                       "map.log"),
+              "fitting path join succeeds");
+  TEST_ASSERT_STR_EQ("/tmp/x/map.log", output, "fitting path join is preserved");
+  TEST_ASSERT(xastir_join_path_checked(exact_path, sizeof(exact_path), "/tmp/x",
+                                       "map.log"),
+              "exact-fit path join succeeds");
+  TEST_ASSERT_STR_EQ("/tmp/x/map.log", exact_path,
+                     "exact-fit path join is preserved");
+  TEST_ASSERT(!xastir_join_path_checked(small_output, sizeof(small_output),
+                                        "/tmp/x", "overlong-name"),
+              "overlong path join fails");
+  TEST_ASSERT_STR_EQ("", small_output,
+                     "overlong path join clears the destination");
+  TEST_ASSERT(xastir_join_path_checked(output, sizeof(output), "/tmp/x/",
+                                       "map.log"),
+              "path join avoids duplicate separators");
+  TEST_ASSERT_STR_EQ("/tmp/x/map.log", output,
+                     "path join preserves an existing separator");
   TEST_PASS("checked assembly behavior");
 }
 
