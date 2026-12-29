@@ -105,6 +105,29 @@ static int test_display_assembly_behavior(void)
   TEST_PASS("display assembly behavior");
 }
 
+// Pin the current bounded-format behavior for protocol and option fields
+// before changing those call sites to reject incomplete results.
+static int test_checked_assembly_behavior(void)
+{
+  char output[8] = "";
+
+  TEST_ASSERT(xastir_copy_string_checked(output, sizeof(output), "abcdef"),
+              "fitting copy succeeds");
+  TEST_ASSERT_STR_EQ("abcdef", output, "fitting copy is preserved");
+  TEST_ASSERT(!xastir_copy_string_checked(output, sizeof(output), "abcdefgh"),
+              "overlong copy fails");
+  TEST_ASSERT_STR_EQ("", output, "overlong copy clears the destination");
+  TEST_ASSERT(xastir_copy_string_checked(output, sizeof(output), "abc"),
+              "short copy succeeds");
+  TEST_ASSERT(xastir_append_string_checked(output, sizeof(output), "def"),
+              "fitting append succeeds");
+  TEST_ASSERT_STR_EQ("abcdef", output, "fitting append is preserved");
+  TEST_ASSERT(!xastir_append_string_checked(output, sizeof(output), "ghi"),
+              "overlong append fails");
+  TEST_ASSERT_STR_EQ("", output, "overlong append clears the destination");
+  TEST_PASS("checked assembly behavior");
+}
+
 int main(int argc, char **argv)
 {
   if (argc != 2)
@@ -130,6 +153,10 @@ int main(int argc, char **argv)
   if (strcmp(argv[1], "display_behavior") == 0)
   {
     return test_display_assembly_behavior();
+  }
+  if (strcmp(argv[1], "checked_behavior") == 0)
+  {
+    return test_checked_assembly_behavior();
   }
   return 2;
 }

@@ -39,8 +39,12 @@ int xastir_format_view_message(char *dest, size_t dest_size,
                                const char *data2);
 int xastir_copy_string_prefix(char *dest, size_t dest_size,
                               const char *source);
+int xastir_copy_string_checked(char *dest, size_t dest_size,
+                               const char *source);
 int xastir_append_string_prefix(char *dest, size_t dest_size,
                                 const char *source);
+int xastir_append_string_checked(char *dest, size_t dest_size,
+                                 const char *source);
 int xastir_format_three_digit_number(char *dest, size_t dest_size,
                                      int value);
 

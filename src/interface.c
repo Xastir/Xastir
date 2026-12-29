@@ -32,6 +32,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -2657,6 +2658,17 @@ void dtr_all_set(int dtr)
 
 
 //***********************************************************
+// Build the lock-file path for a serial device without accepting truncation.
+// Inputs are the destination buffer, its size, and the device name; output is
+// nonzero when the complete path fits and zero otherwise.
+static int build_lockfile_path(char *dest, size_t dest_size,
+                               char *device_name)
+{
+  return xastir_copy_string_checked(dest, dest_size, "/var/lock/LCK..") &&
+         xastir_append_string_checked(dest, dest_size,
+                                      get_device_name_only(device_name));
+}
+
 // Serial port close.  Remove the lockfile as well.
 // port is port# used
 //***********************************************************
@@ -2664,6 +2676,7 @@ int serial_detach(int port)
 {
   char fn[600];
   int ok;
+  int lockfile_valid;
   ok = -1;
 
   if (begin_critical_section(&port_data_lock, "interface.c:serial_detach(1)" ) > 0)
@@ -2702,15 +2715,23 @@ int serial_detach(int port)
     }
 
     // Delete lockfile
-    xastir_snprintf(fn, sizeof(fn), "/var/lock/LCK..%s", get_device_name_only(port_data[port].device_name));
-    if (debug_level & 2)
+    lockfile_valid = build_lockfile_path(fn, sizeof(fn),
+                                         port_data[port].device_name);
+    if (lockfile_valid && (debug_level & 2))
     {
       fprintf(stderr,"Delete lock file %s\n",fn);
     }
 
-    ENABLE_SETUID_PRIVILEGE;
-    (void)unlink(fn);
-    DISABLE_SETUID_PRIVILEGE;
+    if (lockfile_valid)
+    {
+      ENABLE_SETUID_PRIVILEGE;
+      (void)unlink(fn);
+      DISABLE_SETUID_PRIVILEGE;
+    }
+    else
+    {
+      fprintf(stderr, "Device name is too long for a lock file path\n");
+    }
   }
   else
   {
@@ -2814,8 +2835,15 @@ int serial_init (int port)
 
 
   // check for lockfile
-  xastir_snprintf(fn, sizeof(fn), "/var/lock/LCK..%s",
-                  get_device_name_only(port_data[port].device_name));
+  if (!build_lockfile_path(fn, sizeof(fn), port_data[port].device_name))
+  {
+    fprintf(stderr, "Device name is too long for a lock file path\n");
+    if (end_critical_section(&port_data_lock, "interface.c:serial_init(lock path)" ) > 0)
+    {
+      fprintf(stderr,"port_data_lock, Port = %d\n", port);
+    }
+    return (-1);
+  }
 
   if (filethere(fn) == 1)
   {
@@ -3008,7 +3036,6 @@ int serial_init (int port)
   }
 
   // Attempt to create the lockfile
-  xastir_snprintf(fn, sizeof(fn), "/var/lock/LCK..%s", get_device_name_only(port_data[port].device_name));
   if (debug_level & 2)
   {
     fprintf(stderr,"Create lock file %s\n",fn);

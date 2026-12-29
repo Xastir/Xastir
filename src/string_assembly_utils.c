@@ -65,6 +65,28 @@ int xastir_copy_string_prefix(char *dest, size_t dest_size,
   return (int)copy_length;
 }
 
+// Copy a complete string when it fits, clearing the destination on overflow.
+// Inputs are the destination buffer, its size, and a NUL-terminated source;
+// output is nonzero on success and zero when the source does not fit.
+int xastir_copy_string_checked(char *dest, size_t dest_size,
+                               const char *source)
+{
+  size_t source_length;
+
+  if (dest_size == 0)
+  {
+    return 0;
+  }
+  source_length = strlen(source);
+  if (source_length >= dest_size)
+  {
+    dest[0] = '\0';
+    return 0;
+  }
+  memcpy(dest, source, source_length + 1);
+  return 1;
+}
+
 // Append source to the existing destination, retaining the destination
 // terminator and at most dest_size - 1 total characters.
 // Returns the number of characters appended.
@@ -86,6 +108,31 @@ int xastir_append_string_prefix(char *dest, size_t dest_size,
   return xastir_copy_string_prefix(dest + dest_length,
                                    dest_size - dest_length,
                                    source);
+}
+
+// Append a complete string when it fits, clearing the destination on overflow.
+// Inputs are the destination buffer, its size, and a NUL-terminated source;
+// output is nonzero on success and zero when the source does not fit.
+int xastir_append_string_checked(char *dest, size_t dest_size,
+                                 const char *source)
+{
+  size_t dest_length;
+  size_t source_length;
+
+  if (dest_size == 0)
+  {
+    return 0;
+  }
+  dest_length = strlen(dest);
+  source_length = strlen(source);
+  if (dest_length >= dest_size ||
+      source_length >= dest_size - dest_length)
+  {
+    dest[0] = '\0';
+    return 0;
+  }
+  memcpy(dest + dest_length, source, source_length + 1);
+  return 1;
 }
 
 // Format value as a zero-padded three-digit decimal number.

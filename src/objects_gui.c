@@ -49,6 +49,7 @@
 #include "interface.h"
 #include "objects.h"
 #include "objects_gui.h"
+#include "string_assembly_utils.h"
 #include "object_utils.h"
 #include "dr_utils.h"
 
@@ -2097,16 +2098,13 @@ void Create_SAR_Object(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(
     // Append extra_num to the object name (starts at "2"), try
     // again to see if it is unique.
     //
-    // Note: Converting to float only to use width specifiers
-    // properly and quiet a compiler warning.
-    xastir_snprintf(num_string, sizeof(num_string), "%2.0f", (float)extra_num);
-    xastir_snprintf(call, sizeof(call), "%s%s", orig_call, num_string);
-// ****** Bug ********
-// need to check length of call - if it has gone over 9 characters only
-// the first 9 will be treated as unique, thus FirstAid11 will become FirstAid1
-// and become new position for existing FirstAid1.
-// MAX_CALLSIGN is the constraining global.
-// In that case, need to fail gracefully and throw an error message.
+    xastir_snprintf(num_string, sizeof(num_string), "%d", extra_num);
+    if (!xastir_copy_string_checked(call, sizeof(call), orig_call) ||
+        !xastir_append_string_checked(call, sizeof(call), num_string))
+    {
+      fprintf(stderr, "No room for a unique object name: %s\n", orig_call);
+      return;
+    }
     iterations_left--;
 
   }   // End of while loop
