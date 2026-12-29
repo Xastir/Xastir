@@ -40,7 +40,8 @@ libtest_xutil_a_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(t
       -Dsec_now=util_sec_now
 
 INTERFACE_TEST_SOURCES = interface_harness.c interface_harness.h aprs_wire.c aprs_wire.h \
-      $(top_srcdir)/src/interface.c
+      $(top_srcdir)/src/interface.c \
+      $(top_srcdir)/src/string_assembly_utils.c
 INTERFACE_TEST_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 INTERFACE_TEST_LDADD = libtest_xutil.a $(PTHREAD_LIBS)
 
