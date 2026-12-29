@@ -24,8 +24,11 @@
 #ifndef XASTIR_PATH_UTILS_H
 #define XASTIR_PATH_UTILS_H
 
+#include <stddef.h>
+
 // Turn a station's received path into the path to reply on, in
-// place.  See path_utils.c.
-extern void reverse_path(char *input_string);
+// place.  input_size is the size of input_string's buffer.  See
+// path_utils.c.
+extern void reverse_path(char *input_string, size_t input_size);
 
 #endif /* XASTIR_PATH_UTILS_H */

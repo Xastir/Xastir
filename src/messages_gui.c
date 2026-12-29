@@ -109,7 +109,7 @@ void get_path_data(char *callsign, char *path, int max_length)
       // the user.  Must find a nice way to use this path from
       // output_my_data() as well.
 
-      reverse_path(new_path);
+      reverse_path(new_path, sizeof(new_path));
 
       if (debug_level & 2)
         fprintf(stderr,"  Path to %s: %s\n",

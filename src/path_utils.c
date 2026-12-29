@@ -54,11 +54,15 @@
 // comma.  This is the injection-ID called the Q-construct, which
 // lets us know how a signal was injected into the NET and by whom.
 //
-void reverse_path(char *input_string)
+// input_size is the size of the buffer input_string points to.  A
+// path with too many entries, or too long to work on in that buffer,
+// gives an empty result: no reverse path.
+//
+void reverse_path(char *input_string, size_t input_size)
 {
   char reverse_path[200];
   int indexes[20];
-  int i, j, len;
+  int i, j, len, rlen;
   char temp[MAX_CALLSIGN+1];
 
 
@@ -72,6 +76,13 @@ void reverse_path(char *input_string)
   len = strlen(input_string);
   if (len == 0)
   {
+    return;
+  }
+
+  // We add a comma below, so we need room for it and the '\0'
+  if ((size_t)len + 2 > input_size)
+  {
+    input_string[0] = '\0';
     return;
   }
 
@@ -92,6 +103,12 @@ void reverse_path(char *input_string)
   {
     if (input_string[i] == ',')
     {
+      if (j >= (int)(sizeof(indexes) / sizeof(indexes[0])))
+      {
+        // Too many entries to reverse
+        input_string[0] = '\0';
+        return;
+      }
       indexes[j++] = i;
     }
   }
@@ -193,9 +210,14 @@ void reverse_path(char *input_string)
     }
   }
 
-  // Remove the ending comma
-  reverse_path[strlen(reverse_path) - 1] = '\0';
+  // Remove the ending comma.  There is none if every entry was
+  // dropped, as for a station heard direct or through APRS-IS.
+  rlen = strlen(reverse_path);
+  if (rlen > 0)
+  {
+    reverse_path[rlen - 1] = '\0';
+  }
 
   // Save the new path back into the string we were given.
-  strncat(input_string, reverse_path, len);
+  xastir_snprintf(input_string, input_size, "%s", reverse_path);
 }
