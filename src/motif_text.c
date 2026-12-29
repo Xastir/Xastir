@@ -42,6 +42,9 @@
 
 static int utf8_enabled = 0;
 
+// Width of a digit in the Xft system font, or 0 with a core X font.
+static int xft_char_width = 0;
+
 
 
 // Try to select a UTF-8 LC_CTYPE.  Returns 1 on success.
@@ -72,6 +75,13 @@ int xastir_motif_text_enable_utf8(void)
   {
     (void)setlocale(LC_CTYPE, "C");
   }
+  return utf8_enabled;
+}
+
+
+
+int xastir_motif_text_is_utf8(void)
+{
   return utf8_enabled;
 }
 
@@ -127,6 +137,7 @@ XmFontList xastir_xft_fontlist(Widget w, const char *spec)
   Cardinal n = 0;
   XmRendition rendition;
   XmFontList fontlist;
+  XmString digit;
 
   if (!xastir_parse_xft_font_spec(spec, family, sizeof(family), &size))
   {
@@ -151,9 +162,62 @@ XmFontList xastir_xft_fontlist(Widget w, const char *spec)
   rendition = XmRenditionCreate(w, XmFONTLIST_DEFAULT_TAG, args, n);
   fontlist = XmRenderTableAddRenditions(NULL, &rendition, 1, XmMERGE_REPLACE);
   XmRenditionFree(rendition);
+
+  digit = XmStringCreateLocalized("0");
+  xft_char_width = XmStringWidth(fontlist, digit);
+  XmStringFree(digit);
   return fontlist;
 }
 #endif  // HAVE_MOTIF_XFT
+
+
+
+int xastir_field_width(int chars, int fixed_width)
+{
+  // Motif's default margin, shadow and highlight, on both sides.
+  const int border = 2 * (5 + 2 + 2);
+  int width = chars * xft_char_width + border;
+
+  return (xft_char_width > 0 && width > fixed_width) ? width : fixed_width;
+}
+
+
+
+Widget xastir_fit_text_field(Widget w)
+{
+  short columns = 0;
+  Dimension width = 0, margin = 0, shadow = 0, highlight = 0;
+  int needed;
+
+  if (xft_char_width == 0 || w == NULL || !(XmIsTextField(w) || XmIsText(w)))
+  {
+    return w;
+  }
+
+  XtVaGetValues(w,
+                XmNcolumns, &columns,
+                XmNwidth, &width,
+                XmNmarginWidth, &margin,
+                XmNshadowThickness, &shadow,
+                XmNhighlightThickness, &highlight,
+                NULL);
+
+  // Capital letters are wider than digits, which matters most in the
+  // one-character fields for things like N/S and the symbol table.
+  needed = columns * xft_char_width + xft_char_width / 2 + 2 * (margin + shadow + highlight);
+  if (needed > width || XmIsText(w))
+  {
+    XtVaSetValues(w, XmNwidth, (Dimension)needed, NULL);
+  }
+  return w;
+}
+
+
+
+Widget xastir_create_scrolled_text(Widget parent, char *name, ArgList args, Cardinal n)
+{
+  return xastir_fit_text_field(XmCreateScrolledText(parent, name, args, n));
+}
 
 
 

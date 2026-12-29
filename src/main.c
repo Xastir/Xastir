@@ -5719,6 +5719,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   Dimension my_appshell_width, my_appshell_height;
   Dimension da_width, da_height;
   static XmFontListEntry font_entry;
+  int toolbar_offset;
 
 
   if(debug_level & 8)
@@ -9377,7 +9378,9 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
 
 
 
-  // Toolbar
+  // Toolbar.  The checkboxes are stacked two high and overlap the edges to
+  // save space, but an Xft font is too tall to overlap as far.
+  toolbar_offset = xastir_motif_text_is_utf8() ? -2 : -5;
   toolbar = XtVaCreateWidget("Toolbar form",
                              xmFormWidgetClass,
                              form,
@@ -9401,7 +9404,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                          xmToggleButtonGadgetClass,
                                          toolbar,
                                          XmNtopAttachment, XmATTACH_FORM,
-                                         XmNtopOffset, -5,
+                                         XmNtopOffset, toolbar_offset,
                                          XmNbottomAttachment, XmATTACH_NONE,
                                          XmNbottomOffset, 0,
                                          XmNleftAttachment, XmATTACH_FORM,
@@ -9425,7 +9428,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                          XmNtopWidget, trackme_button,
                                          XmNtopOffset, -7,
                                          XmNbottomAttachment, XmATTACH_FORM,
-                                         XmNbottomOffset, -5,
+                                         XmNbottomOffset, toolbar_offset,
                                          XmNleftAttachment, XmATTACH_FORM,
                                          XmNleftOffset, 0,
                                          XmNrightAttachment, XmATTACH_NONE,
@@ -9444,7 +9447,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                           xmToggleButtonGadgetClass,
                                           toolbar,
                                           XmNtopAttachment, XmATTACH_FORM,
-                                          XmNtopOffset, -5,
+                                          XmNtopOffset, toolbar_offset,
                                           XmNbottomAttachment, XmATTACH_NONE,
                                           XmNbottomOffset, 0,
                                           XmNleftAttachment, XmATTACH_WIDGET,
@@ -9469,7 +9472,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                       XmNtopWidget, cad_draw_button,
                                       XmNtopOffset, -7,
                                       XmNbottomAttachment, XmATTACH_FORM,
-                                      XmNbottomOffset, -5,
+                                      XmNbottomOffset, toolbar_offset,
                                       XmNleftAttachment, XmATTACH_WIDGET,
                                       XmNleftWidget, trackme_button,
                                       XmNleftOffset, 0,
@@ -9624,7 +9627,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             14,
-                           XmNwidth,               ((22*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(22, (22*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_FORM,
@@ -9645,7 +9648,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             10,
-                           XmNwidth,               ((15*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(15, (15*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9667,7 +9670,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                    XmNsensitive,           STIPPLE,
                                    XmNshadowThickness,     1,
                                    XmNcolumns,             8,
-                                   XmNwidth,               ((8*FONT_WIDTH)),
+                                   XmNwidth,               xastir_field_width(8, (8*FONT_WIDTH)),
                                    XmNtopAttachment,       XmATTACH_NONE,
                                    XmNbottomAttachment,    XmATTACH_FORM,
                                    XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9709,7 +9712,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                           XmNsensitive,           STIPPLE,
                           XmNshadowThickness,     1,
                           XmNcolumns,             30,
-                          XmNwidth,               ((29*FONT_WIDTH)+2),
+                          XmNwidth,               xastir_field_width(29, (29*FONT_WIDTH)+2),
                           XmNtopOffset,           4,
                           XmNtopAttachment,       XmATTACH_NONE,
                           XmNbottomAttachment,    XmATTACH_WIDGET,
@@ -9732,7 +9735,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             35,
-                           XmNwidth,   do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2),
+                           XmNwidth,   do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_WIDGET,
                            XmNbottomWidget,        text3,
@@ -9757,7 +9760,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                           XmNsensitive,           STIPPLE,
                           XmNshadowThickness,     1,
                           XmNcolumns,             30,
-                          XmNwidth,               ((29*FONT_WIDTH)+2),
+                          XmNwidth,               xastir_field_width(29, (29*FONT_WIDTH)+2),
                           XmNtopOffset,           4,
                           XmNtopAttachment,       XmATTACH_NONE,
                           XmNbottomAttachment,    XmATTACH_FORM,
@@ -9779,7 +9782,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             35,
-                           XmNwidth,   do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2),
+                           XmNwidth,   do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9801,7 +9804,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             14,
-                           XmNwidth,               ((10*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(10, (10*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9823,7 +9826,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             10,
-                           XmNwidth,               ((8*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(9, (8*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9845,7 +9848,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                    XmNsensitive,           STIPPLE,
                                    XmNshadowThickness,     1,
                                    XmNcolumns,             8,
-                                   XmNwidth,               ((8*FONT_WIDTH)),
+                                   XmNwidth,               xastir_field_width(8, (8*FONT_WIDTH)),
                                    XmNtopAttachment,       XmATTACH_NONE,
                                    XmNbottomAttachment,    XmATTACH_FORM,
                                    XmNleftAttachment,      XmATTACH_WIDGET,
@@ -19425,7 +19428,7 @@ void  Dbstatus_choice_toggle( Widget UNUSED(widget), XtPointer clientData, XtPoi
     do_dbstatus = 0;
   }
   // we need to rebuild main window now???
-  XtVaSetValues(text2, XmNwidth, do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2), NULL);
+  XtVaSetValues(text2, XmNwidth, do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2), NULL);
 
   redraw_on_new_data=2;
 }

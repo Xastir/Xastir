@@ -46,6 +46,9 @@
 // changes nothing if the system has no usable UTF-8 locale.
 extern int xastir_motif_text_enable_utf8(void);
 
+// True once UTF-8 is enabled, which also means the system font is Xft.
+extern int xastir_motif_text_is_utf8(void);
+
 // Set LC_CTYPE: "C" normally, a UTF-8 locale once UTF-8 is enabled.
 extern void xastir_set_ctype_locale(void);
 
@@ -59,6 +62,19 @@ extern int xastir_parse_xft_font_spec(const char *spec, char *family, size_t fam
 // or if there is no UTF-8 locale to go with it.
 extern XmFontList xastir_xft_fontlist(Widget w, const char *spec);
 #endif  // HAVE_MOTIF_XFT
+
+// Width in pixels for a status bar field that shows the given number of
+// characters.  Returns fixed_width with a core X font, and at least that
+// with an Xft font.
+extern int xastir_field_width(int chars, int fixed_width);
+
+// Size a text widget to fit its XmNcolumns with an Xft font.  Motif makes
+// a column too narrow in a text field, and as wide as the font's widest
+// glyph in a text widget.  Does nothing to other widgets or with a core X
+// font.  Returns its argument.
+extern Widget xastir_fit_text_field(Widget w);
+
+extern Widget xastir_create_scrolled_text(Widget parent, char *name, ArgList args, Cardinal n);
 
 // Latin-1 to widget text.  The result is owned by Xt and must not be freed.
 extern const char *xastir_widget_name(const char *latin1);
@@ -94,6 +110,8 @@ extern XtPointer xastir_string_unparse(XmString string, XmStringTag tag,
 #define XmStringGenerate        xastir_string_generate
 #define XmStringUnparse         xastir_string_unparse
 
+#define XmCreateScrolledText    xastir_create_scrolled_text
+
 #define XmTextFieldGetString(w) xastir_text_from_widget(XmTextFieldGetString(w))
 #define XmTextGetString(w)      xastir_text_from_widget(XmTextGetString(w))
 
@@ -105,13 +123,13 @@ extern XtPointer xastir_string_unparse(XmString string, XmStringTag tag,
 // put the function name in parentheses, which bypasses the macro, and call
 // xastir_widget_name() themselves.
 #define XtVaCreateManagedWidget(name, ...) \
-  XtVaCreateManagedWidget(xastir_widget_name(name), __VA_ARGS__)
+  xastir_fit_text_field(XtVaCreateManagedWidget(xastir_widget_name(name), __VA_ARGS__))
 #define XtVaCreateWidget(name, ...) \
   XtVaCreateWidget(xastir_widget_name(name), __VA_ARGS__)
 #define XtVaCreatePopupShell(name, ...) \
   XtVaCreatePopupShell(xastir_widget_name(name), __VA_ARGS__)
 #define XtCreateManagedWidget(name, ...) \
-  XtCreateManagedWidget(xastir_widget_name(name), __VA_ARGS__)
+  xastir_fit_text_field(XtCreateManagedWidget(xastir_widget_name(name), __VA_ARGS__))
 
 #endif  // XASTIR_MOTIF_TEXT_NO_WRAP
 

@@ -57,3 +57,9 @@ AT_KEYWORDS([motif_text])
 AT_CHECK(["$abs_top_builddir/tests/test_motif_text" font_spec_rejected], [0], [PASS: motif_text: other font names are rejected
 ])
 AT_CLEANUP
+
+AT_SETUP([motif_text: field widths are unchanged with a core font])
+AT_KEYWORDS([motif_text])
+AT_CHECK(["$abs_top_builddir/tests/test_motif_text" field_width_core_font], [0], [PASS: motif_text: field widths are unchanged with a core font
+])
+AT_CLEANUP

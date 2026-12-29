@@ -142,6 +142,13 @@ int test_font_spec_rejected(void)
   TEST_PASS("motif_text: other font names are rejected");
 }
 
+int test_field_width_core_font(void)
+{
+  TEST_ASSERT(xastir_field_width(25, (25*7)+2) == 177, "width should not change");
+  TEST_ASSERT(!xastir_motif_text_is_utf8(), "UTF-8 should be off");
+  TEST_PASS("motif_text: field widths are unchanged with a core font");
+}
+
 /* Test runner */
 typedef struct
 {
@@ -162,6 +169,7 @@ int main(int argc, char *argv[])
     {"null_text", test_null_text},
     {"font_spec_valid", test_font_spec_valid},
     {"font_spec_rejected", test_font_spec_rejected},
+    {"field_width_core_font", test_field_width_core_font},
     {NULL, NULL}
   };
 
