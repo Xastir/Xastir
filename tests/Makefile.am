@@ -60,7 +60,7 @@ test_output_my_data_SOURCES = test_output_my_data.c $(INTERFACE_TEST_SOURCES)
 test_output_my_data_CPPFLAGS = $(INTERFACE_TEST_CPPFLAGS)
 test_output_my_data_LDADD = $(INTERFACE_TEST_LDADD)
 
-test_util_SOURCES = test_util.c test_util_stubs.c $(top_srcdir)/src/util.c
+test_util_SOURCES = test_util.c test_util_stubs.c $(top_srcdir)/src/util.c $(top_srcdir)/src/path_utils.c
 test_util_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_objects_SOURCES = test_objects.c test_objects_stubs.c $(top_srcdir)/src/objects.c $(top_srcdir)/src/util.c $(top_srcdir)/src/object_utils.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c

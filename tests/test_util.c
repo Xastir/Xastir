@@ -37,6 +37,7 @@
 
 #include "util.h"
 #include "globals.h"
+#include "path_utils.h"
 
 extern long scale_x, scale_y;
 extern long center_longitude, center_latitude;
@@ -642,6 +643,136 @@ int test_calc_distance_course_no_nan(void)
   TEST_PASS("calc_distance_course: no nan");
 }
 
+/* reverse_path() works in place; get_path_data() gives it a 200-byte
+ * buffer, so the tests do too. */
+static int reverse_path_case(const char *path, const char *expect)
+{
+  char buf[200];
+
+  snprintf(buf, sizeof(buf), "%s", path);
+  reverse_path(buf, sizeof(buf));
+  if (strcmp(buf, expect) != 0)
+  {
+    fprintf(stderr, "FAIL: reverse_path(\"%s\")\n  Expected: '%s'\n  Got: '%s'\n",
+            path, expect, buf);
+    return 1;
+  }
+  return 0;
+}
+
+int test_reverse_path_digipeaters(void)
+{
+  if (reverse_path_case("APRS,WIDE1-1,WIDE2-1", "WIDE2-2,WIDE1-1")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,WIDE2*", "WIDE2-2,N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC-3*,K7XYZ*,WIDE2-1", "WIDE2-2,K7XYZ,N7ABC-3")) return 1;
+  if (reverse_path_case("apz,wide1-1,n7abc*", "n7abc,WIDE1-1")) return 1;
+  TEST_PASS("reverse_path: digipeaters reversed");
+}
+
+int test_reverse_path_wide_trace(void)
+{
+  if (reverse_path_case("APRS,WIDE3", "WIDE3-3")) return 1;
+  if (reverse_path_case("APRS,TRACE3*", "WIDE3-3")) return 1;
+  if (reverse_path_case("APRS,TRACE", "WIDE")) return 1;
+  TEST_PASS("reverse_path: WIDEn and TRACEn restored");
+}
+
+int test_reverse_path_skips(void)
+{
+  if (reverse_path_case("APRS,RELAY,WIDE", "WIDE")) return 1;
+  if (reverse_path_case("APRS,TCPIP*,N7ABC", "N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,qAR,K7XYZ", "N7ABC")) return 1;
+  if (reverse_path_case("APRS,N7ABC*,WIDE2*,qAO,K7XYZ", "WIDE2-2,N7ABC")) return 1;
+  TEST_PASS("reverse_path: RELAY, TCPIP and Q-construct dropped");
+}
+
+/* An empty reverse path: heard direct, through APRS-IS, or every
+ * entry dropped.  This used to write reverse_path[-1]. */
+int test_reverse_path_empty_result(void)
+{
+  if (reverse_path_case("APRS", "")) return 1;
+  if (reverse_path_case("APRS,TCPIP*,qAC,T2TEST", "")) return 1;
+  if (reverse_path_case("APRS,qAR,K7XYZ", "")) return 1;
+  if (reverse_path_case("APRS,RELAY", "")) return 1;
+  TEST_PASS("reverse_path: empty result");
+}
+
+/* 20 entries (including the first, which is dropped) fit; 21 don't. */
+int test_reverse_path_too_many_entries(void)
+{
+  char path[200], expect[200];
+  int i;
+
+  snprintf(path, sizeof(path), "APRS");
+  expect[0] = '\0';
+  for (i = 1; i < 20; i++)
+  {
+    char call[8];
+
+    snprintf(call, sizeof(call), "W%d", i);
+    strcat(path, ",");
+    strcat(path, call);
+    if (expect[0] != '\0')
+    {
+      memmove(expect + strlen(call) + 1, expect, strlen(expect) + 1);
+      memcpy(expect, call, strlen(call));
+      expect[strlen(call)] = ',';
+    }
+    else
+    {
+      strcpy(expect, call);
+    }
+  }
+  if (reverse_path_case(path, expect)) return 1;
+  strcat(path, ",W20");
+  if (reverse_path_case(path, "")) return 1;
+  TEST_PASS("reverse_path: too many entries");
+}
+
+/* The comma it adds needs room in the caller's buffer.  Nothing may be
+ * written past input_size. */
+static int reverse_path_sized(const char *path, size_t size, const char *expect)
+{
+  char buf[64];
+  size_t i;
+
+  memset(buf, 'Z', sizeof(buf));
+  snprintf(buf, size, "%s", path);
+  reverse_path(buf, size);
+  if (strcmp(buf, expect) != 0)
+  {
+    fprintf(stderr, "FAIL: reverse_path(\"%s\", %zu)\n  Expected: '%s'\n  Got: '%s'\n",
+            path, size, expect, buf);
+    return 1;
+  }
+  for (i = size; i < sizeof(buf); i++)
+  {
+    if (buf[i] != 'Z')
+    {
+      fprintf(stderr, "FAIL: reverse_path(\"%s\", %zu) wrote past the buffer\n", path, size);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int test_reverse_path_buffer_full(void)
+{
+  const char *path = "APRS,WIDE1-1,N7ABC*";   /* 19 characters */
+
+  if (reverse_path_sized(path, 21, "N7ABC,WIDE1-1")) return 1;
+  if (reverse_path_sized(path, 20, "")) return 1;
+  TEST_PASS("reverse_path: full buffer");
+}
+
+/* WIDEn and TRACEn grow to WIDEn-N, so the result can be longer than the
+ * path it came from.  It used to be cut off at the input's length. */
+int test_reverse_path_longer_than_input(void)
+{
+  if (reverse_path_case("A,WIDE2,WIDE3,WIDE4", "WIDE4-4,WIDE3-3,WIDE2-2")) return 1;
+  TEST_PASS("reverse_path: result longer than input");
+}
+
 /* check_unproto_path() returns 1 for a bad path, 0 for a good one.
  * It takes a writable string, so each case is copied first. */
 static int unproto_path_is_bad(const char *path)
@@ -723,6 +854,13 @@ int main(int argc, char *argv[])
     {"calc_distance_course_same_point",test_calc_distance_course_same_point},
     {"calc_distance_course_dateline",test_calc_distance_course_dateline},
     {"calc_distance_course_no_nan",test_calc_distance_course_no_nan},
+    {"reverse_path_digipeaters",test_reverse_path_digipeaters},
+    {"reverse_path_wide_trace",test_reverse_path_wide_trace},
+    {"reverse_path_skips",test_reverse_path_skips},
+    {"reverse_path_empty_result",test_reverse_path_empty_result},
+    {"reverse_path_too_many_entries",test_reverse_path_too_many_entries},
+    {"reverse_path_buffer_full",test_reverse_path_buffer_full},
+    {"reverse_path_longer_than_input",test_reverse_path_longer_than_input},
     {"check_unproto_path_good",test_check_unproto_path_good},
     {"check_unproto_path_empty",test_check_unproto_path_empty},
     {"check_unproto_path_empty_first_entry",test_check_unproto_path_empty_first_entry},

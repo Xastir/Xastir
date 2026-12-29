@@ -192,6 +192,48 @@ AT_CHECK(["$abs_top_builddir/tests/test_util" calc_distance_course_no_nan], [0],
 ])
 AT_CLEANUP
 
+AT_SETUP([reverse_path: digipeaters reversed])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_digipeaters], [0], [PASS: reverse_path: digipeaters reversed
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: WIDEn and TRACEn restored])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_wide_trace], [0], [PASS: reverse_path: WIDEn and TRACEn restored
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: RELAY, TCPIP and Q-construct dropped])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_skips], [0], [PASS: reverse_path: RELAY, TCPIP and Q-construct dropped
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: empty result])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_empty_result], [0], [PASS: reverse_path: empty result
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: too many entries])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_too_many_entries], [0], [PASS: reverse_path: too many entries
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: full buffer])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_buffer_full], [0], [PASS: reverse_path: full buffer
+])
+AT_CLEANUP
+
+AT_SETUP([reverse_path: result longer than input])
+AT_KEYWORDS([util reverse_path])
+AT_CHECK(["$abs_top_builddir/tests/test_util" reverse_path_longer_than_input], [0], [PASS: reverse_path: result longer than input
+])
+AT_CLEANUP
+
 AT_SETUP([check_unproto_path: good and bad paths])
 AT_KEYWORDS([util check_unproto_path])
 AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_good], [0], [PASS: check_unproto_path: good and bad paths
