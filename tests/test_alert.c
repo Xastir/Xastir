@@ -682,6 +682,27 @@ static int test_issue_fixtures(void)
   TEST_PASS("issue 436 fixtures");
 }
 
+static int test_active_levels(void)
+{
+  /* '\0' and 'X' are not alert levels. */
+  static const char levels[] = {'?', 'R', 'Y', 'B', 'T', 'G', 'C', '\0', 'X'};
+  static const int expected[] = {0, 1, 2, 3, 4, 5, 6, 7, 7};
+  const issue_case_t *c = &issue_cases[0];
+  alert_entry *entry;
+  size_t i;
+
+  TEST_ASSERT(issue_fixture(0) == 0, "fixture should be valid");
+  entry = find_alert(c->titles[0]);
+  TEST_ASSERT(entry != NULL, "alert should be stored");
+  for (i = 0; i < ARRAY_COUNT(levels); i++)
+  {
+    entry->alert_level = levels[i];
+    TEST_ASSERT(alert_active(entry, ALERT_ALL) == expected[i],
+                "alert level should map to its index");
+  }
+  TEST_PASS("alert_active levels");
+}
+
 /* Return successful execution separately from the semantic result, so the
  * expected-failure checks cannot hide setup failures. */
 static int issue_output(size_t i)
@@ -724,6 +745,7 @@ int main(int argc, char **argv)
     {"sky_multiple", test_sky_multiple_areas},
     {"update_cancel", test_update_cancel},
     {"cancel_one", test_cancel_one_of_two_alerts},
+    {"active_levels", test_active_levels},
     {"issue_fixtures", test_issue_fixtures},
     {"issue_lmktor", test_issue_lmktor},
     {"issue_gspsvr", test_issue_gspsvr},

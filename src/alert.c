@@ -896,6 +896,7 @@ int alert_expire(int curr_sec)
 // 4 = T
 // 5 = G
 // 6 = C
+// 7 = none of the above
 //
 int alert_active(alert_entry *alert, alert_match_level UNUSED (match_level) )
 {
@@ -926,7 +927,7 @@ int alert_active(alert_entry *alert, alert_match_level UNUSED (match_level) )
   {
     if (a_ptr->expiration >= now)
     {
-      for (level = 0; a_ptr->alert_level != l_list[level] && level < (int)sizeof(l_list); level++)
+      for (level = 0; level < (int)sizeof(l_list) - 1 && a_ptr->alert_level != l_list[level]; level++)
       {
         //do nothing
       }
