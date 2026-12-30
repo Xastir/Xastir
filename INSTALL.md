@@ -87,6 +87,13 @@ these packages for which both are available.
   or version 18.1
 * Cairo with Xlib support (enables antialiased map text rendering)
 
+Motif 2.3 and later can also draw antialiased text in menus and dialogs,
+if it was built with Xft support.  Configure detects this, and
+`--without-motif-xft` turns it off.  To use it, set the Menu Font in
+Map->Configure->Fonts to a font family and point size such as
+`DejaVu Sans:size=9`, then restart Xastir.  The default font, `fixed`,
+is not antialiased.
+
 In some cases, there are alternatives that can provide the same
 features:
 
@@ -230,6 +237,7 @@ FOR ADDITIONAL FEATURES:
   GeoTiff (Georeferenced TIFF files) ........ : no
   Festival (Text-to-speech) ................. : no
   Cairo (Antialiased map text) .............. : no
+  Motif Xft (Antialiased menus/dialogs) ..... : yes
   GPSMan/gpsmanshp (GPS downloads) .......... : no
 
 xastir will be installed in /usr/local/bin.

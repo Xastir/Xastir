@@ -158,6 +158,7 @@ char *xastir_version=VERSION;
 #endif
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 #include <X11/cursorfont.h>
 #include <Xm/ComboBox.h>
 #ifdef HAVE_XINERAMA
@@ -5718,6 +5719,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   Dimension my_appshell_width, my_appshell_height;
   Dimension da_width, da_height;
   static XmFontListEntry font_entry;
+  int toolbar_offset;
 
 
   if(debug_level & 8)
@@ -5848,35 +5850,43 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
   }
 
 
-// Set up default font
-  font1 = XLoadQueryFont(display, rotated_label_fontname[FONT_SYSTEM]);
+// Set up default font.  A name like "DejaVu Sans:size=9" selects an
+// antialiased (Xft) font, anything else is a core X font.
+#ifdef HAVE_MOTIF_XFT
+  fontlist1 = xastir_xft_fontlist(appshell, rotated_label_fontname[FONT_SYSTEM]);
+#endif  // HAVE_MOTIF_XFT
 
-  if (font1 == NULL)      // Couldn't get the font!!!
+  if (fontlist1 == NULL)
   {
-    fprintf(stderr,"create_appshell: Couldn't load system font %s.  ",
-            rotated_label_fontname[FONT_SYSTEM]);
-    fprintf(stderr,"Loading default system font instead.\n");
-    font1 = XLoadQueryFont(display, "fixed");
+    font1 = XLoadQueryFont(display, rotated_label_fontname[FONT_SYSTEM]);
+
     if (font1 == NULL)      // Couldn't get the font!!!
     {
-      fprintf(stderr,"create_appshell: Couldn't load default system font, exiting.\n");
-      exit(1);
-    }
-    else
-    {
-      // _Now_ we can do a popup message about the first error
-      // as we have a font to work with!
-      char tempy[100];
+      fprintf(stderr,"create_appshell: Couldn't load system font %s.  ",
+              rotated_label_fontname[FONT_SYSTEM]);
+      fprintf(stderr,"Loading default system font instead.\n");
+      font1 = XLoadQueryFont(display, "fixed");
+      if (font1 == NULL)      // Couldn't get the font!!!
+      {
+        fprintf(stderr,"create_appshell: Couldn't load default system font, exiting.\n");
+        exit(1);
+      }
+      else
+      {
+        // _Now_ we can do a popup message about the first error
+        // as we have a font to work with!
+        char tempy[100];
 
-      xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
+        xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
 
-      popup_message_always(langcode("POPEM00035"), tempy);
+        popup_message_always(langcode("POPEM00035"), tempy);
+      }
     }
+
+    font_entry = XmFontListEntryCreate(XmFONTLIST_DEFAULT_TAG, XmFONT_IS_FONT, font1);
+    fontlist1 = XmFontListAppendEntry(NULL, font_entry);
+    XmFontListEntryFree(&font_entry);
   }
-
-  font_entry = XmFontListEntryCreate(XmFONTLIST_DEFAULT_TAG, XmFONT_IS_FONT, font1);
-  fontlist1 = XmFontListAppendEntry(NULL, font_entry);
-  XmFontListEntryFree(&font_entry);
   XtSetArg(al[ac], XmNfontList, fontlist1);
   ac++;
 
@@ -9368,7 +9378,9 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
 
 
 
-  // Toolbar
+  // Toolbar.  The checkboxes are stacked two high and overlap the edges to
+  // save space, but an Xft font is too tall to overlap as far.
+  toolbar_offset = xastir_motif_text_is_utf8() ? -2 : -5;
   toolbar = XtVaCreateWidget("Toolbar form",
                              xmFormWidgetClass,
                              form,
@@ -9392,7 +9404,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                          xmToggleButtonGadgetClass,
                                          toolbar,
                                          XmNtopAttachment, XmATTACH_FORM,
-                                         XmNtopOffset, -5,
+                                         XmNtopOffset, toolbar_offset,
                                          XmNbottomAttachment, XmATTACH_NONE,
                                          XmNbottomOffset, 0,
                                          XmNleftAttachment, XmATTACH_FORM,
@@ -9416,7 +9428,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                          XmNtopWidget, trackme_button,
                                          XmNtopOffset, -7,
                                          XmNbottomAttachment, XmATTACH_FORM,
-                                         XmNbottomOffset, -5,
+                                         XmNbottomOffset, toolbar_offset,
                                          XmNleftAttachment, XmATTACH_FORM,
                                          XmNleftOffset, 0,
                                          XmNrightAttachment, XmATTACH_NONE,
@@ -9435,7 +9447,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                           xmToggleButtonGadgetClass,
                                           toolbar,
                                           XmNtopAttachment, XmATTACH_FORM,
-                                          XmNtopOffset, -5,
+                                          XmNtopOffset, toolbar_offset,
                                           XmNbottomAttachment, XmATTACH_NONE,
                                           XmNbottomOffset, 0,
                                           XmNleftAttachment, XmATTACH_WIDGET,
@@ -9460,7 +9472,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                       XmNtopWidget, cad_draw_button,
                                       XmNtopOffset, -7,
                                       XmNbottomAttachment, XmATTACH_FORM,
-                                      XmNbottomOffset, -5,
+                                      XmNbottomOffset, toolbar_offset,
                                       XmNleftAttachment, XmATTACH_WIDGET,
                                       XmNleftWidget, trackme_button,
                                       XmNleftOffset, 0,
@@ -9615,7 +9627,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             14,
-                           XmNwidth,               ((22*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(22, (22*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_FORM,
@@ -9636,7 +9648,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             10,
-                           XmNwidth,               ((15*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(15, (15*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9658,7 +9670,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                    XmNsensitive,           STIPPLE,
                                    XmNshadowThickness,     1,
                                    XmNcolumns,             8,
-                                   XmNwidth,               ((8*FONT_WIDTH)),
+                                   XmNwidth,               xastir_field_width(8, (8*FONT_WIDTH)),
                                    XmNtopAttachment,       XmATTACH_NONE,
                                    XmNbottomAttachment,    XmATTACH_FORM,
                                    XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9700,7 +9712,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                           XmNsensitive,           STIPPLE,
                           XmNshadowThickness,     1,
                           XmNcolumns,             30,
-                          XmNwidth,               ((29*FONT_WIDTH)+2),
+                          XmNwidth,               xastir_field_width(29, (29*FONT_WIDTH)+2),
                           XmNtopOffset,           4,
                           XmNtopAttachment,       XmATTACH_NONE,
                           XmNbottomAttachment,    XmATTACH_WIDGET,
@@ -9723,7 +9735,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             35,
-                           XmNwidth,   do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2),
+                           XmNwidth,   do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_WIDGET,
                            XmNbottomWidget,        text3,
@@ -9748,7 +9760,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                           XmNsensitive,           STIPPLE,
                           XmNshadowThickness,     1,
                           XmNcolumns,             30,
-                          XmNwidth,               ((29*FONT_WIDTH)+2),
+                          XmNwidth,               xastir_field_width(29, (29*FONT_WIDTH)+2),
                           XmNtopOffset,           4,
                           XmNtopAttachment,       XmATTACH_NONE,
                           XmNbottomAttachment,    XmATTACH_FORM,
@@ -9770,7 +9782,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             35,
-                           XmNwidth,   do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2),
+                           XmNwidth,   do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9792,7 +9804,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             14,
-                           XmNwidth,               ((10*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(10, (10*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9814,7 +9826,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                            XmNsensitive,           STIPPLE,
                            XmNshadowThickness,     1,
                            XmNcolumns,             10,
-                           XmNwidth,               ((8*FONT_WIDTH)+2),
+                           XmNwidth,               xastir_field_width(9, (8*FONT_WIDTH)+2),
                            XmNtopAttachment,       XmATTACH_NONE,
                            XmNbottomAttachment,    XmATTACH_FORM,
                            XmNleftAttachment,      XmATTACH_WIDGET,
@@ -9836,7 +9848,7 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
                                    XmNsensitive,           STIPPLE,
                                    XmNshadowThickness,     1,
                                    XmNcolumns,             8,
-                                   XmNwidth,               ((8*FONT_WIDTH)),
+                                   XmNwidth,               xastir_field_width(8, (8*FONT_WIDTH)),
                                    XmNtopAttachment,       XmATTACH_NONE,
                                    XmNbottomAttachment,    XmATTACH_FORM,
                                    XmNleftAttachment,      XmATTACH_WIDGET,
@@ -19416,7 +19428,7 @@ void  Dbstatus_choice_toggle( Widget UNUSED(widget), XtPointer clientData, XtPoi
     do_dbstatus = 0;
   }
   // we need to rebuild main window now???
-  XtVaSetValues(text2, XmNwidth, do_dbstatus?((37*FONT_WIDTH)+2):((24*FONT_WIDTH)+2), NULL);
+  XtVaSetValues(text2, XmNwidth, do_dbstatus ? xastir_field_width(37, (37*FONT_WIDTH)+2) : xastir_field_width(26, (24*FONT_WIDTH)+2), NULL);
 
   redraw_on_new_data=2;
 }
@@ -19734,7 +19746,7 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   XtSetArg(al[ac], XmNmessageString, xms);
   ac++;
   // "About Xastir"
-  XtSetArg(al[ac], XmNtitle, langcode("PULDNHEL05") );
+  XtSetArg(al[ac], XmNtitle, xastir_widget_name(langcode("PULDNHEL05")));
   ac++;
   XtSetArg(al[ac], XmNforeground, MY_FG_COLOR);
   ac++;
@@ -24107,7 +24119,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "250k Topos"
-    button_C = XtVaCreateManagedWidget(langcode("PULDNMMC03"),
+    button_C = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC03")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24120,7 +24132,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "100k Topos"
-    button_F = XtVaCreateManagedWidget(langcode("PULDNMMC04"),
+    button_F = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC04")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24133,7 +24145,7 @@ void Map_chooser( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
                                        NULL);
 
 // "24k Topos"
-    button_O = XtVaCreateManagedWidget(langcode("PULDNMMC05"),
+    button_O = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("PULDNMMC05")),
                                        xmPushButtonGadgetClass,
                                        rowcol,
                                        XmNnavigationType, XmTAB_GROUP,
@@ -24307,7 +24319,7 @@ void Read_File_Selection( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoin
 
     /*set args for color */
     ac=0;
-    XtSetArg(al[ac], XmNtitle, langcode("PULDNFI002"));
+    XtSetArg(al[ac], XmNtitle, xastir_widget_name(langcode("PULDNFI002")));
     ac++;  // Open Log File
     XtSetArg(al[ac], XmNtraversalOn, TRUE);
     ac++;
@@ -25119,7 +25131,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
                          XmNfontList, fontlist1,
                          NULL);
 
-    button_ok = XtVaCreateManagedWidget(langcode("UNIOP00001"),
+    button_ok = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("UNIOP00001")),
                                         xmPushButtonGadgetClass,
                                         my_form,
                                         XmNtopAttachment, XmATTACH_WIDGET,
@@ -25142,7 +25154,7 @@ void Configure_defaults( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPoint
                                         NULL);
 
 
-    button_cancel = XtVaCreateManagedWidget(langcode("UNIOP00002"),
+    button_cancel = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("UNIOP00002")),
                                             xmPushButtonGadgetClass,
                                             my_form,
                                             XmNtopAttachment, XmATTACH_WIDGET,
@@ -27210,7 +27222,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                     XmNfontList, fontlist1,
                                     NULL);
 
-    speech_config_play_on_new_station  = XtVaCreateManagedWidget(langcode("WPUPCFSP03"),
+    speech_config_play_on_new_station  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP03")),
                                          xmToggleButtonWidgetClass,
                                          my_form,
                                          XmNtopAttachment, XmATTACH_WIDGET,
@@ -27228,7 +27240,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                          XmNfontList, fontlist1,
                                          NULL);
 
-    speech_config_play_on_new_message_alert  = XtVaCreateManagedWidget(langcode("WPUPCFSP04"),
+    speech_config_play_on_new_message_alert  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP04")),
         xmToggleButtonWidgetClass,
         my_form,
         XmNtopAttachment, XmATTACH_WIDGET,
@@ -27247,7 +27259,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
         XmNfontList, fontlist1,
         NULL);
 
-    speech_config_play_on_new_message_body  = XtVaCreateManagedWidget(langcode("WPUPCFSP05"),
+    speech_config_play_on_new_message_body  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP05")),
         xmToggleButtonWidgetClass,
         my_form,
         XmNtopAttachment, XmATTACH_WIDGET,
@@ -27266,7 +27278,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
         XmNfontList, fontlist1,
         NULL);
 
-    speech_config_play_on_prox  = XtVaCreateManagedWidget(langcode("WPUPCFSP06"),
+    speech_config_play_on_prox  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP06")),
                                   xmToggleButtonWidgetClass,
                                   my_form,
                                   XmNtopAttachment, XmATTACH_WIDGET,
@@ -27285,7 +27297,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                   XmNfontList, fontlist1,
                                   NULL);
 
-    speech_config_play_on_trak  = XtVaCreateManagedWidget(langcode("WPUPCFSP09"),
+    speech_config_play_on_trak  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP09")),
                                   xmToggleButtonWidgetClass,
                                   my_form,
                                   XmNtopAttachment, XmATTACH_WIDGET,
@@ -27304,7 +27316,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                   XmNfontList, fontlist1,
                                   NULL);
 
-    speech_config_play_on_bando  = XtVaCreateManagedWidget(langcode("WPUPCFSP07"),
+    speech_config_play_on_bando  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP07")),
                                    xmToggleButtonWidgetClass,
                                    my_form,
                                    XmNtopAttachment, XmATTACH_WIDGET,
@@ -27323,7 +27335,7 @@ void Configure_speech( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer
                                    XmNfontList, fontlist1,
                                    NULL);
 
-    speech_config_play_on_new_wx_alert  = XtVaCreateManagedWidget(langcode("WPUPCFSP08"),
+    speech_config_play_on_new_wx_alert  = (XtVaCreateManagedWidget)(xastir_widget_name(langcode("WPUPCFSP08")),
                                           xmToggleButtonWidgetClass,
                                           my_form,
                                           XmNtopAttachment, XmATTACH_WIDGET,
@@ -29838,7 +29850,7 @@ int main(int argc, char *argv[], char *envp[])
   program_start_time = sec_now(); // For use by "Display Uptime"
 
   (void)setlocale(LC_NUMERIC, "C");
-  (void)setlocale(LC_CTYPE, "C");
+  xastir_set_ctype_locale();
 
 #ifdef HAVE_LIBCURL
   curl_global_init(CURL_GLOBAL_ALL);
@@ -30484,7 +30496,7 @@ int main(int argc, char *argv[], char *envp[])
       // errors during init!
       //
 //            (void)setlocale(LC_NUMERIC, "C");       // DK7IN: It's now ok
-      (void)setlocale(LC_CTYPE, "C");         // K4INT: Make sure strings work OK.
+      xastir_set_ctype_locale();         // K4INT: Make sure strings work OK.
 
 
       setup_visual_info(display, DefaultScreen(display));
@@ -30597,7 +30609,7 @@ int main(int argc, char *argv[], char *envp[])
       // reset language attribs for numeric, program needs
       // decimal in US for all data!
       (void)setlocale(LC_NUMERIC, "C");
-      (void)setlocale(LC_CTYPE, "C");
+      xastir_set_ctype_locale();
       // DK7IN: now scanf and printf work as wanted...
 
 

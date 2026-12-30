@@ -93,6 +93,7 @@
 #include <dirent.h>
 #include <netinet/in.h>
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #ifdef HAVE_X11_XPM_H
   #include <X11/xpm.h>

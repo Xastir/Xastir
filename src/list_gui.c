@@ -35,6 +35,7 @@
 #include <locale.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #ifdef HAVE_XBAE_MATRIX_H
   #include <Xbae/Matrix.h>

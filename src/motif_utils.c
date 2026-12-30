@@ -28,6 +28,7 @@
 #include <Xm/List.h>
 
 #include "motif_utils.h"
+#include "motif_text.h"
 
 // Convert ordinary text into an XmString using the default font-list tag.
 // The input text is borrowed and may be NULL; returns a newly allocated

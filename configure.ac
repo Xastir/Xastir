@@ -709,6 +709,29 @@ fi
 # 
 LIBS=" -lXm -lXt -lX11 $LIBS" 
 
+# Check whether Motif can draw antialiased text with Xft.  This needs
+# Motif 2.3 or later, built with Xft support.
+use_motif_xft=no
+AC_ARG_WITH(motif-xft,[  --without-motif-xft       Disable antialiased fonts in menus and dialogs.],motif_xft_desired=$withval,motif_xft_desired=yes)
+if test "${motif_xft_desired}" = "yes"; then
+  AC_MSG_CHECKING([for Xft support in Motif])
+  AC_LINK_IFELSE(
+    [AC_LANG_PROGRAM([[
+#include <Xm/XmAll.h>
+#if !USE_XFT
+  #error "Motif was built without Xft"
+#endif
+]], [[
+Arg args[2];
+XtSetArg(args[0], XmNfontType, XmFONT_IS_XFT);
+XtSetArg(args[1], XmNfontSize, 9);
+(void)XmRenditionCreate(NULL, XmFONTLIST_DEFAULT_TAG, args, 2);
+]])],
+    [use_motif_xft=yes
+     AC_DEFINE([HAVE_MOTIF_XFT], [1], [Define if Motif supports Xft (antialiased) fonts])])
+  AC_MSG_RESULT([${use_motif_xft}])
+fi
+
 #
 # Change the compiler optimization if using Windows/Cygwin in order
 # to reduce memory usage and speed up the compile.  Here we change
@@ -945,6 +968,7 @@ echo "  libproj (used by libgeotif) ............... : $use_proj"
 echo "  GeoTiff (Georeferenced TIFF files) ........ : $use_geotiff"
 echo "  Festival (Text-to-speech) ................. : $use_festival"
 echo "  Cairo (Antialiased map text) .............. : $use_cairo"
+echo "  Motif Xft (Antialiased menus/dialogs) ..... : $use_motif_xft"
 echo "  GPSMan/gpsmanshp (GPS downloads) .......... : $use_gpsman"
 echo "  Xinerama (dialogs stay on one monitor) .... : $use_xinerama"
 #echo "  GPSD Client (libgps) ...................... : $use_libgps"

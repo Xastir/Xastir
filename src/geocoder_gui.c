@@ -32,6 +32,7 @@
 #include <string.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #include "xastir.h"
 #include "main.h"

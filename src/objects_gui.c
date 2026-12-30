@@ -39,6 +39,7 @@
 #include <time.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 #include <X11/cursorfont.h>
 
 #include "xastir.h"

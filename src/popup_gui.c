@@ -30,6 +30,7 @@
 #include <unistd.h>
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 
 #include "xastir.h"
 #include "main.h"
@@ -187,7 +188,7 @@ void popup_message_always(char *banner, char *message)
                                    xmDialogShellWidgetClass, appshell,
                                    XmNdeleteResponse, XmDESTROY,
                                    XmNdefaultPosition, FALSE,
-                                   XmNtitle,banner,
+                                   XmNtitle,xastir_widget_name(banner),
 // An half-hearted attempt at fixing the problem where a popup
 // comes up extremely small.  Setting a minimum size for the popup.
                                    XmNminWidth, 220,

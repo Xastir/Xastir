@@ -36,6 +36,7 @@
 #include "maps.h"  // for draw_vector prototype
 
 #include <Xm/XmAll.h>
+#include "motif_text.h"
 #include <X11/cursorfont.h>
 
 // Must be last include file
