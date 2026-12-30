@@ -117,16 +117,30 @@ static int test_fixed_width_helpers(void)
 // before replacing their warning-prone assembly calls.
 static int test_display_assembly_behavior(void)
 {
-  char output[32];
+  char expected[32];
+  char actual[32];
 
-  snprintf(output, sizeof(output), "%s%s%s", "LAT", " ", "LON");
-  TEST_ASSERT_STR_EQ("LAT LON", output, "map label assembly");
-  snprintf(output, sizeof(output), "%s%s%s", "zone", " east", " north");
-  TEST_ASSERT_STR_EQ("zone east north", output, "grid label assembly");
-  snprintf(output, sizeof(output), "%s%s", "123", "\xB0");
-  TEST_ASSERT_STR_EQ("123\xB0", output, "course display assembly");
-  snprintf(output, sizeof(output), "%s\n", "help");
-  TEST_ASSERT_STR_EQ("help\n", output, "help line assembly");
+  snprintf(expected, sizeof(expected), "%s%s%s", "LAT", " ", "LON");
+  xastir_copy_string_prefix(actual, sizeof(actual), "LAT");
+  xastir_append_string_prefix(actual, sizeof(actual), " ");
+  xastir_append_string_prefix(actual, sizeof(actual), "LON");
+  TEST_ASSERT_STR_EQ(expected, actual, "map label assembly");
+
+  snprintf(expected, sizeof(expected), "%s%s%s", "zone", " east", " north");
+  xastir_copy_string_prefix(actual, sizeof(actual), "zone");
+  xastir_append_string_prefix(actual, sizeof(actual), " east");
+  xastir_append_string_prefix(actual, sizeof(actual), " north");
+  TEST_ASSERT_STR_EQ(expected, actual, "grid label assembly");
+
+  snprintf(expected, sizeof(expected), "%s%s", "123", "\xB0");
+  xastir_copy_string_prefix(actual, sizeof(actual), "123");
+  xastir_append_string_prefix(actual, sizeof(actual), "\xB0");
+  TEST_ASSERT_STR_EQ(expected, actual, "course display assembly");
+
+  snprintf(expected, sizeof(expected), "%s\n", "help");
+  xastir_copy_string_prefix(actual, sizeof(actual), "help");
+  xastir_append_string_prefix(actual, sizeof(actual), "\n");
+  TEST_ASSERT_STR_EQ(expected, actual, "help line assembly");
   TEST_PASS("display assembly behavior");
 }
 
