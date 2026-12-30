@@ -71,6 +71,7 @@ static int test_fixed_width_helpers(void)
 {
   char output[8];
   char exact_output[4];
+  char one_byte_output[1] = {'X'};
 
   TEST_ASSERT(xastir_format_three_digit_number(output, sizeof(output), 0),
               "zero should format");
@@ -107,6 +108,23 @@ static int test_fixed_width_helpers(void)
   TEST_ASSERT_STR_EQ("", output, "failed high temperature should clear output");
   xastir_copy_string_prefix(output, 4, "abcdef");
   TEST_ASSERT_STR_EQ("abc", output, "prefix helper should truncate explicitly");
+  TEST_ASSERT(xastir_copy_string_prefix(exact_output, sizeof(exact_output),
+                                        "abc") == 3,
+              "prefix helper should report an exact-fit copy");
+  TEST_ASSERT_STR_EQ("abc", exact_output,
+                     "prefix helper should preserve an exact-fit string");
+  TEST_ASSERT(xastir_copy_string_prefix(one_byte_output,
+                                        sizeof(one_byte_output),
+                                        "abc") == 0,
+              "one-byte prefix destination should copy no characters");
+  TEST_ASSERT(one_byte_output[0] == '\0',
+              "one-byte prefix destination should remain terminated");
+  TEST_ASSERT(xastir_append_string_prefix(one_byte_output,
+                                          sizeof(one_byte_output),
+                                          "abc") == 0,
+              "one-byte append destination should append no characters");
+  TEST_ASSERT(one_byte_output[0] == '\0',
+              "one-byte append destination should remain terminated");
   xastir_copy_string_prefix(output, sizeof(output), "ab");
   xastir_append_string_prefix(output, sizeof(output), "cdefghi");
   TEST_ASSERT_STR_EQ("abcdefg", output, "append helper should bound output");
