@@ -36,6 +36,7 @@ static int DISPLAY_XASTIR_COORDINATES = 0;
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1917,7 +1918,14 @@ void Flush_Entire_Map_Queue(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPo
   {
 
     //Construct the entire path/filename
-    xastir_snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, dl->d_name);
+    if (!xastir_join_path_checked(fullpath, sizeof(fullpath), dir,
+                                  dl->d_name))
+    {
+      fprintf(stderr,
+              "Flush_Entire_Map_Queue: Path is too long, skipping %s\n",
+              dl->d_name);
+      continue;
+    }
 
     if (stat(fullpath, &nfile) == 0)
     {
@@ -4012,7 +4020,10 @@ static void TrackMouse( Widget UNUSED(w), XtPointer clientData, XEvent *event, B
                         value*1.852);
       }
     }
-    xastir_snprintf(temp_my_course, sizeof(temp_my_course), "%s%s", temp1_my_course, "\xB0");
+    xastir_copy_string_prefix(temp_my_course, sizeof(temp_my_course),
+                              temp1_my_course);
+    xastir_append_string_prefix(temp_my_course, sizeof(temp_my_course),
+                                "\xB0");
 
     strncat(my_text,
             " ",
@@ -4772,7 +4783,12 @@ void Load_station_font(void)
             rotated_label_fontname[FONT_STATION]);
     fprintf(stderr,"Loading default station font instead.\n");
 
-    xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s. Loading default font instead", rotated_label_fontname[FONT_STATION]);
+    xastir_copy_string_prefix(tempy, sizeof(tempy),
+                              "Couldn't get font ");
+    xastir_append_string_prefix(tempy, sizeof(tempy),
+                                rotated_label_fontname[FONT_STATION]);
+    xastir_append_string_prefix(tempy, sizeof(tempy),
+                                ". Loading default font instead");
 
     popup_message_always(langcode("POPEM00035"), tempy);
 
@@ -5868,7 +5884,12 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
       // as we have a font to work with!
       char tempy[100];
 
-      xastir_snprintf(tempy, sizeof(tempy), "Couldn't get font %s.  Loading default font instead.", rotated_label_fontname[FONT_SYSTEM]);
+      xastir_copy_string_prefix(tempy, sizeof(tempy),
+                                "Couldn't get font ");
+      xastir_append_string_prefix(tempy, sizeof(tempy),
+                                  rotated_label_fontname[FONT_SYSTEM]);
+      xastir_append_string_prefix(tempy, sizeof(tempy),
+                                  ".  Loading default font instead.");
 
       popup_message_always(langcode("POPEM00035"), tempy);
     }
@@ -19721,7 +19742,10 @@ void Help_About( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSE
   version = XRotVersion( string1, 99 );
 
   xastir_snprintf(version_str, sizeof(version_str), "%0.2f", version);
-  xastir_snprintf(string2, sizeof(string2), "\n%s, Version %s",  string1,  version_str);
+  xastir_copy_string_prefix(string2, sizeof(string2), "\n");
+  xastir_append_string_prefix(string2, sizeof(string2), string1);
+  xastir_append_string_prefix(string2, sizeof(string2), ", Version ");
+  xastir_append_string_prefix(string2, sizeof(string2), version_str);
 
 
   xb = XmStringCreateLocalized( string2);    // Add Xvertext version string
@@ -20334,7 +20358,8 @@ void help_view( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED
           {
             if (data_on)
             {
-              xastir_snprintf(temp3, sizeof(temp3), "%s\n", temp2);
+              xastir_copy_string_prefix(temp3, sizeof(temp3), temp2);
+              xastir_append_string_prefix(temp3, sizeof(temp3), "\n");
 
               XmTextInsert(help_text,pos,temp3);
               pos += strlen(temp3);

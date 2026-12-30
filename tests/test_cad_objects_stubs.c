@@ -36,6 +36,8 @@
 #include "database.h"
 #include "tests/test_framework.h"
 
+extern char cad_test_file_path[];
+
 STUB_IMPL(ll_to_utm_ups);
 STUB_IMPL(utm_ups_to_ll);
 STUB_IMPL(search_station_name);
@@ -48,11 +50,12 @@ char *langcode(char *code)
 
 char *get_user_base_dir(char *dir, char *dest, size_t dest_size)
 {
-  (void)dir;
   if (dest != NULL && dest_size > 0)
   {
-    dest[0] = '\0';
+    snprintf(dest, dest_size, "%s",
+             cad_test_file_path[0] != '\0' ? cad_test_file_path : "");
   }
+  (void)dir;
   return(dest);
 }
 
@@ -135,3 +138,4 @@ long screen_height, screen_width;
 char dangerous_operation[200];
 char my_long[MAX_LONG], my_lat[MAX_LAT];
 CADRow *CAD_list_head = NULL;
+char cad_test_file_path[1024] = "";

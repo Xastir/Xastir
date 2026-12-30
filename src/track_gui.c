@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -723,7 +724,12 @@ void Download_trail_now(Widget w, XtPointer clientData, XtPointer callData)
 
 //    busy_cursor(appshell);
 
-  xastir_snprintf(log_filename, sizeof(log_filename), "%s%s", tmp_base_dir, "/map.log");
+  if (!xastir_join_path_checked(log_filename, sizeof(log_filename),
+                                tmp_base_dir, "map.log"))
+  {
+    fprintf(stderr, "Temporary map log path is too long\n");
+    return;
+  }
 
   // Erase any previously existing local file by the same name.
   // This avoids the problem of having an old tracklog here and

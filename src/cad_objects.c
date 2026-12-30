@@ -26,6 +26,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include "xastir.h"
 #include "globals.h"
@@ -1602,18 +1603,16 @@ void Restore_CAD_Objects_from_file(void)
     else if (strncasecmp(line,"label:",6) == 0)
     {
       //fprintf(stderr,"Found label:\n");
-      xastir_snprintf(CAD_list_head->label,
-                      sizeof(CAD_list_head->label),
-                      "%s",
-                      line+7);
+      xastir_copy_string_prefix(CAD_list_head->label,
+                                sizeof(CAD_list_head->label),
+                                line + 7);
     }
     else if (strncasecmp(line,"comment:",8) == 0)
     {
       //fprintf(stderr,"Found comment:\n");
-      xastir_snprintf(CAD_list_head->comment,
-                      sizeof(CAD_list_head->comment),
-                      "%s",
-                      line+9);
+      xastir_copy_string_prefix(CAD_list_head->comment,
+                                sizeof(CAD_list_head->comment),
+                                line + 9);
 
       if (strcmp(CAD_list_head->comment,"NULL")==0)
       {

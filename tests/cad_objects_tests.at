@@ -3,6 +3,12 @@
 
 AT_BANNER([CAD object deletion])
 
+AT_SETUP([CAD restore: text field boundaries])
+AT_KEYWORDS([cad_objects Restore_CAD_Objects_from_file])
+AT_CHECK(["$abs_top_builddir/tests/test_cad_objects" restore_text_field_boundaries], [0], [PASS: CAD restore text field boundaries
+])
+AT_CLEANUP
+
 AT_SETUP([CAD_object_delete: deleting in-progress polygon resets draw state])
 AT_KEYWORDS([cad_objects CAD_object_delete])
 AT_CHECK(["$abs_top_builddir/tests/test_cad_objects" delete_in_progress_polygon_resets_draw_state], [0], [PASS: CAD_object_delete: deleting the in-progress polygon resets draw state

@@ -37,5 +37,22 @@ int xastir_format_view_message(char *dest, size_t dest_size,
                                const char *from_call, const char *call_sign,
                                const char *via, const char *data1,
                                const char *data2);
+int xastir_copy_string_prefix(char *dest, size_t dest_size,
+                              const char *source);
+int xastir_copy_string_checked(char *dest, size_t dest_size,
+                               const char *source);
+int xastir_append_string_prefix(char *dest, size_t dest_size,
+                                const char *source);
+int xastir_append_string_checked(char *dest, size_t dest_size,
+                                 const char *source);
+int xastir_join_path_checked(char *dest, size_t dest_size,
+                             const char *base, const char *name);
+int xastir_assemble_strings_checked(char *dest, size_t dest_size,
+                                    const char *const *parts,
+                                    size_t part_count);
+int xastir_format_three_digit_number(char *dest, size_t dest_size,
+                                     int value);
+int xastir_format_aprs_temperature(char *dest, size_t dest_size,
+                                    int value);
 
 #endif

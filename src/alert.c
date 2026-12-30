@@ -301,6 +301,7 @@
 #include "util.h"
 #include "mutex_utils.h"
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 #include "wx.h"
 #include "hashtable.h"
 #include "hashtable_itr.h"
@@ -1369,7 +1370,10 @@ static int expand_compressed_wx(char *compressed_wx,
         end_number = (int)atoi(ending);
         for (kk = start_number + 1; kk <= end_number; kk++)
         {
-          xastir_snprintf(suffix, 4, "%03d", kk);
+          if (!xastir_format_three_digit_number(suffix, sizeof(suffix), kk))
+          {
+            return 0;
+          }
           if (debug_level & 2)
           {
             fprintf(stderr, "2Zone:%s%s\n", prefix, suffix);

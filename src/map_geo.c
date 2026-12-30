@@ -72,6 +72,7 @@
 #include "xa_config.h"
 
 #include "map_OSM.h"
+#include "string_assembly_utils.h"
 
 
 // Check for XPM and/or ImageMagick.  We use "NO_GRAPHICS"
@@ -1135,17 +1136,21 @@ void draw_geo_image_map (Widget w,
       }
       if (strncasecmp(line, "LEVEL", 5) == 0)
       {
-        xastir_snprintf(imagemagick_options.level,
-                        sizeof(imagemagick_options.level),
-                        "%s",
-                        line+6);
+        if (!xastir_copy_string_checked(imagemagick_options.level,
+                                        sizeof(imagemagick_options.level),
+                                        line + 6))
+        {
+          fprintf(stderr,"LEVEL option is too long\n");
+        }
       }
       if (strncasecmp(line, "MODULATE", 8) == 0)
       {
-        xastir_snprintf(imagemagick_options.modulate,
-                        sizeof(imagemagick_options.modulate),
-                        "%s",
-                        line+9);
+        if (!xastir_copy_string_checked(imagemagick_options.modulate,
+                                        sizeof(imagemagick_options.modulate),
+                                        line + 9))
+        {
+          fprintf(stderr,"MODULATE option is too long\n");
+        }
       }
 #endif  // HAVE_MAGICK
     }

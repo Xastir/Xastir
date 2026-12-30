@@ -47,6 +47,7 @@
 #include "db_funcs.h"
 #include "lang.h"
 #include "util.h"
+#include "string_assembly_utils.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -956,19 +957,29 @@ void create_garmin_waypoint(long latitude,long longitude,char *call_sign)
 
   //fprintf(stderr,"Creating waypoint for %s:%s\n",call_sign,short_callsign);
 
-  xastir_snprintf(out_string, sizeof(out_string),
-                  "$GPWPL,%s,%c,%s,%c,%s*",
-                  lat_string,
-                  lat_char,
-                  long_string,
-                  long_char,
-                  short_callsign);
+  if (xastir_snprintf(out_string, sizeof(out_string),
+                      "$GPWPL,%s,%c,%s,%c,%s*",
+                      lat_string,
+                      lat_char,
+                      long_string,
+                      long_char,
+                      short_callsign) >= (int)sizeof(out_string))
+  {
+    fprintf(stderr, "Garmin waypoint is too long to transmit\n");
+    return;
+  }
 
   nmea_checksum(out_string);
 
-  xastir_snprintf(out_string2, sizeof(out_string2), "%s%s", out_string, checksum);
-
-  output_waypoint_data(out_string2);
+  if (xastir_copy_string_checked(out_string2, sizeof(out_string2), out_string) &&
+      xastir_append_string_checked(out_string2, sizeof(out_string2), checksum))
+  {
+    output_waypoint_data(out_string2);
+  }
+  else
+  {
+    fprintf(stderr, "Garmin waypoint is too long to transmit\n");
+  }
 
   //fprintf(stderr,"%s\n",out_string2);
 }
