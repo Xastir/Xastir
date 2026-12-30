@@ -107,6 +107,12 @@ ISSUE_436_TEST([underscore address], [issue_gspsvr])
 ISSUE_436_TEST([underscore address and multiple states], [issue_pahsvr])
 ISSUE_436_TEST([more than five areas], [issue_many])
 
+AT_SETUP([alert_active: alert levels])
+AT_KEYWORDS([alert alert_active])
+AT_CHECK(["$abs_top_builddir/tests/test_alert" active_levels], [0], [PASS: alert_active levels
+])
+AT_CLEANUP
+
 AT_SETUP([alert harness: controlled time and expiration])
 AT_KEYWORDS([alert alert_build_list])
 AT_CHECK(["$abs_top_builddir/tests/test_alert" clock], [0], [PASS: alert harness controlled clock
