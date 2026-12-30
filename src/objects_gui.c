@@ -2098,7 +2098,7 @@ void Create_SAR_Object(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(
     // Append extra_num to the object name (starts at "2"), try
     // again to see if it is unique.
     //
-    xastir_snprintf(num_string, sizeof(num_string), "%d", extra_num);
+    xastir_snprintf(num_string, sizeof(num_string), "%2d", extra_num);
     if (!xastir_copy_string_checked(call, sizeof(call), orig_call) ||
         !xastir_append_string_checked(call, sizeof(call), num_string))
     {

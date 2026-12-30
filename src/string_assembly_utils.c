@@ -207,7 +207,7 @@ int xastir_format_three_digit_number(char *dest, size_t dest_size,
 int xastir_format_aprs_temperature(char *dest, size_t dest_size,
                                    int value)
 {
-  if (dest_size < 5 || value < -99 || value > 999)
+  if (dest_size < 4 || value < -99 || value > 999)
   {
     if (dest_size > 0)
     {

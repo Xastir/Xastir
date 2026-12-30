@@ -70,6 +70,7 @@ static int test_truncation(void)
 static int test_fixed_width_helpers(void)
 {
   char output[8];
+  char exact_output[4];
 
   TEST_ASSERT(xastir_format_three_digit_number(output, sizeof(output), 0),
               "zero should format");
@@ -92,6 +93,12 @@ static int test_fixed_width_helpers(void)
   TEST_ASSERT(xastir_format_aprs_temperature(output, sizeof(output), -99),
               "minimum negative temperature should format");
   TEST_ASSERT_STR_EQ("-99", output, "minimum negative temperature");
+  TEST_ASSERT(xastir_format_aprs_temperature(exact_output,
+                                             sizeof(exact_output),
+                                             -1),
+              "exact-fit temperature should format");
+  TEST_ASSERT_STR_EQ("-01", exact_output,
+                     "exact-fit negative temperature");
   TEST_ASSERT(!xastir_format_aprs_temperature(output, sizeof(output), -100),
               "temperatures below APRS range should be rejected");
   TEST_ASSERT_STR_EQ("", output, "failed temperature format should clear output");

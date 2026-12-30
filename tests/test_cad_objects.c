@@ -83,16 +83,34 @@ static void reset_state(void)
 // The input strings are serialized as the label and comment fields.
 static int write_restore_fixture(const char *label, const char *comment)
 {
-  FILE *file = fopen(cad_test_file_path, "w");
+  int file_descriptor;
+  FILE *file;
 
-  if (file == NULL)
+  file_descriptor = mkstemp(cad_test_file_path);
+  if (file_descriptor == -1)
   {
     return 0;
   }
-  fprintf(file, "CAD_Object\n");
-  fprintf(file, "label: %s\n", label);
-  fprintf(file, "comment: %s\n", comment);
-  fclose(file);
+  file = fdopen(file_descriptor, "w");
+  if (file == NULL)
+  {
+    close(file_descriptor);
+    unlink(cad_test_file_path);
+    return 0;
+  }
+  if (fprintf(file, "CAD_Object\n") < 0 ||
+      fprintf(file, "label: %s\n", label) < 0 ||
+      fprintf(file, "comment: %s\n", comment) < 0)
+  {
+    fclose(file);
+    unlink(cad_test_file_path);
+    return 0;
+  }
+  if (fclose(file) != 0)
+  {
+    unlink(cad_test_file_path);
+    return 0;
+  }
   return 1;
 }
 
@@ -117,7 +135,7 @@ static int test_restore_text_field_boundaries(void)
 
   reset_state();
   snprintf(cad_test_file_path, CAD_TEST_PATH_SIZE,
-           "/tmp/xastir-cad-objects-test.log");
+           "/tmp/xastir-cad-objects-test-XXXXXX");
   TEST_ASSERT(write_restore_fixture(label, comment), "CAD fixture should be written");
   Restore_CAD_Objects_from_file();
   TEST_ASSERT(CAD_list_head != NULL, "CAD object should be restored");
