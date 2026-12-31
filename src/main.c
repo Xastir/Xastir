@@ -2065,8 +2065,7 @@ void Coordinate_calc_clear_data(Widget UNUSED(widget), XtPointer UNUSED(clientDa
 // inputs are output directly.  Latitude/longitude are converted to
 // the various different lat/lon representations.
 //
-// Outputs: global variables and "result" textField, full_zone.
-// full_zone should be a string of at least size 4.
+// Outputs: global variables and "result" textField.
 //
 void Coordinate_calc_output(char *full_zone, long northing,
                             long easting, double latitude, double longitude)
@@ -2159,26 +2158,6 @@ void Coordinate_calc_output(char *full_zone, long northing,
                   sizeof(maidenhead_grid),
                   "%s",
                   sec_to_loc( xastir_lon, xastir_lat ) );
-
-
-  if (strlen(full_zone) == 1)
-  {
-    xastir_snprintf(temp_string,
-                    sizeof(temp_string),
-                    "  %s",
-                    full_zone);
-    memcpy(full_zone, temp_string, sizeof(&full_zone));
-    full_zone[sizeof(full_zone)-1] = '\0';  // Terminate string
-  }
-  else if (strlen(full_zone) == 2)
-  {
-    xastir_snprintf(temp_string,
-                    sizeof(temp_string),
-                    " %s",
-                    full_zone);
-    memcpy(full_zone, temp_string, sizeof(&full_zone));
-    full_zone[sizeof(full_zone)-1] = '\0';  // Terminate string
-  }
 
 
   // Put the four different representations of the coordinate into
