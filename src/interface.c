@@ -36,6 +36,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <assert.h>
 #include <ctype.h>
 #include <sys/stat.h>
@@ -497,11 +498,12 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
       output_string[28] = (unsigned char)(length % APRS_MAX_PACKET_DATA_LEN);
       output_string[29] = (unsigned char)((length >> 8) % APRS_MAX_PACKET_DATA_LEN);
 
-      // Copy Data onto the end of the string.  This one
-      // doesn't have to be null-terminated, so strncpy() is
-      // ok to use here.  strncpy stops at the first null byte
-      // though.  Proper for a binary output routine?  NOPE!
-      strncpy((char *)(&output_string[agwpe_header_size]),(char *)Data, length);
+      // Data is binary and has an explicit length, so preserve every byte,
+      // including embedded NULs, without adding a terminator.
+      if (length > 0)
+      {
+        memcpy(&output_string[agwpe_header_size], Data, (size_t)length);
+      }
 
       full_length = length + agwpe_header_size;
 
@@ -517,10 +519,15 @@ void send_agwpe_packet(int xastir_interface,// Xastir interface port
   {
     char *ViaCall[10];
 
-    // Doesn't need to be null-terminated, so strncpy is ok to
-    // use here.  strncpy stops at the first null byte though.
-    // Proper for a binary output routine?  NOPE!
-    strncpy((char *)path_string, (char *)Path, sizeof(path_string));
+    // Path is text consumed by to_upper() and split_string(), so it must be
+    // NUL-terminated. Reject it instead of consuming a truncated path.
+    if (!xastir_copy_string_checked((char *)path_string,
+                                    sizeof(path_string),
+                                    (char *)Path))
+    {
+      fprintf(stderr, "AGWPE path is too long; packet not sent\n");
+      return;
+    }
 
     // Convert path_string to upper-case
     to_upper((char *)path_string);

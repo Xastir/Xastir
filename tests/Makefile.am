@@ -20,7 +20,8 @@ if HAVE_NOMINATIM
 check_PROGRAMS += test_nominatim
 endif
 
-test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
+test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c \
+      $(top_srcdir)/src/encoding.c $(top_srcdir)/src/string_assembly_utils.c
 test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 #test_db_LDADD = -L$(top_builddir)/src/rtree -lrtree
 
