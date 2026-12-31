@@ -40,6 +40,9 @@ m4_include([alert_tests.at])
 m4_include([dialog_place_tests.at])
 m4_include([string_assembly_tests.at])
 
+# Include map display bookmark tests
+m4_include([location_gui_tests.at])
+
 # Include nominatim geocoding tests (conditionally compiled if HAVE_NOMINATIM)
 m4_ifdef([HAVE_NOMINATIM], [
 m4_include([nominatim_tests.at])

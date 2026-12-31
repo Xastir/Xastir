@@ -77,6 +77,7 @@ tests/test_db
 tests/test_dialog_place
 tests/test_interface_encoders
 tests/test_interface_helpers
+tests/test_location_gui
 tests/test_log_utils
 tests/test_nominatim
 tests/test_object_utils

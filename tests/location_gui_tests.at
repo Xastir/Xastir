@@ -1,0 +1,33 @@
+# Autotest tests for the map display bookmarks in location_gui.c
+
+AT_BANNER([map display bookmarks])
+
+AT_SETUP([bookmarks: every saved bookmark is listed in order])
+AT_KEYWORDS([location_gui bookmarks])
+AT_CHECK(["$abs_top_builddir/tests/test_location_gui" all_bookmarks_listed], [0], [PASS: bookmarks: every saved bookmark is listed in order
+])
+AT_CLEANUP
+
+AT_SETUP([bookmarks: a single bookmark is listed])
+AT_KEYWORDS([location_gui bookmarks])
+AT_CHECK(["$abs_top_builddir/tests/test_location_gui" single_bookmark_listed], [0], [PASS: bookmarks: a single bookmark is listed
+])
+AT_CLEANUP
+
+AT_SETUP([bookmarks: records are zero past the longest name])
+AT_KEYWORDS([location_gui bookmarks])
+AT_CHECK(["$abs_top_builddir/tests/test_location_gui" records_zero_past_longest_name], [0], [PASS: bookmarks: records are zero past the longest name
+])
+AT_CLEANUP
+
+AT_SETUP([bookmarks: an overlong name can be selected and viewed])
+AT_KEYWORDS([location_gui bookmarks])
+AT_CHECK(["$abs_top_builddir/tests/test_location_gui" long_name_can_be_viewed], [0], [PASS: bookmarks: an overlong name can be selected and viewed
+])
+AT_CLEANUP
+
+AT_SETUP([bookmarks: an overlong name can be selected and deleted])
+AT_KEYWORDS([location_gui bookmarks])
+AT_CHECK(["$abs_top_builddir/tests/test_location_gui" long_name_can_be_deleted], [0], [PASS: bookmarks: an overlong name can be selected and deleted
+])
+AT_CLEANUP
