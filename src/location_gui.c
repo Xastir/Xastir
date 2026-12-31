@@ -46,6 +46,19 @@
 
 extern XmFontList fontlist1;    // Menu/System fontlist
 
+// Sizes for reading locations.sys, where each line is "name|lat long zoom".
+// All include the terminating NUL.  The name is copied from the line buffer
+// with memcpy(), so LOCATION_LINE_SIZE must not be less than
+// LOCATION_NAME_SIZE.
+#define LOCATION_LINE_SIZE 200
+#define LOCATION_NAME_SIZE 100
+#define LOCATION_POS_SIZE 100
+
+// Size of each record in locations_db.dat.  sort_input_database() writes
+// this many bytes from the buffer it is given and sort_list() reads the same
+// number back, so the buffer, the writes and the reads must all use it.
+#define LOCATION_RECORD_SIZE 200
+
 Widget location_dialog = (Widget)NULL;
 Widget location_list;
 
@@ -107,9 +120,9 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
   XmString *list;
   int found,done;
   FILE *f;
-  char temp[200];
-  char name[100];
-  char pos[100];
+  char temp[LOCATION_LINE_SIZE];
+  char name[LOCATION_NAME_SIZE];
+  char pos[LOCATION_POS_SIZE];
   char *temp_ptr;
   char s_lat[20];
   char s_long[20];
@@ -139,7 +152,7 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
       done=0;
       while (!feof(f) & !done)
       {
-        (void)get_line(f,temp,200);
+        (void)get_line(f,temp,sizeof(temp));
         if (!feof(f) && strlen(temp)>8)
         {
           temp_ptr=strtok(temp,"|");  /* get the name */
@@ -184,8 +197,8 @@ void location_view(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
 /************************************************/
 void jump_sort(void)
 {
-  char temp[200];
-  char name[100];
+  char temp[LOCATION_LINE_SIZE];
+  char record[LOCATION_RECORD_SIZE];
   char *temp_ptr;
   FILE *f;
   char location_file_path[MAX_VALUE];
@@ -200,15 +213,17 @@ void jump_sort(void)
   {
     while (!feof(f))
     {
-      (void)get_line(f,temp,200);
+      (void)get_line(f,temp,sizeof(temp));
       if (!feof(f) && strlen(temp)>8)
       {
         temp_ptr=strtok(temp,"|");  /* get the name */
         if (temp_ptr!=NULL)
         {
-          memcpy(name, temp, sizeof(name));
-          name[sizeof(name)-1] = '\0';  // Terminate string
-          (void)sort_input_database(location_db_file_path,name,200);
+          // Limit the name as location_view() and location_delete() do,
+          // so that they can match it.
+          memset(record, 0, sizeof(record));
+          memcpy(record, temp, LOCATION_NAME_SIZE - 1);
+          (void)sort_input_database(location_db_file_path,record,sizeof(record));
         }
       }
     }
@@ -225,6 +240,27 @@ void jump_sort(void)
 
 
 /************************************************/
+/* rebuild the sorted file and show it          */
+/************************************************/
+static void refresh_location_list(void)
+{
+  int n;
+  char location_db_path[MAX_VALUE];
+
+  get_user_base_dir("data/locations_db.dat", location_db_path,
+                    sizeof(location_db_path));
+
+  n=1;
+  clear_sort_file(location_db_path);
+  jump_sort();
+  sort_list(location_db_path,LOCATION_RECORD_SIZE,location_list,&n);
+}
+
+
+
+
+
+/************************************************/
 /* delete location/zoom                         */
 /************************************************/
 void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
@@ -234,9 +270,9 @@ void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
   XmString *list;
   int found,ok;
   FILE *f,*fout;
-  char temp[200];
-  char name[100];
-  char pos[100];
+  char temp[LOCATION_LINE_SIZE];
+  char name[LOCATION_NAME_SIZE];
+  char pos[LOCATION_POS_SIZE];
   char *temp_ptr;
   char filen[400];
   char filen_bak[400];
@@ -273,7 +309,7 @@ void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
       {
         while (!feof(f))
         {
-          (void)get_line(f,temp,200);
+          (void)get_line(f,temp,sizeof(temp));
           if (!feof(f) && strlen(temp)>8)
           {
             temp_ptr=strtok(temp,"|");  /* get the name */
@@ -338,22 +374,18 @@ void location_delete(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer U
 /************************************************/
 void location_add(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callData) )
 {
-  char name[100];
+  char name[LOCATION_NAME_SIZE];
   char s_long[20];
   char s_lat[20];
   FILE *f, *fout;
-  char temp[200];
+  char temp[LOCATION_LINE_SIZE];
   char *temp_ptr;
   Widget my_text = (Widget) clientData;
-  int len,n,found;
+  int len,found;
   char location_file_path[MAX_VALUE];
-  char location_db_path[MAX_VALUE];
 
   get_user_base_dir("config/locations.sys", location_file_path,
                     sizeof(location_file_path));
-
-  get_user_base_dir("data/locations_db.dat", location_db_path,
-                    sizeof(location_db_path));
 
 
   temp_ptr = XmTextFieldGetString(my_text);
@@ -372,7 +404,7 @@ void location_add(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callD
   {
     while (!feof(f) && !found)
     {
-      (void)get_line(f,temp,200);
+      (void)get_line(f,temp,sizeof(temp));
       if (!feof(f) && strlen(temp)>8)
       {
         temp_ptr=strtok(temp,"|");  /* get the name */
@@ -397,7 +429,7 @@ void location_add(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callD
     /* delete entire list available */
     XmListDeleteAllItems(location_list);
     len = (int)strlen(name);
-    if (len>0 && len<100)
+    if (len>0 && len<LOCATION_NAME_SIZE)
     {
       fout = fopen(location_file_path,"a");
       if (fout!=NULL)
@@ -418,10 +450,7 @@ void location_add(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callD
     }
 
     /* resort the list and put it back up */
-    n=1;
-    clear_sort_file(location_db_path);
-    jump_sort();
-    sort_list(location_db_path,200,location_list,&n);
+    refresh_location_list();
   }
   else
   {
@@ -439,14 +468,9 @@ void location_add(Widget UNUSED(w), XtPointer clientData, XtPointer UNUSED(callD
 void Jump_location(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
 {
   static Widget  pane, scrollwindow, form, button_ok, button_add, button_delete, button_cancel, locdata, location_name;
-  int n;
   Arg al[50];           /* Arg List */
   unsigned int ac = 0;           /* Arg Count */
   Atom delw;
-  char location_db_path[MAX_VALUE];
-
-  get_user_base_dir("data/locations_db.dat", location_db_path,
-                    sizeof(location_db_path));
 
   if(!location_dialog)
   {
@@ -525,10 +549,7 @@ void Jump_location(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNU
                                          al,
                                          ac);
 
-    n=1;
-    clear_sort_file(location_db_path);
-    jump_sort();
-    sort_list(location_db_path,200,location_list,&n);
+    refresh_location_list();
 
     locdata = XtVaCreateManagedWidget(langcode("JMLPO00003"),
                                       xmLabelWidgetClass,
