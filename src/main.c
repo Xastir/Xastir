@@ -2292,9 +2292,10 @@ void Coordinate_calc_compute(Widget UNUSED(widget), XtPointer UNUSED(clientData)
     // else one or two digits plus one letter.
     int j;
 
-    for (j = 0; j < (i-1); j++)
+    // Skip leading spaces, as the zone is padded with them in our output.
+    for (j = strspn(str_ptr, " "); j < (i-1); j++)
     {
-      if ( (str_ptr[j] < '0') && (str_ptr[j] > '9') )
+      if ( (str_ptr[j] < '0') || (str_ptr[j] > '9') )
       {
         // Not UTM, need either one or two digits first if
         // we have 2 or 3 chars.
