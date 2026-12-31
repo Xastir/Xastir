@@ -23,6 +23,7 @@ XASTIR_SRC = \
     db_gui.c db_gui.h \
     dbfawk.c dbfawk.h \
     dialog_place_utils.c dialog_place_utils.h \
+    font_defaults_utils.c font_defaults_utils.h \
     dlm.c dlm.h \
     encoding.c encoding.h \
     motif_text.c motif_text.h \

@@ -1252,6 +1252,8 @@ MAPFONT008|Map Font Border||
 MAPFONT009|Menu Font||
 MAPFONT010|Station Font||
 MAPFONT011|ATV ID Font||
+MAPFONT012|Default Bitmap Fonts||
+MAPFONT013|Default Antialiased Fonts||
 #
 # Distance/Bearing on status line
 PULDNDB001|Stato Distanza/Puntamento||

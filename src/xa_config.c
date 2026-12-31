@@ -55,6 +55,7 @@
 #include "db_gis.h"
 #include "ambiguity_utils.h"
 #include "cad_objects.h"
+#include "font_defaults_utils.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -1796,11 +1797,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_TINY],
                     sizeof(rotated_label_fontname[FONT_TINY]),
-#ifdef HAVE_CAIRO
-                    "sans:size=8");
-#else
-                    "-adobe-helvetica-medium-r-normal--8-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_TINY, FONT_AA_BUILD));
   }
 
   if (!get_string ("MAPS_LABEL_FONT_SMALL", rotated_label_fontname[FONT_SMALL], sizeof(rotated_label_fontname[FONT_SMALL]))
@@ -1808,11 +1806,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_SMALL],
                     sizeof(rotated_label_fontname[FONT_SMALL]),
-#ifdef HAVE_CAIRO
-                    "sans:size=10");
-#else
-                    "-adobe-helvetica-medium-r-normal--10-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_SMALL, FONT_AA_BUILD));
   }
 
   if (!get_string ("MAPS_LABEL_FONT_MEDIUM", rotated_label_fontname[FONT_MEDIUM], sizeof(rotated_label_fontname[FONT_MEDIUM]))
@@ -1820,11 +1815,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_MEDIUM],
                     sizeof(rotated_label_fontname[FONT_MEDIUM]),
-#ifdef HAVE_CAIRO
-                    "sans:size=12");
-#else
-                    "-adobe-helvetica-medium-r-normal--12-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_MEDIUM, FONT_AA_BUILD));
   }
   // NOTE:  FONT_DEFAULT points to FONT_MEDIUM
 
@@ -1833,11 +1825,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_LARGE],
                     sizeof(rotated_label_fontname[FONT_LARGE]),
-#ifdef HAVE_CAIRO
-                    "sans:size=14");
-#else
-                    "-adobe-helvetica-medium-r-normal--14-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_LARGE, FONT_AA_BUILD));
   }
 
   if (!get_string ("MAPS_LABEL_FONT_HUGE", rotated_label_fontname[FONT_HUGE], sizeof(rotated_label_fontname[FONT_HUGE]))
@@ -1845,11 +1834,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_HUGE],
                     sizeof(rotated_label_fontname[FONT_HUGE]),
-#ifdef HAVE_CAIRO
-                    "sans:size=24");
-#else
-                    "-adobe-helvetica-medium-r-normal--24-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_HUGE, FONT_AA_BUILD));
   }
 
   if (!get_string ("MAPS_LABEL_FONT_BORDER", rotated_label_fontname[FONT_BORDER], sizeof(rotated_label_fontname[FONT_BORDER]))
@@ -1857,11 +1843,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_BORDER],
                     sizeof(rotated_label_fontname[FONT_BORDER]),
-#ifdef HAVE_CAIRO
-                    "sans:size=14");
-#else
-                    "-adobe-helvetica-medium-r-normal--14-*-*-*-*-*-iso8859-1");
-#endif
+                    "%s",
+                    default_font_name(FONT_BORDER, FONT_AA_BUILD));
   }
 
   if (!get_string ("SYSTEM_FIXED_FONT", rotated_label_fontname[FONT_SYSTEM], sizeof(rotated_label_fontname[FONT_SYSTEM]))
@@ -1869,10 +1852,10 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_SYSTEM],
                     sizeof(rotated_label_fontname[FONT_SYSTEM]),
-                    "fixed");
-    // NOTE:  This same default font is hard-coded into
-    // main.c, to be used for the case when the user enters
-    // an invalid font (so the program won't crash).
+                    "%s",
+                    default_font_name(FONT_SYSTEM, FONT_AA_BUILD));
+    // NOTE:  main.c falls back to "fixed" if this font
+    // can't be used (so the program won't crash).
   }
 
   if (!get_string ("STATION_FONT", rotated_label_fontname[FONT_STATION], sizeof(rotated_label_fontname[FONT_STATION]))
@@ -1880,10 +1863,10 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_STATION],
                     sizeof(rotated_label_fontname[FONT_STATION]),
-                    "fixed");
-    // NOTE:  This same default font is hard-coded into
-    // main.c, to be used for the case when the user enters
-    // an invalid font (so the program won't crash).
+                    "%s",
+                    default_font_name(FONT_STATION, FONT_AA_BUILD));
+    // NOTE:  main.c falls back to "fixed" if this font
+    // can't be used (so the program won't crash).
   }
 
   if (!get_string ("ATV_ID_FONT", rotated_label_fontname[FONT_ATV_ID], sizeof(rotated_label_fontname[FONT_ATV_ID]))
@@ -1891,7 +1874,8 @@ void load_data_or_default(void)
   {
     xastir_snprintf(rotated_label_fontname[FONT_ATV_ID],
                     sizeof(rotated_label_fontname[FONT_ATV_ID]),
-                    "-*-helvetica-*-*-*-*-*-240-*-*-*-*-*-*");
+                    "%s",
+                    default_font_name(FONT_ATV_ID, FONT_AA_BUILD));
   }
 
 

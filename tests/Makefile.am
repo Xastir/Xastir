@@ -4,7 +4,7 @@
 TESTSUITE = $(srcdir)/testsuite
 AUTOTEST = $(AUTOM4TE) --language=autotest
 
-TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at string_assembly_tests.at motif_text_tests.at
+TESTSUITE_AT = testsuite.at interface_helpers_tests.at interface_encoders_tests.at output_my_aprs_data_tests.at output_my_data_tests.at db_tests.at object_utils_tests.at util_tests.at objects_tests.at log_utils_tests.at cad_objects_tests.at alert_tests.at dialog_place_tests.at string_assembly_tests.at motif_text_tests.at font_defaults_tests.at
 
 if HAVE_NOMINATIM
 TESTSUITE_AT += nominatim_tests.at
@@ -13,7 +13,7 @@ endif
 EXTRA_DIST = $(TESTSUITE_AT) $(TESTSUITE) package.m4 atlocal.in nominatim_tests.at
 
 # Test programs
-check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place test_string_assembly test_motif_text
+check_PROGRAMS = test_interface_encoders test_interface_helpers test_output_my_aprs_data test_output_my_data test_db test_object_utils test_util test_objects test_log_utils test_cad_objects test_alert test_dialog_place test_string_assembly test_motif_text test_font_defaults
 
 # Conditionally add nominatim test program
 if HAVE_NOMINATIM
@@ -83,6 +83,10 @@ test_string_assembly_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src 
 # Only the parts of motif_text.c that need no X server are tested.
 test_motif_text_SOURCES = test_motif_text.c $(top_srcdir)/src/motif_text.c $(top_srcdir)/src/encoding.c
 test_motif_text_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
+
+# font_defaults_utils.c is a lookup table (no X server, no stubs needed).
+test_font_defaults_SOURCES = test_font_defaults.c $(top_srcdir)/src/font_defaults_utils.c
+test_font_defaults_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 test_alert_SOURCES = test_alert.c test_alert_stubs.c $(top_srcdir)/src/alert.c \
       $(top_srcdir)/src/hashtable.c $(top_srcdir)/src/hashtable_itr.c $(top_srcdir)/src/util.c \

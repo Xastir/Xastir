@@ -1,0 +1,28 @@
+# Autotest tests for font_defaults_utils.c
+# The default font sets used for new configurations and the Fonts dialog.
+
+AT_BANNER([Default fonts])
+
+AT_SETUP([font_defaults: bitmap set is the original core X fonts])
+AT_KEYWORDS([font_defaults])
+AT_CHECK(["$abs_top_builddir/tests/test_font_defaults" bitmap], [0], [PASS: font_defaults: bitmap set is the original core X fonts
+])
+AT_CLEANUP
+
+AT_SETUP([font_defaults: antialiased set covers all but the ATV ID])
+AT_KEYWORDS([font_defaults])
+AT_CHECK(["$abs_top_builddir/tests/test_font_defaults" antialiased], [0], [PASS: font_defaults: antialiased set covers all but the ATV ID
+])
+AT_CLEANUP
+
+AT_SETUP([font_defaults: map and menu fonts are independent])
+AT_KEYWORDS([font_defaults])
+AT_CHECK(["$abs_top_builddir/tests/test_font_defaults" partial], [0], [PASS: font_defaults: map and menu fonts are independent
+])
+AT_CLEANUP
+
+AT_SETUP([font_defaults: unknown font gives fixed])
+AT_KEYWORDS([font_defaults])
+AT_CHECK(["$abs_top_builddir/tests/test_font_defaults" out_of_range], [0], [PASS: font_defaults: unknown font gives fixed
+])
+AT_CLEANUP

@@ -143,6 +143,7 @@ char *xastir_version=VERSION;
 #include "log_utils.h"
 #include "cad_objects.h"
 #include "dialog_place_utils.h"
+#include "font_defaults_utils.h"
 
 #include "map_OSM.h"
 
@@ -4752,6 +4753,19 @@ void Gamma_adjust(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUS
 
 void Load_station_font(void)
 {
+  const char *fontname = rotated_label_fontname[FONT_STATION];
+#ifdef HAVE_CAIRO
+  char family[100];
+  int size;
+
+  // Cairo draws the station text, so an antialiased font is fine there.
+  // The GC still needs a core X font.
+  if (xastir_parse_xft_font_spec(fontname, family, sizeof(family), &size))
+  {
+    fontname = "fixed";
+  }
+#endif  // HAVE_CAIRO
+
   // Assign a font (or a different font) to the GC
 
   // Free any old font first.  If we fail to assign a new font in
@@ -4763,7 +4777,7 @@ void Load_station_font(void)
   }
 
   // Load the new font from the FONT_STATION string
-  station_font = (XFontStruct *)XLoadQueryFont(XtDisplay(da), rotated_label_fontname[FONT_STATION]);
+  station_font = (XFontStruct *)XLoadQueryFont(XtDisplay(da), fontname);
 
   if (station_font == NULL)      // Couldn't get the font!!!
   {
@@ -4965,10 +4979,27 @@ void Map_font_change_data(Widget UNUSED(widget), XtPointer clientData, XtPointer
 
 
 
+// Fill in the font dialog with a default set of fonts.  They take effect
+// when the user presses OK, the same as if they had been typed in.
+static void Map_font_set_defaults(Widget UNUSED(widget), XtPointer clientData, XtPointer UNUSED(callData) )
+{
+  int aa_parts = XTPOINTER_TO_INT(clientData);
+  int i;
+
+  for (i = 0; i < FONT_MAX; i++)
+  {
+    XmTextSetString(map_font_text[i], default_font_name(i, aa_parts));
+  }
+}
+
+
+
+
+
 void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(callData) )
 {
   static Widget  pane, scrollwindow, my_form, fontname[FONT_MAX], button_ok,
-         button_cancel,button_xfontsel[FONT_MAX];
+         button_cancel,button_xfontsel[FONT_MAX],button_bitmap,button_antialiased;
   Atom delw;
   int i;
   Arg al[50];                 /* Arg List */
@@ -5161,10 +5192,46 @@ void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(c
                     INT_TO_XTPOINTER(i) );
 
     }
+    // Buttons to reset all of the fonts to a default set
+    button_bitmap = XtVaCreateManagedWidget(langcode("MAPFONT012"),
+                                            xmPushButtonGadgetClass, my_form,
+                                            XmNtopAttachment,        XmATTACH_WIDGET,
+                                            XmNtopWidget,            map_font_text[FONT_MAX-1],
+                                            XmNtopOffset,            10,
+                                            XmNbottomAttachment,     XmATTACH_NONE,
+                                            XmNleftAttachment,       XmATTACH_POSITION,
+                                            XmNleftPosition,         1,
+                                            XmNrightAttachment,      XmATTACH_POSITION,
+                                            XmNrightPosition,        2,
+                                            XmNnavigationType,       XmTAB_GROUP,
+                                            MY_FOREGROUND_COLOR,
+                                            MY_BACKGROUND_COLOR,
+                                            XmNfontList, fontlist1,
+                                            NULL);
+
+    button_antialiased = XtVaCreateManagedWidget(langcode("MAPFONT013"),
+                                                 xmPushButtonGadgetClass, my_form,
+                                                 XmNtopAttachment,        XmATTACH_WIDGET,
+                                                 XmNtopWidget,            map_font_text[FONT_MAX-1],
+                                                 XmNtopOffset,            10,
+                                                 XmNbottomAttachment,     XmATTACH_NONE,
+                                                 XmNleftAttachment,       XmATTACH_POSITION,
+                                                 XmNleftPosition,         2,
+                                                 XmNrightAttachment,      XmATTACH_POSITION,
+                                                 XmNrightPosition,        3,
+                                                 XmNnavigationType,       XmTAB_GROUP,
+                                                 MY_FOREGROUND_COLOR,
+                                                 MY_BACKGROUND_COLOR,
+                                                 XmNfontList, fontlist1,
+                                                 NULL);
+
+    // Any font the build can't antialias gets its bitmap default
+    XtSetSensitive(button_antialiased, FONT_AA_BUILD != FONT_AA_NONE);
+
     button_ok = XtVaCreateManagedWidget(langcode("UNIOP00001"),
                                         xmPushButtonGadgetClass, my_form,
                                         XmNtopAttachment,        XmATTACH_WIDGET,
-                                        XmNtopWidget,            map_font_text[FONT_MAX-1],
+                                        XmNtopWidget,            button_bitmap,
                                         XmNtopOffset,            10,
                                         XmNbottomAttachment,     XmATTACH_FORM,
                                         XmNbottomOffset,         5,
@@ -5181,7 +5248,7 @@ void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(c
     button_cancel = XtVaCreateManagedWidget(langcode("UNIOP00002"),
                                             xmPushButtonGadgetClass, my_form,
                                             XmNtopAttachment,        XmATTACH_WIDGET,
-                                            XmNtopWidget,            map_font_text[FONT_MAX-1],
+                                            XmNtopWidget,            button_bitmap,
                                             XmNtopOffset,            10,
                                             XmNbottomAttachment,     XmATTACH_FORM,
                                             XmNbottomOffset,         5,
@@ -5200,6 +5267,10 @@ void Map_font(Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer UNUSED(c
                   XmNactivateCallback, Map_font_change_data,   map_font_dialog);
     XtAddCallback(button_cancel,
                   XmNactivateCallback, Map_font_destroy_shell, map_font_dialog);
+    XtAddCallback(button_bitmap,
+                  XmNactivateCallback, Map_font_set_defaults, INT_TO_XTPOINTER(FONT_AA_NONE));
+    XtAddCallback(button_antialiased,
+                  XmNactivateCallback, Map_font_set_defaults, INT_TO_XTPOINTER(FONT_AA_BUILD));
 
     pos_dialog(map_font_dialog);
 
@@ -5858,7 +5929,19 @@ void create_appshell( Display *display, char * UNUSED(app_name), int UNUSED(app_
 
   if (fontlist1 == NULL)
   {
-    font1 = XLoadQueryFont(display, rotated_label_fontname[FONT_SYSTEM]);
+    const char *fontname = rotated_label_fontname[FONT_SYSTEM];
+    char family[100];
+    int size;
+
+    // An antialiased font that can't be used here is no reason for a popup
+    // at every startup.
+    if (xastir_parse_xft_font_spec(fontname, family, sizeof(family), &size))
+    {
+      fprintf(stderr,"Can't use antialiased system font %s, using \"fixed\" instead.\n", fontname);
+      fontname = "fixed";
+    }
+
+    font1 = XLoadQueryFont(display, fontname);
 
     if (font1 == NULL)      // Couldn't get the font!!!
     {

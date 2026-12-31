@@ -1247,6 +1247,8 @@ MAPFONT008|Borde de fuente de mapa||
 MAPFONT009|Fuente de menú||
 MAPFONT010|Fuente de estación||
 MAPFONT011|Fuente de ID ATV||
+MAPFONT012|Fuentes de mapa de bits predeterminadas||
+MAPFONT013|Fuentes suavizadas predeterminadas||
 #
 # Distancia/Orientación en línea de estado
 PULDNDB001|Estado de Distancia/Orientación||

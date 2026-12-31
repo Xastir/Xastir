@@ -146,7 +146,7 @@ XmFontList xastir_xft_fontlist(Widget w, const char *spec)
 
   if (!xastir_motif_text_enable_utf8())
   {
-    fprintf(stderr, "No UTF-8 locale found, can't use antialiased system font %s\n", spec);
+    fprintf(stderr, "No UTF-8 locale found.\n");
     return NULL;
   }
 

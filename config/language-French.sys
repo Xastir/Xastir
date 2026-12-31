@@ -1263,6 +1263,8 @@ MAPFONT008|Police de caratère des cartes Border||
 MAPFONT009|Police de caratère des menus||
 MAPFONT010|Police de caratère des Stations||
 MAPFONT011|Police de caratère de l'ID ATV||
+MAPFONT012|Polices bitmap par défaut||
+MAPFONT013|Polices lissées par défaut||
 #
 #
 #

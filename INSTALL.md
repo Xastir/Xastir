@@ -89,10 +89,14 @@ these packages for which both are available.
 
 Motif 2.3 and later can also draw antialiased text in menus and dialogs,
 if it was built with Xft support.  Configure detects this, and
-`--without-motif-xft` turns it off.  To use it, set the Menu Font in
-Map->Configure->Fonts to a font family and point size such as
-`DejaVu Sans:size=9`, then restart Xastir.  The default font, `fixed`,
-is not antialiased.
+`--without-motif-xft` turns it off.  No extra fonts need to be installed.
+
+New Xastir configurations use antialiased fonts wherever the build supports
+them.  An existing configuration keeps its fonts.  To change them, go to
+File->Configure->Fonts and press "Default Antialiased Fonts" or "Default
+Bitmap Fonts", then OK.  You can also type in a font family and size such
+as `DejaVu Sans:size=9`.  Restart Xastir for a new Menu Font to take effect.
+If an antialiased Menu Font can't be used, Xastir uses `fixed` instead.
 
 In some cases, there are alternatives that can provide the same
 features:

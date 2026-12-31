@@ -1268,6 +1268,8 @@ MAPFONT008|Map Font Border||
 MAPFONT009|Menu Font||
 MAPFONT010|Station Font||
 MAPFONT011|ATV Font ID||
+MAPFONT012|Default Bitmap Fonts||
+MAPFONT013|Default Antialiased Fonts||
 #
 #
 #

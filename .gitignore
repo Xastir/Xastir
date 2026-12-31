@@ -75,9 +75,11 @@ tests/test_alert
 tests/test_cad_objects
 tests/test_db
 tests/test_dialog_place
+tests/test_font_defaults
 tests/test_interface_encoders
 tests/test_interface_helpers
 tests/test_log_utils
+tests/test_motif_text
 tests/test_nominatim
 tests/test_object_utils
 tests/test_objects

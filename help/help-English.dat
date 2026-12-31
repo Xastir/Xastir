@@ -932,7 +932,11 @@ Configure menu:
   option.
 
   Map labels font
-  This allows you to set the font style and size used for map labels.
+  This allows you to set the font style and size used for map labels, station
+  text, and menus. It is under File->Configure->Fonts. The "Default Bitmap
+  Fonts" and "Default Antialiased Fonts" buttons fill in a complete set of
+  fonts, which you can then edit. Press OK to use them. A new Menu Font takes
+  effect the next time you start Xastir.
 
   Station Text Style
   Controls which font and style to use for station text and others.
