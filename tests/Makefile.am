@@ -20,7 +20,8 @@ if HAVE_NOMINATIM
 check_PROGRAMS += test_nominatim
 endif
 
-test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
+test_db_SOURCES = test_db.c test_db_stubs.c $(top_srcdir)/src/db.c \
+      $(top_srcdir)/src/encoding.c $(top_srcdir)/src/string_assembly_utils.c
 test_db_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 #test_db_LDADD = -L$(top_builddir)/src/rtree -lrtree
 
@@ -64,7 +65,10 @@ test_output_my_data_LDADD = $(INTERFACE_TEST_LDADD)
 test_util_SOURCES = test_util.c test_util_stubs.c $(top_srcdir)/src/util.c $(top_srcdir)/src/path_utils.c
 test_util_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
-test_objects_SOURCES = test_objects.c test_objects_stubs.c $(top_srcdir)/src/objects.c $(top_srcdir)/src/util.c $(top_srcdir)/src/object_utils.c $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c
+test_objects_SOURCES = test_objects.c test_objects_stubs.c $(top_srcdir)/src/objects.c \
+      $(top_srcdir)/src/util.c $(top_srcdir)/src/object_utils.c \
+      $(top_srcdir)/src/db.c $(top_srcdir)/src/encoding.c \
+      $(top_srcdir)/src/string_assembly_utils.c
 test_objects_CPPFLAGS = $(CPPFLAGS) -I$(top_srcdir) -I$(top_srcdir)/src -I$(top_builddir)
 
 # test_location_gui.c includes the real location_gui.c.  The rest is what

@@ -69,6 +69,7 @@
 #include "main.h"
 #include "color.h"
 #include "xa_config.h"
+#include "string_assembly_utils.h"
 
 #include "map_cache.h"
 
@@ -1178,25 +1179,46 @@ void draw_OSM_tiles (Widget w,
   {
     if (tileCacheDir[0] == '/')
     {
-      xastir_snprintf(tileRootDir, sizeof(tileRootDir),
-                      "%s", tileCacheDir);
+      if (!xastir_copy_string_checked(tileRootDir, sizeof(tileRootDir),
+                                      tileCacheDir))
+      {
+        fprintf(stderr, "OSM tile cache path is too long\n");
+        return;
+      }
     }
     else
     {
-      xastir_snprintf(tileRootDir, sizeof(tileRootDir),
-                      "%s", get_user_base_dir(tileCacheDir, temp_file_path, sizeof(temp_file_path)));
+      if (!xastir_copy_string_checked(
+              tileRootDir, sizeof(tileRootDir),
+              get_user_base_dir(tileCacheDir, temp_file_path,
+                                sizeof(temp_file_path))))
+      {
+        fprintf(stderr, "OSM tile cache path is too long\n");
+        return;
+      }
     }
   }
   else
   {
-    xastir_snprintf(tileRootDir, sizeof(tileRootDir),
-                    "%s", get_user_base_dir("OSMtiles", temp_file_path, sizeof(temp_file_path)));
+    if (!xastir_copy_string_checked(
+            tileRootDir, sizeof(tileRootDir),
+            get_user_base_dir("OSMtiles", temp_file_path,
+                              sizeof(temp_file_path))))
+    {
+      fprintf(stderr, "OSM tile cache path is too long\n");
+      return;
+    }
   }
 
   if (mapName[0] != '\0')
   {
-    xastir_snprintf(tmpString, sizeof(tmpString), "/%s", mapName);
-    strncat(tileRootDir, tmpString, sizeof(tileRootDir) - 1 - strlen(tileRootDir));
+    if (!xastir_append_string_checked(tileRootDir, sizeof(tileRootDir), "/") ||
+        !xastir_append_string_checked(tileRootDir, sizeof(tileRootDir),
+                                      mapName))
+    {
+      fprintf(stderr, "OSM tile cache path is too long\n");
+      return;
+    }
   }
 
   if (server_url[0] != '\0')

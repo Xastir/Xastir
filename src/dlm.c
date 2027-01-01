@@ -31,6 +31,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <ctype.h>
@@ -45,6 +46,7 @@
 #include "globals.h"
 #include "main.h"
 #include "mutex_utils.h"
+#include "string_assembly_utils.h"
 
 #include "dlm.h"
 
@@ -1060,10 +1062,20 @@ void DLM_queue_file(
     xastir_snprintf(tile->desc, sizeof(tile->desc), "File:...%s", p+3);
   }
 
-  xastir_snprintf(tile->fileName, sizeof(tile->fileName), "%s.part", filename);
+  if (!xastir_copy_string_checked(tile->fileName, sizeof(tile->fileName),
+                                  filename) ||
+      !xastir_append_string_checked(tile->fileName, sizeof(tile->fileName),
+                                    ".part"))
+  {
+    fprintf(stderr, "DLM: file name is too long; file not queued: %s\n",
+            filename);
+    DLM_queue_entry_free(tile);
+    return;
+  }
   tile->tempName = strdup(tile->fileName);
 
-  strncpy(tile->fileName, filename, sizeof(tile->fileName));
+  // The preceding checked assembly proves that filename fits in fileName.
+  memcpy(tile->fileName, filename, strlen(filename) + 1);
 
   // if we have the file and it's < expiry seconds old or expiry<0, don't queue it
   if ((expiry!=0) && stat(tile->fileName, &sb) != -1)
