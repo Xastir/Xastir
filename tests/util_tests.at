@@ -257,3 +257,9 @@ AT_KEYWORDS([util check_unproto_path])
 AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_empty_later_entry], [0], [PASS: check_unproto_path: empty later entry
 ])
 AT_CLEANUP
+
+AT_SETUP([calc_distance_course: respects course_deg_length])
+AT_KEYWORDS([util calc_distance_course overflow])
+AT_CHECK(["$abs_top_builddir/tests/test_util" calc_distance_course_respects_length], [0], [PASS: calc_distance_course respects course_deg_length
+])
+AT_CLEANUP

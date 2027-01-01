@@ -815,6 +815,39 @@ int test_check_unproto_path_empty_later_entry(void)
   TEST_PASS("check_unproto_path: empty later entry");
 }
 
+/* calc_distance_course() writes the bearing into course_deg with
+ * xastir_snprintf(course_deg, course_deg_length, "%.1f", ...).  It must never
+ * write past course_deg_length.  This is the contract distance_from_my_station()
+ * relies on: its old code passed sizeof() on a pointer (8) instead of the real
+ * buffer size, so a 3-digit bearing ("100.0", 6 bytes) overflowed a char[5] by
+ * one byte.  Here we confirm a correctly sized buffer holds the full bearing and
+ * a too-small length is honored rather than overrun. */
+int test_calc_distance_course_respects_length(void)
+{
+  long lat1 = convert_lat_s2l("4000.00N");
+  long lon1 = convert_lon_s2l("10000.00W");
+  long lat2 = convert_lat_s2l("3000.00N");   // south-east of point 1
+  long lon2 = convert_lon_s2l("08000.00W");  // -> a three-digit bearing
+
+  struct { char course[10]; char guard; } big;
+  struct { char course[5];  char guard; } small;
+
+  big.guard = 0x7f;
+  small.guard = 0x7f;
+
+  // Correctly sized buffer: full "%.1f" bearing, no overflow.
+  calc_distance_course(lat1, lon1, lat2, lon2, big.course, sizeof(big.course));
+  TEST_ASSERT(big.guard == 0x7f, "must not write past a 10-byte course buffer");
+  TEST_ASSERT(strlen(big.course) >= 5, "a 3-digit bearing like 1XX.X should fit in full");
+
+  // Undersized buffer: the length is honored (truncated), never overrun.
+  calc_distance_course(lat1, lon1, lat2, lon2, small.course, sizeof(small.course));
+  TEST_ASSERT(small.guard == 0x7f, "must not write past a 5-byte course buffer");
+  TEST_ASSERT(small.course[4] == '\0', "string stays NUL-terminated within 5 bytes");
+
+  TEST_PASS("calc_distance_course respects course_deg_length");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -865,6 +898,7 @@ int main(int argc, char *argv[])
     {"check_unproto_path_empty",test_check_unproto_path_empty},
     {"check_unproto_path_empty_first_entry",test_check_unproto_path_empty_first_entry},
     {"check_unproto_path_empty_later_entry",test_check_unproto_path_empty_later_entry},
+    {"calc_distance_course_respects_length",test_calc_distance_course_respects_length},
     {NULL,NULL}
   };
 

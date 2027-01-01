@@ -2742,7 +2742,7 @@ double calc_distance(long lat1, long lon1, long lat2, long lon2)
  *          course_deg (string)
  *
  */
-double calc_distance_course(long lat1, long lon1, long lat2, long lon2, char *course_deg, int course_deg_length)
+double calc_distance_course(long lat1, long lon1, long lat2, long lon2, char *course_deg, size_t course_deg_length)
 {
   double ret;
   double r_lat1, r_lat2;
@@ -2843,7 +2843,7 @@ double calc_distance_course(long lat1, long lon1, long lat2, long lon2, char *co
 // station hasn't sent out a posit yet.
 //*****************************************************************
 
-double distance_from_my_station(char *call_sign, char *course_deg, int english_units)
+double distance_from_my_station(char *call_sign, char *course_deg, size_t course_deg_length, int english_units)
 {
   DataRow *p_station;
   double distance;
@@ -2869,7 +2869,7 @@ double distance_from_my_station(char *call_sign, char *course_deg, int english_u
                                           p_station->coord_lat,
                                           p_station->coord_lon,
                                           course_deg,
-                                          sizeof(course_deg));
+                                          course_deg_length);
 
       if (english_units)
       {

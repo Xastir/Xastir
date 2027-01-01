@@ -13641,7 +13641,7 @@ void UpdateTime( XtPointer clientData, XtIntervalId UNUSED(id) )
 // Check the rest of the ports for incoming data.  Process up to
 // 1000 packets here in a loop.
 
-        data_length = pop_incoming_data(data_string, &data_port);
+        data_length = pop_incoming_data(data_string, sizeof(data_string), &data_port);
 
         if (data_length != 0)
         {

@@ -1445,7 +1445,7 @@ time_t msg_data_add(char *call_sign, char *from_call, char *data,
     m_fill.heard_via_tnc = (from == 'T') ? VIA_TNC : NOT_VIA_TNC;
   }
 
-  distance = (int)(distance_from_my_station(from_call,temp,english_units)
+  distance = (int)(distance_from_my_station(from_call,temp,sizeof(temp),english_units)
                    + 0.9999);
 
   if (distance != 0)      // Have a posit from the sending station
@@ -12581,11 +12581,11 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
         if (emergency_distance_check)
         {
           double distance;
-          char course_deg[5];
+          char course_deg[10];
 
 
           distance = distance_from_my_station(call_sign, course_deg,
-                                              english_units);
+                                              sizeof(course_deg), english_units);
 
           // Because of the distance check we have to receive a valid position
           // from the station BEFORE we process the EMERGENCY portion and
@@ -16550,14 +16550,14 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
       {
 
         double distance;    // miles or km
-        char course_deg[5];
+        char course_deg[10];
 
         // EMERGENCY
         if (emergency_distance_check)
         {
 
           distance = distance_from_my_station(call_sign, course_deg,
-                                              english_units);
+                                              sizeof(course_deg), english_units);
 
           // Because of the distance check we have to receive a valid position
           // from the station BEFORE we process the EMERGENCY portion and
@@ -17127,7 +17127,7 @@ double calc_aloha_distance(void)
               aloha_array[num_aloha_entries].is_home =
                 aloha_array[num_aloha_entries].is_wx = (char) FALSE;
         aloha_array[num_aloha_entries].distance =
-          distance_from_my_station(p_station->call_sign,temp, english_units);
+          distance_from_my_station(p_station->call_sign,temp, sizeof(temp), english_units);
 
         if ( p_station->newest_trackpoint != NULL
              && strlen(p_station->speed) > 0)

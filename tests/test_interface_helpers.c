@@ -583,6 +583,76 @@ static int test_my_posit_info_wx_reads(void)
   TEST_PASS("build_my_posit_info: only weather types read the weather data");
 }
 
+/* pop_incoming_data() copies a queued record into a MAX_LINE_SIZE caller
+ * buffer and appends a NUL terminator.  A full-length record (up to
+ * MAX_LINE_SIZE bytes) must not push that terminator past the end of the
+ * buffer, and the terminator must land at the end of the data, not one byte
+ * beyond it. */
+static int test_pop_incoming_data_no_overflow(void)
+{
+  unsigned char src[MAX_LINE_SIZE];
+  struct
+  {
+    unsigned char buf[MAX_LINE_SIZE];
+    unsigned char guard;
+  } s;
+  int port_out = -1;
+  int len;
+  int i;
+
+  for (i = 0; i < MAX_LINE_SIZE; i++)
+  {
+    src[i] = 'A';
+  }
+  s.guard = 0x7f;
+
+  /* Queue a record that fills the queue's data[] completely, then pop it. */
+  push_incoming_data(src, MAX_LINE_SIZE, 3);
+  len = pop_incoming_data(s.buf, sizeof(s.buf), &port_out);
+
+  TEST_ASSERT(s.guard == 0x7f,
+              "pop_incoming_data must not write past the caller buffer");
+  H_ASSERT_INT(MAX_LINE_SIZE - 1, len,
+               "length is clamped to leave room for the terminator");
+  TEST_ASSERT(s.buf[len] == '\0',
+              "string is NUL-terminated at the end of the data");
+  TEST_PASS("pop_incoming_data bounds a full-length record");
+}
+
+/* pop_incoming_data() must honor the caller's buffer size, not assume
+ * MAX_LINE_SIZE.  When the caller supplies a buffer smaller than the queued
+ * record, the copy and terminator must stay within that smaller buffer. */
+static int test_pop_incoming_data_small_buffer(void)
+{
+  unsigned char src[MAX_LINE_SIZE];
+  struct
+  {
+    unsigned char buf[64];
+    unsigned char guard;
+  } s;
+  int port_out = -1;
+  int len;
+  int i;
+
+  for (i = 0; i < MAX_LINE_SIZE; i++)
+  {
+    src[i] = 'A';
+  }
+  s.guard = 0x7f;
+
+  /* Queue a full-length record, then pop it into a 64-byte buffer. */
+  push_incoming_data(src, MAX_LINE_SIZE, 3);
+  len = pop_incoming_data(s.buf, sizeof(s.buf), &port_out);
+
+  TEST_ASSERT(s.guard == 0x7f,
+              "pop_incoming_data must not write past a smaller caller buffer");
+  H_ASSERT_INT((int)sizeof(s.buf) - 1, len,
+               "length is clamped to the caller's buffer, not MAX_LINE_SIZE");
+  TEST_ASSERT(s.buf[len] == '\0',
+              "string is NUL-terminated within the smaller buffer");
+  TEST_PASS("pop_incoming_data honors a smaller caller buffer");
+}
+
 int main(int argc, char *argv[])
 {
   static const h_test_t tests[] =
@@ -615,6 +685,8 @@ int main(int argc, char *argv[])
     {"timestamp_prefix", test_timestamp_prefix},
     {"my_posit_info_extensions_by_type", test_my_posit_info_extensions_by_type},
     {"my_posit_info_wx_reads", test_my_posit_info_wx_reads},
+    {"pop_incoming_data_no_overflow", test_pop_incoming_data_no_overflow},
+    {"pop_incoming_data_small_buffer", test_pop_incoming_data_small_buffer},
     {NULL, NULL}
   };
 
