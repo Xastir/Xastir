@@ -947,10 +947,12 @@ void display_station(Widget w, DataRow *p_station, int single)
   }
 
 
-  // Draw wind barb if selected and we have wind, but not a severe
-  // storm (wind barbs just confuse the matter).
+  // Draw wind barb if selected and we have wind with a known
+  // direction, but not a severe storm (wind barbs just confuse the
+  // matter).
   if (Display_.weather && Display_.wind_barb
       && weather != NULL && atoi(weather->wx_speed) >= 5
+      && weather->wx_course[0] != '\0'
       && !weather->wx_storm
       && !wx_ghost )
   {

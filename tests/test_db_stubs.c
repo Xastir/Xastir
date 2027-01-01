@@ -98,7 +98,6 @@ STUB_IMPL(fill_in_new_alert_entries)
 STUB_IMPL(get_iso_datetime)
 STUB_IMPL(get_send_message_path)
 STUB_IMPL(get_tactical_from_hash)
-STUB_IMPL(get_time)
 STUB_IMPL(get_timestamp)
 STUB_IMPL(get_user_base_dir)
 STUB_IMPL(get_w3cdtf_datetime)
@@ -124,13 +123,24 @@ STUB_IMPL(remove_trailing_asterisk)
 STUB_IMPL(remove_trailing_spaces)
 STUB_IMPL(SayText)
 STUB_IMPL(spell_it_out)
-STUB_IMPL(sec_now)
 STUB_IMPL(send_ax25_frame)
 STUB_IMPL(stations_types)
 STUB_IMPL(output_igate_net)
 STUB_IMPL(output_igate_rf)
 STUB_IMPL(output_message)
 STUB_IMPL(output_nws_igate_rf)
+
+/* extract_weather() stamps the weather record with these */
+char *get_time(char *time_here)
+{
+    time_here[0] = '\0';
+    return time_here;
+}
+
+time_t sec_now(void)
+{
+    return 0;
+}
 
 /* Functions we actually need - not stubs */
 void substr(char *dest, char *src, int size)

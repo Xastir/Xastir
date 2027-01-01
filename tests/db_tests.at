@@ -295,3 +295,42 @@ AT_KEYWORDS([db extract_omnidf])
 AT_CHECK(["$abs_top_builddir/tests/test_db" extract_omnidf_nondigit_gain], [0], [PASS: extract_omnidf rejects a non-digit gain
 ])
 AT_CLEANUP
+
+# extract_weather() tests
+AT_BANNER([extract_weather() Function Tests])
+
+AT_SETUP([extract_weather: calm wind])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_calm_wind], [0], [PASS: extract_weather keeps the speed of a calm wind
+])
+AT_CLEANUP
+
+AT_SETUP([extract_weather: speed without a direction])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_unknown_direction], [0], [PASS: extract_weather keeps the speed without a direction
+])
+AT_CLEANUP
+
+AT_SETUP([extract_weather: calm wind and snowfall])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_calm_wind_snow], [0], [PASS: extract_weather does not take snowfall for wind
+])
+AT_CLEANUP
+
+AT_SETUP([extract_weather: missing wind])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_no_wind_data], [0], [PASS: extract_weather leaves missing wind empty
+])
+AT_CLEANUP
+
+AT_SETUP([extract_weather: c and s fields])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_course_speed_fields], [0], [PASS: extract_weather reads the c and s fields
+])
+AT_CLEANUP
+
+AT_SETUP([extract_weather: c and s fields after 000/000])
+AT_KEYWORDS([db extract_weather])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_weather_parked_station], [0], [PASS: extract_weather prefers the c and s fields to 000/000
+])
+AT_CLEANUP

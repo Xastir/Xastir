@@ -34,10 +34,12 @@
 
 #include "tests/test_framework.h"
 #include "interface.h"
+#include "database.h"
 
 /* Forward declarations of functions under test */
 void pad_callsign(char *callsignout, char *callsignin);
 int extract_speed_course(char *info, char *speed, char *course);
+int extract_weather(DataRow *p_station, char *data, int compr);
 int extract_signpost(char *info, char *signpost);
 int extract_omnidf(char *info, char *phgd);
 int decode_ax25_line(char *line, char from, int port, int dbadd);
@@ -734,6 +736,104 @@ int test_extract_omnidf_nondigit_gain(void)
     TEST_PASS("extract_omnidf rejects a non-digit gain");
 }
 
+/* Test cases for extract_weather() wind fields.
+ *
+ * A weather report starts with the wind as "ddd/sss" in degrees and knots.
+ * A direction of 000 is used for calm wind or an unknown direction, and the
+ * speed next to it is still valid.
+ */
+
+static WeatherRow *decode_weather(DataRow *station, const char *report)
+{
+    char data[100];
+
+    memset(station, 0, sizeof(*station));
+    snprintf(data, sizeof(data), "%s", report);
+
+    return extract_weather(station, data, 0) ? station->weather_data : NULL;
+}
+
+int test_extract_weather_calm_wind(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, "000/000g001t045r000p000P000h92b10123");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("000", weather->wx_speed, "Calm wind should have a speed of zero");
+    TEST_ASSERT_STR_EQ("", weather->wx_course, "Calm wind should have no direction");
+    TEST_ASSERT_STR_EQ("001", weather->wx_gust, "Gust should be extracted");
+    TEST_ASSERT_STR_EQ("045", weather->wx_temp, "Temperature should be extracted");
+    free(weather);
+
+    TEST_PASS("extract_weather keeps the speed of a calm wind");
+}
+
+int test_extract_weather_unknown_direction(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, "000/010g015t045r000p000P000h92b10123");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("012", weather->wx_speed, "10 knots should be 12 mph");
+    TEST_ASSERT_STR_EQ("", weather->wx_course, "Direction should be unknown");
+    free(weather);
+
+    TEST_PASS("extract_weather keeps the speed without a direction");
+}
+
+int test_extract_weather_calm_wind_snow(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, "000/000g001t028r000p000P000h92b10123s004");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("000", weather->wx_speed, "Snowfall should not be used as wind speed");
+    TEST_ASSERT_STR_EQ("004", weather->wx_snow, "Snowfall should be extracted");
+    free(weather);
+
+    TEST_PASS("extract_weather does not take snowfall for wind");
+}
+
+int test_extract_weather_no_wind_data(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, ".../...g...t045r000p000P000h92b10123");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("", weather->wx_speed, "Missing wind should have no speed");
+    TEST_ASSERT_STR_EQ("", weather->wx_course, "Missing wind should have no direction");
+    TEST_ASSERT_STR_EQ("045", weather->wx_temp, "Temperature should be extracted");
+    free(weather);
+
+    TEST_PASS("extract_weather leaves missing wind empty");
+}
+
+int test_extract_weather_course_speed_fields(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, "c220s004g005t077r000p000P000h50b09900");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("004", weather->wx_speed, "Speed is already in mph");
+    TEST_ASSERT_STR_EQ("220", weather->wx_course, "Direction should be extracted");
+    free(weather);
+
+    TEST_PASS("extract_weather reads the c and s fields");
+}
+
+int test_extract_weather_parked_station(void)
+{
+    DataRow station;
+    WeatherRow *weather = decode_weather(&station, "000/000c180s005g010t045h50");
+
+    TEST_ASSERT(weather != NULL, "Should be a weather report");
+    TEST_ASSERT_STR_EQ("005", weather->wx_speed, "Speed should come from the s field");
+    TEST_ASSERT_STR_EQ("180", weather->wx_course, "Direction should come from the c field");
+    free(weather);
+
+    TEST_PASS("extract_weather prefers the c and s fields to 000/000");
+}
+
 /* Test cases for decode_ax25_line() line-ending stripping.
  *
  * Each line starts one byte into its buffer, after a sentinel byte, so
@@ -853,6 +953,13 @@ int main(int argc, char *argv[])
         {"extract_omnidf_valid", test_extract_omnidf_valid},
         {"extract_omnidf_extended_height", test_extract_omnidf_extended_height},
         {"extract_omnidf_nondigit_gain", test_extract_omnidf_nondigit_gain},
+        /* extract_weather tests */
+        {"extract_weather_calm_wind", test_extract_weather_calm_wind},
+        {"extract_weather_unknown_direction", test_extract_weather_unknown_direction},
+        {"extract_weather_calm_wind_snow", test_extract_weather_calm_wind_snow},
+        {"extract_weather_no_wind_data", test_extract_weather_no_wind_data},
+        {"extract_weather_course_speed_fields", test_extract_weather_course_speed_fields},
+        {"extract_weather_parked_station", test_extract_weather_parked_station},
         /* decode_ax25_line tests */
         {"decode_ax25_line_empty_line", test_decode_ax25_line_empty_line},
         {"decode_ax25_line_strips_crlf", test_decode_ax25_line_strips_crlf},

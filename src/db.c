@@ -3247,6 +3247,25 @@ int test_extract_weather_item(char *data, char type, int datalen)
 
 
 
+// Returns 1 if the wind still has to be read from the 'c' and 's'
+// fields after extract_speed_course() was called, 0 if not.
+//
+// A course of 000 (calm or direction unknown) leaves the course empty,
+// but the speed next to it is valid unless there is also a 'c' field.
+//
+static int wind_not_found(char *data, char *speed, char *course)
+{
+  if (!isdigit((int)speed[0]))
+  {
+    return(1);
+  }
+  return(course[0] == '\0' && test_extract_weather_item(data,'c',3));
+}
+
+
+
+
+
 // DK7IN 77
 // raw weather report            in information field
 // positionless weather report   in information field
@@ -3343,8 +3362,8 @@ int extract_weather(DataRow *p_station, char *data, int compr)
       (void)extract_speed_course(data,speed,course);
       in_knots = 1;
 
-      // Either one not found?  Try again.
-      if ( (speed[0] == '\0') || (course[0] == '\0') )
+      // Not found?  Try again.
+      if (wind_not_found(data,speed,course))
       {
 
         // Try to get speed/course from 's' and 'c' fields
@@ -3395,8 +3414,8 @@ int extract_weather(DataRow *p_station, char *data, int compr)
       (void)extract_speed_course(data,speed,course);
       in_knots = 1;
 
-      // Either one not found?  Try again.
-      if ( (speed[0] == '\0') || (course[0] == '\0') )
+      // Not found?  Try again.
+      if (wind_not_found(data,speed,course))
       {
 
         // Also try to get speed/course from 's' and 'c' fields
@@ -3482,7 +3501,7 @@ int extract_weather(DataRow *p_station, char *data, int compr)
     // If we parsed a speed/course, a second 's' parameter means
     // snowfall.  Try to parse it, but only in the case where
     // we've parsed speed out of this packet already.
-    if ( (speed[0] != '\0') && (course[0] != '\0') )
+    if (speed[0] != '\0')
     {
       (void)extract_weather_item(data,'s',3,weather->wx_snow);      // snowfall, inches in the last 24 hours
     }
