@@ -83,7 +83,7 @@ XASTIR_SRC = \
     view_message_gui.c \
     wx.c wx.h \
     wx_gui.c \
-    x_spider.c x_spider.h \
+    x_spider.c x_spider.h x_spider_utils.c x_spider_utils.h \
     xa_config.c xa_config.h \
     xastir.h
 

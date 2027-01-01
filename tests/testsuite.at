@@ -43,6 +43,9 @@ m4_include([string_assembly_tests.at])
 # Include map display bookmark tests
 m4_include([location_gui_tests.at])
 
+# x_spider UDP receive helper regression tests
+m4_include([x_spider_utils_tests.at])
+
 # Include nominatim geocoding tests (conditionally compiled if HAVE_NOMINATIM)
 m4_ifdef([HAVE_NOMINATIM], [
 m4_include([nominatim_tests.at])

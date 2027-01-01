@@ -105,6 +105,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "x_spider.h"
+#include "x_spider_utils.h"
 #include "snprintf.h"
 
 #include <stdarg.h>
@@ -1559,12 +1560,11 @@ void UDP_Server(int UNUSED(argc), char * UNUSED(argv[]), char * UNUSED(envp[]) )
     }
 
     fromlen = sizeof(struct sockaddr_storage);
-    n1 = recvfrom(sock,
-                  buf,
-                  1024,
-                  0,
-                  (struct sockaddr *)&from,
-                  &fromlen);
+    n1 = x_spider_receive_datagram(sock,
+                                   buf,
+                                   sizeof(buf),
+                                   (struct sockaddr *)&from,
+                                   &fromlen);
     if (n1 < 0)
     {
       fprintf(stderr, "Error: recvfrom");

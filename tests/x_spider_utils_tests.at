@@ -1,0 +1,8 @@
+# x_spider_utils_tests.at - UDP receive boundary regression tests.
+
+AT_BANNER([x_spider UDP receive helpers])
+
+AT_SETUP([x_spider helper: truncate oversized UDP datagram])
+AT_KEYWORDS([x_spider udp security regression])
+AT_CHECK([test_x_spider_utils receive_oversized_datagram], [0], [ignore], [ignore])
+AT_CLEANUP
