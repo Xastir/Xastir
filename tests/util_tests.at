@@ -257,3 +257,16 @@ AT_KEYWORDS([util check_unproto_path])
 AT_CHECK(["$abs_top_builddir/tests/test_util" check_unproto_path_empty_later_entry], [0], [PASS: check_unproto_path: empty later entry
 ])
 AT_CLEANUP
+
+# shg_range() height-clamp tests
+AT_SETUP([shg_range: valid digit height])
+AT_KEYWORDS([util shg_range])
+AT_CHECK(["$abs_top_builddir/tests/test_util" shg_range_valid_height], [0], [PASS: shg_range returns a sane value for a digit height
+])
+AT_CLEANUP
+
+AT_SETUP([shg_range: extended height code honored])
+AT_KEYWORDS([util shg_range])
+AT_CHECK(["$abs_top_builddir/tests/test_util" shg_range_extended_height], [0], [PASS: shg_range honors an extended height code
+])
+AT_CLEANUP
