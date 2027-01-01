@@ -39,6 +39,7 @@ m4_include([alert_tests.at])
 # visible monitor)
 m4_include([dialog_place_tests.at])
 m4_include([string_assembly_tests.at])
+m4_include([festival_escape_tests.at])
 
 # Include map display bookmark tests
 m4_include([location_gui_tests.at])
