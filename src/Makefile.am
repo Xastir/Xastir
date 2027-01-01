@@ -28,7 +28,7 @@ XASTIR_SRC = \
     dr_utils.c dr_utils.h \
     draw_symbols.c draw_symbols.h \
     fcc_data.c fcc_data.h \
-    festival.c festival.h \
+    festival.c festival.h festival_escape.c festival_escape.h \
     fetch_remote.c fetch_remote.h \
     forked_getaddrinfo.c forked_getaddrinfo.h \
     geocoder.c geocoder.h \
