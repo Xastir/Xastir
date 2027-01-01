@@ -274,3 +274,24 @@ AT_KEYWORDS([db relay_digipeat agwpe])
 AT_CHECK(["$abs_top_builddir/tests/test_db" relay_digipeat_agwpe_radio_port], [0], [PASS: relay_digipeat uses the configured AGWPE radio port
 ])
 AT_CLEANUP
+
+# extract_omnidf() tests
+AT_BANNER([extract_omnidf() Function Tests])
+
+AT_SETUP([extract_omnidf: valid DFS extension])
+AT_KEYWORDS([db extract_omnidf])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_omnidf_valid], [0], [PASS: extract_omnidf accepts a valid DFS extension
+])
+AT_CLEANUP
+
+AT_SETUP([extract_omnidf: extended height code accepted])
+AT_KEYWORDS([db extract_omnidf])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_omnidf_extended_height], [0], [PASS: extract_omnidf accepts an extended height code
+])
+AT_CLEANUP
+
+AT_SETUP([extract_omnidf: non-digit gain rejected])
+AT_KEYWORDS([db extract_omnidf])
+AT_CHECK(["$abs_top_builddir/tests/test_db" extract_omnidf_nondigit_gain], [0], [PASS: extract_omnidf rejects a non-digit gain
+])
+AT_CLEANUP

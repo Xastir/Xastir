@@ -815,6 +815,37 @@ int test_check_unproto_path_empty_later_entry(void)
   TEST_PASS("check_unproto_path: empty later entry");
 }
 
+/* shg_range() turns the strength/height/gain characters of a DF or PHG circle
+ * into a range in miles via 10 * 2^(h-'0').  The APRS spec gives the height
+ * code no upper limit -- codes above '9' (':' = 10240 ft, etc.) describe
+ * balloons, aircraft and satellites -- so shg_range() must NOT clamp a height
+ * above '9'; it returns a correspondingly larger range.  The denial-of-service
+ * from an extreme height is handled where the range is drawn (the fill-loop cap
+ * in draw_DF_circle()), not by distorting the range here.
+ */
+int test_shg_range_valid_height(void)
+{
+    double r = shg_range('2', '3', '6');   // strength 2, height 3, gain 6
+
+    TEST_ASSERT(isfinite(r), "range must be finite for a valid height");
+    TEST_ASSERT(r > 9.0 && r < 11.0, "range for DFS height '3' should be about 9.9 miles");
+
+    TEST_PASS("shg_range returns a sane value for a digit height");
+}
+
+int test_shg_range_extended_height(void)
+{
+    double r = shg_range('2', ':', '6');   // ':' = height 10 = 10240 ft (valid)
+
+    // Height ':' means 10 * 2^10 ft, roughly an order of magnitude taller than
+    // height '9'; the range must scale up accordingly (about 112 miles) and
+    // must NOT be clamped down to the height-'3' value.
+    TEST_ASSERT(isfinite(r), "range must be finite for an extended height");
+    TEST_ASSERT(r > 100.0 && r < 130.0, "extended height ':' should give about 112 miles");
+
+    TEST_PASS("shg_range honors an extended height code");
+}
+
 /* Test runner */
 typedef struct {
     const char *name;
@@ -865,6 +896,8 @@ int main(int argc, char *argv[])
     {"check_unproto_path_empty",test_check_unproto_path_empty},
     {"check_unproto_path_empty_first_entry",test_check_unproto_path_empty_first_entry},
     {"check_unproto_path_empty_later_entry",test_check_unproto_path_empty_later_entry},
+    {"shg_range_valid_height",test_shg_range_valid_height},
+    {"shg_range_extended_height",test_shg_range_extended_height},
     {NULL,NULL}
   };
 
