@@ -113,7 +113,7 @@ void popup_bulletins(void)
 void bulletin_message(char *call_sign, char *tag, char *packet_message, time_t sec_heard)
 {
   char temp[200];
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   char temp_text[30];
   double distance;
   XmTextPosition pos, eol, eod;
@@ -137,7 +137,7 @@ void bulletin_message(char *call_sign, char *tag, char *packet_message, time_t s
 
   (void)strftime(time_str,sizeof(time_str),"%b %d %H:%M",tmp);
 
-  distance = distance_from_my_station(call_sign,temp_my_course, english_units);
+  distance = distance_from_my_station(call_sign,temp_my_course, sizeof(temp_my_course), english_units);
   xastir_snprintf(temp, sizeof(temp), "%-9s:%-4s (%s %6.1f %s) %s\n",
                   call_sign, &tag[3], time_str, distance,
                   english_units ? langcode("UNIOP00004"): langcode("UNIOP00005"),
@@ -272,7 +272,7 @@ void bulletin_data_add(char *call_sign, char *from_call, char *data,
   // If we received a NEW bulletin
   if (temp_bulletin_record == -1L)
   {
-    char temp[10];
+    char temp[MAX_COURSE_STRING];
 
 
     //fprintf(stderr,"We think it's a new bulletin!\n");
@@ -280,7 +280,7 @@ void bulletin_data_add(char *call_sign, char *from_call, char *data,
     // We add to the distance in order to come up with 0.0
     // if the distance is not known at all (no position
     // found yet).
-    distance = (int)(distance_from_my_station(from_call,temp,english_units) + 0.9999);
+    distance = (int)(distance_from_my_station(from_call,temp,sizeof(temp),english_units) + 0.9999);
 
     if ( (bulletin_range == 0)
          || (distance <= bulletin_range && distance > 0)
@@ -345,7 +345,7 @@ void bulletin_data_add(char *call_sign, char *from_call, char *data,
 // in the new_bulletin_count variable.
 void count_bulletin_messages(char *call_sign, char *packet_message, time_t sec_heard)
 {
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   double distance;
 
   if ( (packet_message != NULL) && (strlen(packet_message) > MAX_MESSAGE_LENGTH) )
@@ -357,7 +357,7 @@ void count_bulletin_messages(char *call_sign, char *packet_message, time_t sec_h
     return;
   }
 
-  distance = distance_from_my_station(call_sign,temp_my_course,english_units);
+  distance = distance_from_my_station(call_sign,temp_my_course,sizeof(temp_my_course),english_units);
 
   // Operands of <= have incompatible types (double, int):
   if ( ( ((int)distance <= bulletin_range) && (distance > 0.0) )
@@ -450,10 +450,11 @@ static void zero_bulletin_processing(Message *fill)
         if (pop_up_new_bulletins)
         {
           int distance;
-          char temp_my_course[10];
+          char temp_my_course[MAX_COURSE_STRING];
 
           distance = (int)(distance_from_my_station(fill->from_call_sign,
                                                     temp_my_course,
+                                                    sizeof(temp_my_course),
                                                     english_units) + 0.9999);
 
           if ( (bulletin_range == 0)

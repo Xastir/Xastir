@@ -200,6 +200,12 @@ extern char locate_gnis_filename[200];
 // for one).
 #define MAX_LINE_SIZE 512
 
+// Size of a buffer that receives a formatted course/bearing string.
+// calc_distance_course() writes the bearing with "%.1f" and it is
+// normalised to [0.0, 360.0), so the longest output is "359.9" -- six
+// bytes with the terminator.  Ten leaves comfortable margin.
+#define MAX_COURSE_STRING 10
+
 // from main.c
 extern char gprmc_save_string[MAX_LINE_SIZE+1];
 extern char gpgga_save_string[MAX_LINE_SIZE+1];

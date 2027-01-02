@@ -144,3 +144,13 @@ AT_SETUP([interface helper: build_my_posit_info weather reads])
 AT_KEYWORDS([interface helpers posit wx])
 AT_CHECK([test_interface_helpers my_posit_info_wx_reads], [0], [ignore], [ignore])
 AT_CLEANUP
+
+AT_SETUP([interface helper: pop_incoming_data bounds a full-length record])
+AT_KEYWORDS([interface helpers pop_incoming_data overflow])
+AT_CHECK([test_interface_helpers pop_incoming_data_no_overflow], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: pop_incoming_data honors a smaller caller buffer])
+AT_KEYWORDS([interface helpers pop_incoming_data overflow])
+AT_CHECK([test_interface_helpers pop_incoming_data_small_buffer], [0], [ignore], [ignore])
+AT_CLEANUP

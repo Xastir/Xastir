@@ -1337,7 +1337,7 @@ void draw_range_scale(Widget w)
   Dimension width, height;
   long x, x0, y, y0;
   double x_miles_km, y_miles_km, distance;
-  char temp_course[10];
+  char temp_course[MAX_COURSE_STRING];
   long temp;
   double temp2;
   long range;

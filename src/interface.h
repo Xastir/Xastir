@@ -271,7 +271,7 @@ extern int is_local_interface(int port);
 extern int is_network_interface(int port);
 extern void send_agwpe_packet(int xastir_interface, int RadioPort, unsigned char type, unsigned char *FromCall, unsigned char *ToCall, unsigned char *Path, unsigned char *Data, int length);
 
-extern int pop_incoming_data(unsigned char *data_string, int *port);
+extern int pop_incoming_data(unsigned char *data_string, size_t data_string_size, int *port);
 extern int push_incoming_data(unsigned char *data_string, int length, int port);
 
 extern unsigned char incoming_data_copy[MAX_LINE_SIZE];

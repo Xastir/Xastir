@@ -169,9 +169,10 @@ void output_fixed_position(char *info, size_t info_size,
 // Fetch a record from the circular queue.
 // Returns 0 if no records available
 // Else returns length of string, data_string and port
-// data_string variable should be of size MAX_LINE_SIZE
+// data_string_size is the size of the caller's data_string buffer; the
+// returned data (plus a terminator) is clamped to fit within it.
 //
-int pop_incoming_data(unsigned char *data_string, int *port)
+int pop_incoming_data(unsigned char *data_string, size_t data_string_size, int *port)
 {
   int length;
   int jj;
@@ -202,6 +203,14 @@ int pop_incoming_data(unsigned char *data_string, int *port)
 
   length = incoming_data_queue[incoming_read_ptr].length;
 
+  // Clamp to the caller's buffer size, leaving room for the terminator
+  // below, so a full-length queued record can never overrun it.  The caller
+  // passes its buffer size rather than us assuming MAX_LINE_SIZE.
+  if ((size_t)length >= data_string_size)
+  {
+    length = (int)data_string_size - 1;
+  }
+
   // Yes, this is a string, but it may have zeros embedded.  We can't
   // use string manipulation functions because of that:
   for (jj = 0; jj < length; jj++)
@@ -209,8 +218,8 @@ int pop_incoming_data(unsigned char *data_string, int *port)
     data_string[jj] = incoming_data_queue[incoming_read_ptr].data[jj];
   }
 
-  // Add terminator, just in case
-  data_string[length+1] = '\0';
+  // Add terminator at the end of the copied data (not one byte past it)
+  data_string[length] = '\0';
 
   queue_depth--;
   pop_count++;
@@ -256,6 +265,14 @@ int push_incoming_data(unsigned char *data_string, int length, int port)
 
   // Advance the write pointer
   incoming_write_ptr = next_write_ptr;
+
+  // Clamp to the queue's backing store so a caller can never overrun it,
+  // regardless of the length it passes.  Sized from the array itself so it
+  // stays correct if data[] is ever resized.
+  if ((size_t)length > sizeof(incoming_data_queue[incoming_write_ptr].data))
+  {
+    length = (int)sizeof(incoming_data_queue[incoming_write_ptr].data);
+  }
 
   incoming_data_queue[incoming_write_ptr].length = length;
 

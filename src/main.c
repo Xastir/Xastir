@@ -3342,7 +3342,7 @@ int create_image(Widget w)
   Dimension width, height, margin_width, margin_height;
   long lat_offset_temp;
   long long_offset_temp;
-  char temp_course[20];
+  char temp_course[MAX_COURSE_STRING];
   unsigned char   unit_type;
   char medium_dashed[2] = {(char)5,(char)5};
   long pos1_lat, pos1_lon, pos2_lat, pos2_lon;
@@ -3653,7 +3653,7 @@ void refresh_image(Widget w)
   Dimension width, height, margin_width, margin_height;
   long lat_offset_temp;
   long long_offset_temp;
-  char temp_course[20];
+  char temp_course[MAX_COURSE_STRING];
   unsigned char   unit_type;
   char medium_dashed[2] = {(char)5,(char)5};
   long pos1_lat, pos1_lon, pos2_lat, pos2_lon;
@@ -11362,7 +11362,7 @@ void da_input(Widget w, XtPointer client_data, XtPointer call_data)
   char buffer[20];
   int bufsize = 20;
   char temp[200];
-  char temp_course[20];
+  char temp_course[MAX_COURSE_STRING];
   KeySym key;
   XComposeStatus compose;
   int x_center;
@@ -13641,7 +13641,7 @@ void UpdateTime( XtPointer clientData, XtIntervalId UNUSED(id) )
 // Check the rest of the ports for incoming data.  Process up to
 // 1000 packets here in a loop.
 
-        data_length = pop_incoming_data(data_string, &data_port);
+        data_length = pop_incoming_data(data_string, sizeof(data_string), &data_port);
 
         if (data_length != 0)
         {
@@ -15686,7 +15686,7 @@ void Center_Zoom( Widget UNUSED(w), XtPointer UNUSED(clientData), XtPointer call
       Dimension width, height;
       long x, x0, y, y0;
       double x_miles, y_miles, distance;
-      char temp_course[10];
+      char temp_course[MAX_COURSE_STRING];
       double scale_factor;
       long my_scale_y;
 
