@@ -1016,6 +1016,22 @@ void draw_DF_circle(long x_long, long y_lat, char *shgd, time_t sec_heard, Pixma
     if (scale_y > 128)   // Don't fill in circle if zoomed in too far (too slow!)
     {
 
+      // Cap the number of fill arcs.  The DFS/PHG height code has no upper
+      // limit in the APRS spec (codes above '9' describe balloons, aircraft
+      // and satellites), so shg_range() can legitimately return a very large
+      // range, and a zoomed-out view can turn that into an enormous diameter.
+      // Without a cap this loop subtracts 1.0 from that diameter step by step
+      // and, once diameter exceeds 2^53, 1.0 no longer changes it, so it never
+      // terminates and the GUI thread hangs (CWE-835).  A circle wider than
+      // this is wider than any real display, so the fill arcs past this point
+      // are off-screen; the full outline was already drawn (clamped to 16 bits
+      // by lu16()) above.  Capping here bounds the loop without changing what
+      // is actually visible.
+      if (diameter > 8192.0)
+      {
+        diameter = 8192.0;
+      }
+
       while (diameter > 1.0)
       {
         diameter = diameter - 1.0;

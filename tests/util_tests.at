@@ -263,3 +263,16 @@ AT_KEYWORDS([util calc_distance_course overflow])
 AT_CHECK(["$abs_top_builddir/tests/test_util" calc_distance_course_respects_length], [0], [PASS: calc_distance_course respects course_deg_length
 ])
 AT_CLEANUP
+
+# shg_range() height-clamp tests
+AT_SETUP([shg_range: valid digit height])
+AT_KEYWORDS([util shg_range])
+AT_CHECK(["$abs_top_builddir/tests/test_util" shg_range_valid_height], [0], [PASS: shg_range returns a sane value for a digit height
+])
+AT_CLEANUP
+
+AT_SETUP([shg_range: extended height code honored])
+AT_KEYWORDS([util shg_range])
+AT_CHECK(["$abs_top_builddir/tests/test_util" shg_range_extended_height], [0], [PASS: shg_range honors an extended height code
+])
+AT_CLEANUP
