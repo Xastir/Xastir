@@ -523,7 +523,7 @@ double CAD_object_compute_area(CADRow *CAD_list_head)
 {
   VerticeRow *tmp;
   double area;
-  char temp_course[20];
+  char temp_course[MAX_COURSE_STRING];
   // Walk the linked list, computing the area of the
   // polygon.  Greene's Theorem is how we can compute the area of
   // a polygon using the vertices.  We could also compute whether

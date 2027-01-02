@@ -89,7 +89,7 @@ void view_message_print_record(Message *m_fill)
   char *temp;
   int i;
   int my_size = 200;
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   XmTextPosition drop_ptr;
   int distance;
 
@@ -214,7 +214,7 @@ void view_message_display_file(char msg_type)
 
 void all_messages(char from, char *call_sign, char *from_call, char *message)
 {
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   char *temp;
   char data1[97];
   char data2[97];

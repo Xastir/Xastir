@@ -1289,7 +1289,7 @@ time_t msg_data_add(char *call_sign, char *from_call, char *data,
   int do_msg_update = 0;
   time_t last_ack_sent;
   int distance = -1;
-  char temp[10];
+  char temp[MAX_COURSE_STRING];
   int group_message = 0;
 
 
@@ -12581,7 +12581,7 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
         if (emergency_distance_check)
         {
           double distance;
-          char course_deg[10];
+          char course_deg[MAX_COURSE_STRING];
 
 
           distance = distance_from_my_station(call_sign, course_deg,
@@ -16550,7 +16550,7 @@ int decode_ax25_line(char *line, char from, int port, int dbadd)
       {
 
         double distance;    // miles or km
-        char course_deg[10];
+        char course_deg[MAX_COURSE_STRING];
 
         // EMERGENCY
         if (emergency_distance_check)
@@ -17084,7 +17084,7 @@ double calc_aloha_distance(void)
   int num_aloha_alloc=1000;
   int num_aloha_entries=0;
   int digi_copies=1;
-  char temp[10]; // needed for course_deg argument of
+  char temp[MAX_COURSE_STRING]; // needed for course_deg argument of
   // distance_from_my_station
 
   int sum;

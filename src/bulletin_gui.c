@@ -113,7 +113,7 @@ void popup_bulletins(void)
 void bulletin_message(char *call_sign, char *tag, char *packet_message, time_t sec_heard)
 {
   char temp[200];
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   char temp_text[30];
   double distance;
   XmTextPosition pos, eol, eod;
@@ -272,7 +272,7 @@ void bulletin_data_add(char *call_sign, char *from_call, char *data,
   // If we received a NEW bulletin
   if (temp_bulletin_record == -1L)
   {
-    char temp[10];
+    char temp[MAX_COURSE_STRING];
 
 
     //fprintf(stderr,"We think it's a new bulletin!\n");
@@ -345,7 +345,7 @@ void bulletin_data_add(char *call_sign, char *from_call, char *data,
 // in the new_bulletin_count variable.
 void count_bulletin_messages(char *call_sign, char *packet_message, time_t sec_heard)
 {
-  char temp_my_course[10];
+  char temp_my_course[MAX_COURSE_STRING];
   double distance;
 
   if ( (packet_message != NULL) && (strlen(packet_message) > MAX_MESSAGE_LENGTH) )
@@ -450,7 +450,7 @@ static void zero_bulletin_processing(Message *fill)
         if (pop_up_new_bulletins)
         {
           int distance;
-          char temp_my_course[10];
+          char temp_my_course[MAX_COURSE_STRING];
 
           distance = (int)(distance_from_my_station(fill->from_call_sign,
                                                     temp_my_course,
