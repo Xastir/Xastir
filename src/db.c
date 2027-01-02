@@ -68,6 +68,7 @@
 #include "interface.h"
 #include "maps.h"
 #include "wx.h"
+#include "string_assembly_utils.h"
 #include "igate.h"
 #include "list_gui.h"
 #include "objects.h"
@@ -12462,9 +12463,7 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
   h = (int) info[2]-28;
   /* Add the longitude string into the temp variable */
   xastir_snprintf(temp, sizeof(temp), "%03d%02d.%02d%c%c",d,m,h,(west ? 'W': 'E'), info[6]);
-  strncat(new_info,
-          temp,
-          sizeof(new_info) - 1 - strlen(new_info));
+  xastir_append_string_prefix(new_info, sizeof(new_info), temp);
 
   /* Compute speed in knots */
   speed = (int)( ( info[3] - (char)28 ) * (char)10 );
@@ -12486,9 +12485,7 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
       fprintf(stderr,"info[5]-28 = %d\n", ( (int)info[5]) - 28 );
   */
   xastir_snprintf(temp, sizeof(temp), "%03d/%03d",course,speed);
-  strncat(new_info,
-          temp,
-          sizeof(new_info) - 1 - strlen(new_info));
+  xastir_append_string_prefix(new_info, sizeof(new_info), temp);
   offset = 8;   // start of rest of info
 
   /* search for rig type in Mic-E data */
@@ -12531,9 +12528,7 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
     {
       xastir_snprintf(temp, sizeof(temp), " /A=%06ld",alt);
       offset += 4;
-      strncat(new_info,
-              temp,
-              sizeof(new_info) - 1 - strlen(new_info));
+      xastir_append_string_prefix(new_info, sizeof(new_info), temp);
     }
   }
 
@@ -12541,58 +12536,40 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
   if (strlen(rig_type) > 0)
   {
     xastir_snprintf(temp, sizeof(temp), "%s",rig_type);
-    strncat(new_info,
-            temp,
-            sizeof(new_info) - 1 - strlen(new_info));
+    xastir_append_string_prefix(new_info, sizeof(new_info), temp);
   }
 
-  strncat(new_info,
-          " Mic-E ",
-          sizeof(new_info) - 1 - strlen(new_info));
+  xastir_append_string_prefix(new_info, sizeof(new_info), " Mic-E ");
   if (msgtyp == 0)
   {
     switch (msg)
     {
       case 1:
-        strncat(new_info,
-                "Enroute",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Enroute");
         break;
 
       case 2:
-        strncat(new_info,
-                "In Service",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "In Service");
         break;
 
       case 3:
-        strncat(new_info,
-                "Returning",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Returning");
         break;
 
       case 4:
-        strncat(new_info,
-                "Committed",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Committed");
         break;
 
       case 5:
-        strncat(new_info,
-                "Special",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Special");
         break;
 
       case 6:
-        strncat(new_info,
-                "Priority",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Priority");
         break;
 
       case 7:
-        strncat(new_info,
-                "Emergency",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Emergency");
 
         // Do a popup to alert the operator to this
         // condition.  Make sure we haven't popped up an
@@ -12690,34 +12667,21 @@ int decode_Mic_E(char *call_sign,char *path,char *info,char from,int port,int th
         break;
 
       default:
-        strncat(new_info,
-                "Off Duty",
-                sizeof(new_info) - 1 - strlen(new_info));
+        xastir_append_string_prefix(new_info, sizeof(new_info), "Off Duty");
     }
   }
   else
   {
     xastir_snprintf(temp, sizeof(temp), "Custom%d",msg);
-    strncat(new_info,
-            temp,
-            sizeof(new_info) - 1 - strlen(new_info));
+    xastir_append_string_prefix(new_info, sizeof(new_info), temp);
   }
 
   if (info[offset] != '\0')
   {
     /* Append the rest of the message to the expanded MIC-E message */
-    for (ii=offset; ii<info_size; ii++)
-    {
-      temp[ii-offset] = info[ii];
-    }
-
-    temp[info_size-offset] = '\0';
-    strncat(new_info,
-            " ",
-            sizeof(new_info) - 1 - strlen(new_info));
-    strncat(new_info,
-            temp,
-            sizeof(new_info) - 1 - strlen(new_info));
+    xastir_copy_string_prefix(temp, sizeof(temp), info + offset);
+    xastir_append_string_prefix(new_info, sizeof(new_info), " ");
+    xastir_append_string_prefix(new_info, sizeof(new_info), temp);
   }
 
   if (debug_level & 1)

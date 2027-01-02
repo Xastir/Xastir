@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
+#include <unistd.h>
 #include <Xm/XmAll.h>
 
 #include "tests/test_framework.h"
@@ -40,6 +41,9 @@
 // Draw_CAD_Objects_erase_selected(). Declared here so we can test
 // it directly.
 extern void CAD_object_delete(CADRow *object);
+extern char cad_test_file_path[];
+
+#define CAD_TEST_PATH_SIZE 1024
 
 static int object_count(void)
 {
@@ -73,6 +77,80 @@ static void reset_state(void)
   }
   polygon_last_x = -1;
   polygon_last_y = -1;
+}
+
+// Write a CAD restore fixture at the path used by the test harness.
+// The input strings are serialized as the label and comment fields.
+static int write_restore_fixture(const char *label, const char *comment)
+{
+  int file_descriptor;
+  FILE *file;
+
+  file_descriptor = mkstemp(cad_test_file_path);
+  if (file_descriptor == -1)
+  {
+    return 0;
+  }
+  file = fdopen(file_descriptor, "w");
+  if (file == NULL)
+  {
+    close(file_descriptor);
+    unlink(cad_test_file_path);
+    return 0;
+  }
+  if (fprintf(file, "CAD_Object\n") < 0 ||
+      fprintf(file, "label: %s\n", label) < 0 ||
+      fprintf(file, "comment: %s\n", comment) < 0)
+  {
+    fclose(file);
+    unlink(cad_test_file_path);
+    return 0;
+  }
+  if (fclose(file) != 0)
+  {
+    unlink(cad_test_file_path);
+    return 0;
+  }
+  return 1;
+}
+
+// Verify that CAD restore preserves fitting text and intentionally truncates
+// overlong label and comment fields to their fixed serialized field sizes.
+static int test_restore_text_field_boundaries(void)
+{
+  char label[CAD_LABEL_MAX_SIZE + 12];
+  char comment[CAD_COMMENT_MAX_SIZE + 12];
+  size_t i;
+
+  for (i = 0; i < sizeof(label) - 1; i++)
+  {
+    label[i] = 'L';
+  }
+  label[sizeof(label) - 1] = '\0';
+  for (i = 0; i < sizeof(comment) - 1; i++)
+  {
+    comment[i] = 'C';
+  }
+  comment[sizeof(comment) - 1] = '\0';
+
+  reset_state();
+  snprintf(cad_test_file_path, CAD_TEST_PATH_SIZE,
+           "/tmp/xastir-cad-objects-test-XXXXXX");
+  TEST_ASSERT(write_restore_fixture(label, comment), "CAD fixture should be written");
+  Restore_CAD_Objects_from_file();
+  TEST_ASSERT(CAD_list_head != NULL, "CAD object should be restored");
+  TEST_ASSERT(strlen(CAD_list_head->label) == CAD_LABEL_MAX_SIZE - 1,
+              "CAD label should be bounded to its field size");
+  TEST_ASSERT(strlen(CAD_list_head->comment) == CAD_COMMENT_MAX_SIZE - 1,
+              "CAD comment should be bounded to its field size");
+  TEST_ASSERT(CAD_list_head->label[CAD_LABEL_MAX_SIZE - 1] == '\0',
+              "CAD label should be terminated");
+  TEST_ASSERT(CAD_list_head->comment[CAD_COMMENT_MAX_SIZE - 1] == '\0',
+              "CAD comment should be terminated");
+  reset_state();
+  unlink(cad_test_file_path);
+  cad_test_file_path[0] = '\0';
+  TEST_PASS("CAD restore text field boundaries");
 }
 
 // Reproduces the bug in issue #4: draw a polygon and close it,
@@ -189,6 +267,7 @@ int main(int argc, char *argv[])
 {
   test_case_t tests[] =
   {
+    {"restore_text_field_boundaries", test_restore_text_field_boundaries},
     {"delete_in_progress_polygon_resets_draw_state", test_delete_in_progress_polygon_resets_draw_state},
     {"delete_other_object_does_not_reset_draw_state", test_delete_other_object_does_not_reset_draw_state},
     {"delete_closed_polygon_while_idle", test_delete_closed_polygon_while_idle},

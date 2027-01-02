@@ -28,7 +28,7 @@ XASTIR_SRC = \
     dr_utils.c dr_utils.h \
     draw_symbols.c draw_symbols.h \
     fcc_data.c fcc_data.h \
-    festival.c festival.h \
+    festival.c festival.h festival_escape.c festival_escape.h \
     fetch_remote.c fetch_remote.h \
     forked_getaddrinfo.c forked_getaddrinfo.h \
     geocoder.c geocoder.h \
@@ -65,6 +65,7 @@ XASTIR_SRC = \
     objects.h objects.c \
     objects_gui.c objects_gui.h \
     object_utils.h object_utils.c \
+    path_utils.c path_utils.h \
     popup.h \
     popup_gui.c \
     rac_data.c rac_data.h \
@@ -82,7 +83,7 @@ XASTIR_SRC = \
     view_message_gui.c \
     wx.c wx.h \
     wx_gui.c \
-    x_spider.c x_spider.h \
+    x_spider.c x_spider.h x_spider_utils.c x_spider_utils.h \
     xa_config.c xa_config.h \
     xastir.h
 

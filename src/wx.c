@@ -55,6 +55,7 @@
 #endif  // HAVE_CONFIG_H
 
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -685,10 +686,10 @@ void decode_U2000_L(int from, unsigned char *data, WeatherRow *weather)
       temp4 = (temp4 & (temp4-0x7FFF)) - 0x8000;
     }
 
-    xastir_snprintf(weather->wx_temp,
-                    sizeof(weather->wx_temp),
-                    "%03d",
-                    (int)((float)((temp4<<16)/65536)/10.0));
+    (void)xastir_format_aprs_temperature(
+        weather->wx_temp,
+        sizeof(weather->wx_temp),
+        (int)((float)((temp4<<16)/65536)/10.0));
 
   }
   else
@@ -926,10 +927,10 @@ void decode_U2000_P(int from, unsigned char *data, WeatherRow *weather)
       temp4 = (temp4 & (temp4-0x7FFF)) - 0x8000;
     }
 
-    xastir_snprintf(weather->wx_temp,
-                    sizeof(weather->wx_temp),
-                    "%03d",
-                    (int)((float)((temp4<<16)/65536)/10.0));
+    (void)xastir_format_aprs_temperature(
+        weather->wx_temp,
+        sizeof(weather->wx_temp),
+        (int)((float)((temp4<<16)/65536)/10.0));
   }
   else
   {
@@ -1719,10 +1720,10 @@ void wx_fill_data(int from, int type, unsigned char *data, DataRow *fill)
           temp4 = (temp4 & (temp4-0x7FFF)) - 0x8000;
         }
 
-        xastir_snprintf(weather->wx_temp,
-                        sizeof(weather->wx_temp),
-                        "%03d",
-                        (int)((float)((temp4<<16)/65536)/10.0));
+        (void)xastir_format_aprs_temperature(
+            weather->wx_temp,
+            sizeof(weather->wx_temp),
+            (int)((float)((temp4<<16)/65536)/10.0));
       }
       else
       {
@@ -1960,10 +1961,10 @@ void wx_fill_data(int from, int type, unsigned char *data, DataRow *fill)
           temp4 = (temp4 & (temp4-0x7FFF)) - 0x8000;
         }
 
-        xastir_snprintf(weather->wx_temp,
-                        sizeof(weather->wx_temp),
-                        "%03d",
-                        (int)((float)((temp4<<16)/65536)/10.0));
+        (void)xastir_format_aprs_temperature(
+            weather->wx_temp,
+            sizeof(weather->wx_temp),
+            (int)((float)((temp4<<16)/65536)/10.0));
       }
       else
       {
@@ -2425,10 +2426,10 @@ void wx_fill_data(int from, int type, unsigned char *data, DataRow *fill)
             temp4 = (temp4 & (temp4-0x7FFF)) - 0x8000;
           }
 
-          xastir_snprintf(weather->wx_temp,
-                          sizeof(weather->wx_temp),
-                          "%03d",
-                          (int)((float)((temp4<<16)/65536)/10.0));
+          (void)xastir_format_aprs_temperature(
+              weather->wx_temp,
+              sizeof(weather->wx_temp),
+              (int)((float)((temp4<<16)/65536)/10.0));
         }
         else
         {
@@ -2727,10 +2728,10 @@ void wx_fill_data(int from, int type, unsigned char *data, DataRow *fill)
       }
 
       /* outdoor temp */
-      xastir_snprintf(weather->wx_temp,
-                      sizeof(weather->wx_temp),
-                      "%03d",
-                      (int)((temp2/10.0)));
+      (void)xastir_format_aprs_temperature(
+          weather->wx_temp,
+          sizeof(weather->wx_temp),
+          (int)(temp2 / 10.0));
 
       /* baro */
       xastir_snprintf(weather->wx_baro,

@@ -25,6 +25,7 @@
 #define __XASTIR_INTERFACE_H
 
 #include <termios.h>
+#include <time.h>
 #include <unistd.h>
 #include "util.h"
 #include "xastir.h"
@@ -296,6 +297,26 @@ extern void truncate_and_terminate_packet(char *info, size_t info_size, size_t m
 extern int is_kiss_port(int port);
 extern int can_transmit_on_port(int port, int suppressed);
 extern int can_send_tnc_commands(int port, int suppressed);
+
+/* Pieces that can follow our position in a posit; see
+ * build_posit_extensions().  Each is "" when not sent. */
+struct posit_ext
+{
+  char phg[10];   // PHGphgd
+  char cs[10];    // CSE/SPD
+  char alt[20];   // /A=aaaaaa
+};
+extern void build_position_string(char *dest, size_t dest_size,
+                                  const char *lat, char group, const char *lon, char symbol,
+                                  int course, int speed, const char *phg, int compressed);
+extern void build_posit_extensions(struct posit_ext *ext, const char *phg, int course, int speed,
+                                   long altitude, time_t altitude_time, int compressed);
+/* station_type is an OutputStationType (main.h) */
+extern void format_timestamp_prefix(char *dest, size_t dest_size,
+                                    int station_type, time_t t);
+extern void build_my_posit_info(char *info, size_t info_size,
+                                const char *lat, const char *lon, const char *comment,
+                                time_t now);
 
 enum tx_path_kind
 {

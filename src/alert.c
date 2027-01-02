@@ -301,6 +301,7 @@
 #include "util.h"
 #include "mutex_utils.h"
 #include "snprintf.h"
+#include "string_assembly_utils.h"
 #include "wx.h"
 #include "hashtable.h"
 #include "hashtable_itr.h"
@@ -896,6 +897,7 @@ int alert_expire(int curr_sec)
 // 4 = T
 // 5 = G
 // 6 = C
+// 7 = none of the above
 //
 int alert_active(alert_entry *alert, alert_match_level UNUSED (match_level) )
 {
@@ -926,7 +928,7 @@ int alert_active(alert_entry *alert, alert_match_level UNUSED (match_level) )
   {
     if (a_ptr->expiration >= now)
     {
-      for (level = 0; a_ptr->alert_level != l_list[level] && level < (int)sizeof(l_list); level++)
+      for (level = 0; level < (int)sizeof(l_list) - 1 && a_ptr->alert_level != l_list[level]; level++)
       {
         //do nothing
       }
@@ -1369,7 +1371,10 @@ static int expand_compressed_wx(char *compressed_wx,
         end_number = (int)atoi(ending);
         for (kk = start_number + 1; kk <= end_number; kk++)
         {
-          xastir_snprintf(suffix, 4, "%03d", kk);
+          if (!xastir_format_three_digit_number(suffix, sizeof(suffix), kk))
+          {
+            return 0;
+          }
           if (debug_level & 2)
           {
             fprintf(stderr, "2Zone:%s%s\n", prefix, suffix);

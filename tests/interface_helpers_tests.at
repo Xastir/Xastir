@@ -99,3 +99,48 @@ AT_SETUP([interface helper: select_transmit_path warnings])
 AT_KEYWORDS([interface helpers path])
 AT_CHECK([test_interface_helpers select_path_popups], [0], [ignore], [ignore])
 AT_CLEANUP
+
+AT_SETUP([interface helper: build_position_string uncompressed])
+AT_KEYWORDS([interface helpers posit])
+AT_CHECK([test_interface_helpers position_string_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_position_string compressed])
+AT_KEYWORDS([interface helpers posit compressed])
+AT_CHECK([test_interface_helpers position_string_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_posit_extensions uncompressed])
+AT_KEYWORDS([interface helpers posit])
+AT_CHECK([test_interface_helpers posit_ext_uncompressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_posit_extensions compressed])
+AT_KEYWORDS([interface helpers posit compressed])
+AT_CHECK([test_interface_helpers posit_ext_compressed], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_posit_extensions short PHG])
+AT_KEYWORDS([interface helpers posit phg])
+AT_CHECK([test_interface_helpers posit_ext_short_phg], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_posit_extensions altitude fix])
+AT_KEYWORDS([interface helpers posit altitude])
+AT_CHECK([test_interface_helpers posit_ext_altitude_fix], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: format_timestamp_prefix every station type])
+AT_KEYWORDS([interface helpers posit timestamp])
+AT_CHECK([test_interface_helpers timestamp_prefix], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_my_posit_info extensions by type])
+AT_KEYWORDS([interface helpers posit])
+AT_CHECK([test_interface_helpers my_posit_info_extensions_by_type], [0], [ignore], [ignore])
+AT_CLEANUP
+
+AT_SETUP([interface helper: build_my_posit_info weather reads])
+AT_KEYWORDS([interface helpers posit wx])
+AT_CHECK([test_interface_helpers my_posit_info_wx_reads], [0], [ignore], [ignore])
+AT_CLEANUP

@@ -1,0 +1,15 @@
+AT_BANNER([Festival escaping])
+
+AT_SETUP([Festival quote and backslash escaping])
+AT_KEYWORDS([festival security])
+AT_CHECK(["$abs_top_builddir/tests/test_festival_escape" escaping], [0],
+[PASS: Festival quote and backslash escaping
+])
+AT_CLEANUP
+
+AT_SETUP([Festival dash and empty input handling])
+AT_KEYWORDS([festival security])
+AT_CHECK(["$abs_top_builddir/tests/test_festival_escape" empty_input], [0],
+[PASS: Festival dash and empty input handling
+])
+AT_CLEANUP

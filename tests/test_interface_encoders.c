@@ -428,6 +428,26 @@ static int test_agwpe_m_frame(void)
   TEST_PASS("send_agwpe_packet builds 'M' frame without path");
 }
 
+// Verify that the AGWPE data field preserves embedded NUL bytes because its
+// length is explicit and the field is binary rather than NUL-terminated text.
+static int test_agwpe_binary_data(void)
+{
+  static const unsigned char data[] = {'a', '\0', 'b'};
+  agwpe_frame_t f[2];
+  unsigned char raw[1024];
+
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9",
+                    (unsigned char *)"APZTST", NULL, (unsigned char *)data,
+                    (int)sizeof(data));
+  TEST_ASSERT(h_wire_agwpe(0, f, 2, raw, sizeof(raw)) == 1,
+              "one binary AGWPE frame");
+  H_ASSERT_INT(3, (int)f[0].info_len, "binary info length");
+  H_ASSERT_MEM(data, sizeof(data), f[0].info, f[0].info_len,
+               "embedded NUL preserved");
+  TEST_PASS("send_agwpe_packet preserves binary data");
+}
+
 /*
  * Verifies: 'V' = unproto frame with vias. The data field starts with a via-
  *           count byte, then one 10-byte NUL-padded slot per via, then the
@@ -456,6 +476,24 @@ static int test_agwpe_v_frame(void)
   H_ASSERT_INT(2, f[0].nvia, "via count");
   H_ASSERT_STR("WIDE2-1", f[0].via[1], "second via");
   TEST_PASS("send_agwpe_packet builds 'V' frame, upper-cases vias");
+}
+
+// Verify that a via path which cannot fit in the working buffer is rejected
+// before packet construction, rather than being used without a terminator.
+static int test_agwpe_path_overflow(void)
+{
+  unsigned char wire[1024];
+  char path[201];
+
+  memset(path, 'A', sizeof(path) - 1);
+  path[sizeof(path) - 1] = '\0';
+  h_add_port(0, DEVICE_NET_AGWPE, DEVICE_UP, H_TX_ON);
+  send_agwpe_packet(0, 0, '\0', (unsigned char *)"N7ABC-9",
+                    (unsigned char *)"APZTST", (unsigned char *)path,
+                    (unsigned char *)"!test\r", 5);
+  H_ASSERT_INT(0, h_wire(0, wire, sizeof(wire)),
+               "overlong AGWPE path is not sent");
+  TEST_PASS("send_agwpe_packet rejects an overlong path");
 }
 
 /*
@@ -730,20 +768,18 @@ static int test_write_ax25_device(void)
  */
 static int test_fixed_position_format(void)
 {
-  char save[600], txt[600];
+  char save[600];
 
   aprs_station_message_type = '=';
   output_fixed_position(save, sizeof(save), "4722.94N/12244.18W>", "PHG5132",
-                        "/A=001234", "Hi", txt, sizeof(txt), "N7ABC-9>APZTST,TCPIP*:");
+                        "/A=001234", "Hi");
   H_ASSERT_STR("=4722.94N/12244.18W>PHG5132/A=001234Hi\r", save, "info field");
-  H_ASSERT_STR("N7ABC-9>APZTST,TCPIP*:=4722.94N/12244.18W>PHG5132/A=001234Hi\r", txt,
-               "header + info");
   TEST_PASS("output_fixed_position orders type, position, PHG, altitude, comment");
 }
 
 static int fixed_trunc_case(int compressed, const char *pos, int comment_len, int expect_len)
 {
-  char save[600], txt[600], comment[200], expect[600], msg[120];
+  char save[600], comment[200], expect[600], msg[120];
 
   memset(comment, 'a', (size_t)comment_len);
   comment[comment_len] = '\0';
@@ -752,15 +788,13 @@ static int fixed_trunc_case(int compressed, const char *pos, int comment_len, in
     comment[i] = (char)('A' + i % 26);
   }
   transmit_compressed_posit = compressed;
-  output_fixed_position(save, sizeof(save), (char *)pos, "", "", comment,
-                        txt, sizeof(txt), "");
+  output_fixed_position(save, sizeof(save), pos, "", "", comment);
   snprintf(expect, sizeof(expect), "!%s%s", pos, comment);
   expect[expect_len] = '\0';
   strcat(expect, "\r");
   snprintf(msg, sizeof(msg), "%s comment %d -> info %d", compressed ? "compressed" : "uncompressed",
            comment_len, expect_len);
   H_ASSERT_STR(expect, save, msg);
-  H_ASSERT_STR(expect, txt, "no header -> same as info");
   return 0;
 }
 
@@ -908,7 +942,9 @@ int main(int argc, char *argv[])
     {"ax25_tx_gates", test_ax25_tx_gates},
     {"ax25_rejects_bad_address", test_ax25_rejects_bad_address},
     {"agwpe_m_frame", test_agwpe_m_frame},
+    {"agwpe_binary_data", test_agwpe_binary_data},
     {"agwpe_v_frame", test_agwpe_v_frame},
+    {"agwpe_path_overflow", test_agwpe_path_overflow},
     {"agwpe_eight_vias", test_agwpe_eight_vias},
     {"agwpe_too_long", test_agwpe_too_long},
     {"agwpe_login_frame", test_agwpe_login_frame},

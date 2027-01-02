@@ -39,6 +39,7 @@
 void pad_callsign(char *callsignout, char *callsignin);
 int extract_speed_course(char *info, char *speed, char *course);
 int extract_signpost(char *info, char *signpost);
+int extract_omnidf(char *info, char *phgd);
 int decode_ax25_line(char *line, char from, int port, int dbadd);
 void relay_digipeat(char *call, char *path, char *info, int port);
 
@@ -677,6 +678,62 @@ int test_extract_signpost_no_close_brace(void)
     TEST_PASS("extract_signpost with missing closing brace");
 }
 
+/* Test cases for extract_omnidf().
+ *
+ * extract_omnidf() parses a "DFSshgd/" APRS data extension: s=strength,
+ * h=height, g=gain, d=directivity.  Strength, gain and directivity are digits
+ * 0-9, but the APRS spec gives the height code NO upper limit -- codes above
+ * '9' (':' = 10240 ft, ';' = 20480 ft, ...) describe balloons, aircraft and
+ * satellites.  So extract_omnidf() must accept a non-digit height while still
+ * rejecting a non-digit in the digit-only fields.  (The DoS from a huge height
+ * is handled downstream, by the fill-loop cap in draw_DF_circle(), not by
+ * rejecting the packet here.)
+ */
+int test_extract_omnidf_valid(void)
+{
+    char info[100] = "DFS2360/";
+    char phgd[10];
+    int result;
+
+    result = extract_omnidf(info, phgd);
+
+    TEST_ASSERT(result == 1, "Should return 1 for a valid all-digit DFS extension");
+    TEST_ASSERT_STR_EQ("DFS2360", phgd, "phgd should hold the 7-char DFS extension");
+    TEST_ASSERT_STR_EQ("", info, "DFS extension should be removed from info");
+
+    TEST_PASS("extract_omnidf accepts a valid DFS extension");
+}
+
+int test_extract_omnidf_extended_height(void)
+{
+    char info[100] = "DFS2:60/";    // height ':' = 10240 ft: valid extended code
+    char phgd[10];
+    int result;
+
+    result = extract_omnidf(info, phgd);
+
+    TEST_ASSERT(result == 1, "Should accept an extended (non-digit) height code");
+    TEST_ASSERT_STR_EQ("DFS2:60", phgd, "phgd should hold the extended DFS extension");
+    TEST_ASSERT_STR_EQ("", info, "DFS extension should be removed from info");
+
+    TEST_PASS("extract_omnidf accepts an extended height code");
+}
+
+int test_extract_omnidf_nondigit_gain(void)
+{
+    char info[100] = "DFS23X0/";    // gain 'X' is not a digit: must be rejected
+    char phgd[10];
+    int result;
+
+    result = extract_omnidf(info, phgd);
+
+    TEST_ASSERT(result == 0, "Should reject a non-digit gain (a digit-only field)");
+    TEST_ASSERT_STR_EQ("", phgd, "phgd should be empty when rejected");
+    TEST_ASSERT_STR_EQ("DFS23X0/", info, "Info should be unchanged when rejected");
+
+    TEST_PASS("extract_omnidf rejects a non-digit gain");
+}
+
 /* Test cases for decode_ax25_line() line-ending stripping.
  *
  * Each line starts one byte into its buffer, after a sentinel byte, so
@@ -792,6 +849,10 @@ int main(int argc, char *argv[])
         {"extract_signpost_no_signpost", test_extract_signpost_no_signpost},
         {"extract_signpost_too_long", test_extract_signpost_too_long},
         {"extract_signpost_no_close_brace", test_extract_signpost_no_close_brace},
+        /* extract_omnidf tests */
+        {"extract_omnidf_valid", test_extract_omnidf_valid},
+        {"extract_omnidf_extended_height", test_extract_omnidf_extended_height},
+        {"extract_omnidf_nondigit_gain", test_extract_omnidf_nondigit_gain},
         /* decode_ax25_line tests */
         {"decode_ax25_line_empty_line", test_decode_ax25_line_empty_line},
         {"decode_ax25_line_strips_crlf", test_decode_ax25_line_strips_crlf},

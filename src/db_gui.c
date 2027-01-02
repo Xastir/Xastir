@@ -30,6 +30,7 @@
 #include "x_spider.h"
 #include "sound.h"
 #include "mgrs_utils.h"
+#include "string_assembly_utils.h"
 
 // Must be last include file
 #include "leak_detection.h"
@@ -683,9 +684,7 @@ void display_station(Widget w, DataRow *p_station, int single)
       if (strlen(weather->wx_hum) > 0)
       {
         xastir_snprintf(wx_tm, sizeof(wx_tm), "H:%.0f%%", atof(weather->wx_hum));
-        strncat(temp_wx_temp,
-                wx_tm,
-                sizeof(temp_wx_temp) - 1 - strlen(temp_wx_temp));
+        xastir_append_string_prefix(temp_wx_temp, sizeof(temp_wx_temp), wx_tm);
       }
 
       if (strlen(weather->wx_speed) > 0)
@@ -698,17 +697,13 @@ void display_station(Widget w, DataRow *p_station, int single)
       {
         xastir_snprintf(wx_tm, sizeof(wx_tm), "G:%.0f%s ",
                         atof(weather->wx_gust)*cvt_mi2len,un_spd);
-        strncat(temp_wx_wind,
-                wx_tm,
-                sizeof(temp_wx_wind) - 1 - strlen(temp_wx_wind));
+        xastir_append_string_prefix(temp_wx_wind, sizeof(temp_wx_wind), wx_tm);
       }
 
       if (strlen(weather->wx_course) > 0)
       {
         xastir_snprintf(wx_tm, sizeof(wx_tm), "C:%.0f\xB0", atof(weather->wx_course));
-        strncat(temp_wx_wind,
-                wx_tm,
-                sizeof(temp_wx_wind) - 1 - strlen(temp_wx_wind));
+        xastir_append_string_prefix(temp_wx_wind, sizeof(temp_wx_wind), wx_tm);
       }
 
       temp_len = strlen(temp_wx_wind);
@@ -2080,41 +2075,31 @@ void Station_data_add_rac(Widget UNUSED(w), XtPointer clientData, XtPointer UNUS
                     my_data.city,my_data.province,my_data.postal_code);
 
     if (my_data.qual_a[0] == 'A')
-      strncat(temp,
-              langcode("STIFCC0008"),
-              sizeof(temp) - 1 - strlen(temp));
+      xastir_append_string_prefix(temp, sizeof(temp),
+                                  langcode("STIFCC0008"));
 
     if (my_data.qual_d[0] == 'D')
-      strncat(temp,
-              langcode("STIFCC0009"),
-              sizeof(temp) - 1 - strlen(temp));
+      xastir_append_string_prefix(temp, sizeof(temp),
+                                  langcode("STIFCC0009"));
 
     if (my_data.qual_b[0] == 'B' && my_data.qual_c[0] != 'C')
-      strncat(temp,
-              langcode("STIFCC0010"),
-              sizeof(temp) - 1 - strlen(temp));
+      xastir_append_string_prefix(temp, sizeof(temp),
+                                  langcode("STIFCC0010"));
 
     if (my_data.qual_c[0] == 'C')
-      strncat(temp,
-              langcode("STIFCC0011"),
-              sizeof(temp) - 1 - strlen(temp));
+      xastir_append_string_prefix(temp, sizeof(temp),
+                                  langcode("STIFCC0011"));
 
-    strncat(temp,
-            "\n",
-            sizeof(temp) - 1 - strlen(temp));
+    xastir_append_string_prefix(temp, sizeof(temp), "\n");
 
     if (strlen(my_data.club_name) > 1)
     {
       xastir_snprintf(club, sizeof(club), "%s\n%s\n%s, %s\n%s\n",
                       my_data.club_name, my_data.club_address,
                       my_data.club_city, my_data.club_province, my_data.club_postal_code);
-      strncat(temp,
-              club,
-              sizeof(temp) - 1 - strlen(temp));
+      xastir_append_string_prefix(temp, sizeof(temp), club);
     }
-    strncat(temp,
-            "\n",
-            sizeof(temp) - 1 - strlen(temp));
+    xastir_append_string_prefix(temp, sizeof(temp), "\n");
     XmTextInsert(si_text,0,temp);
     XmTextShowPosition(si_text,0);
 

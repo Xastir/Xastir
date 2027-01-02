@@ -96,6 +96,7 @@
 
 #include "sound.h"
 #include "festival.h"
+#include "festival_escape.h"
 #include "snprintf.h"
 #include "util.h"
 #include "xastir.h"
@@ -282,7 +283,7 @@ int festivalOpen(void)
 void festivalStringToSpeech(char *text)
 {
   FILE *fd;
-  char *p;
+  char *escaped_text;
   char ack[4];
   int n;
   int tmp = 0;
@@ -335,57 +336,24 @@ void festivalStringToSpeech(char *text)
     return;
   }
 
-  /*
-  **  Copy text over to server, escaping any quotes
-  */
-  for (p=text; p && (*p != '\0'); p++)
+  escaped_text = festival_escape_text(text);
+  if (escaped_text == NULL)
   {
-    if ((*p == '"') || (*p == '\\'))
-    {
-
-      if (putc('\\',fd) == EOF)   // Error writing to socket
-      {
-        fprintf(stderr,"Error writing to socket\n");
-        (void)fclose(fd);
-        (void)festivalClose();
-        return;
-      }
-    }
-    else
-    {
-      /*
-      ** Then convert any embedded '-' into the word 'dash'
-      ** This could cause problems with spoken text from
-      ** Weather alerts or messages.  We'll deal with that
-      ** later if necessary.  Making this a separate function
-      ** is probably the thing to do.
-      */
-      if (*p == '-' )
-      {
-
-        ret = fprintf(fd,",dash,");
-
-        if (ret == 0 || ret == -1)
-        {
-          fprintf(stderr,"Error writing to socket\n");
-          (void)fclose(fd);
-          (void)festivalClose();
-          return;
-        }
-      }
-      else
-      {
-
-        if (putc(*p,fd) == EOF)     // Error writing to socket
-        {
-          fprintf(stderr,"Error writing to socket\n");
-          (void)fclose(fd);
-          (void)festivalClose();
-          return;
-        }
-      }
-    }
+    fprintf(stderr,"Couldn't escape text for festival\n");
+    (void)fclose(fd);
+    (void)festivalClose();
+    return;
   }
+
+  if (fputs(escaped_text,fd) == EOF)
+  {
+    fprintf(stderr,"Error writing to socket\n");
+    free(escaped_text);
+    (void)fclose(fd);
+    (void)festivalClose();
+    return;
+  }
+  free(escaped_text);
   /*
   ** Complete the command to xastir, close the quotes and
   ** set the mode to 'fundamental'
