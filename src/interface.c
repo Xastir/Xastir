@@ -7498,6 +7498,44 @@ void format_timestamp_prefix(char *dest, size_t dest_size,
 
 
 //***********************************************************
+// compressed_wx_wind
+//
+// APRS101 ch. 12 puts the wind in the cs bytes of a compressed
+// weather posit.  Parse the leading ddd/sss (mph) from wx_tx_data1()
+// and return the text that follows it.
+//***********************************************************
+static const char *compressed_wx_wind(const char *wx_data,
+                                      int *direction, int *speed)
+{
+  // Unknown wind (dots) leaves csT blank.
+  *direction = 0;
+  *speed = 0;
+  if (strlen(wx_data) < 7 || wx_data[3] != '/')
+  {
+    return wx_data;
+  }
+
+  if (strspn(wx_data, "0123456789") == 3
+      && strspn(wx_data + 4, "0123456789") == 3)
+  {
+    *direction = atoi(wx_data);
+    *speed = (int)(atoi(wx_data + 4) / 1.1508 + 0.5);  // mph to knots
+
+    // compress_posit() treats 0/0 as missing.  360 encodes as 0
+    // degrees, so a report of calm wind still gets sent.
+    if (*direction == 0)
+    {
+      *direction = 360;
+    }
+  }
+  return wx_data + 7;
+}
+
+
+
+
+
+//***********************************************************
 // build_my_posit_info
 //
 // Build the info field of our own posit for the current
@@ -7520,13 +7558,26 @@ void build_my_posit_info(char *info, size_t info_size,
   char pos[APRS_MAX_PACKET_DATA_LEN];
   char timestamp[20];
   char wx_data[200];
+  const char *wx_text = wx_data;
   struct posit_ext ext;
-  time_t wx_time;
+  time_t wx_time = 0;
+  int course = my_last_course;
+  int speed = my_last_speed;
+  const char *phg = my_phg;
+
+  if (output_station_type_is_weather(output_station_type))
+  {
+    wx_time = wx_tx_data1(wx_data, sizeof(wx_data));
+    if (wx_time != 0 && transmit_compressed_posit)
+    {
+      wx_text = compressed_wx_wind(wx_data, &course, &speed);
+      phg = "";
+    }
+  }
 
   build_position_string(pos, sizeof(pos),
                         lat, my_group, lon, my_symbol,
-                        my_last_course, my_last_speed, my_phg,
-                        transmit_compressed_posit);
+                        course, speed, phg, transmit_compressed_posit);
 
   build_posit_extensions(&ext, my_phg, my_last_course, my_last_speed,
                          my_last_altitude, my_last_altitude_time,
@@ -7560,7 +7611,6 @@ void build_my_posit_info(char *info, size_t info_size,
 
     case OUTPUT_STATION_TYPE_WEATHER:
       /* APRS position with WX data, no timestamp */
-      wx_time = wx_tx_data1(wx_data, sizeof(wx_data));
       if (wx_time != 0)
       {
         xastir_snprintf(info,
@@ -7568,7 +7618,7 @@ void build_my_posit_info(char *info, size_t info_size,
                         "%c%s%s",
                         aprs_station_message_type,
                         pos,
-                        wx_data);
+                        wx_text);
 
         // There's no limit on the max size for this kind of
         // packet except for the AX.25 limit of 256 bytes, the
@@ -7582,7 +7632,6 @@ void build_my_posit_info(char *info, size_t info_size,
 
     case OUTPUT_STATION_TYPE_WEATHER_ZULU:
       /* APRS position with ZULU DATE-TIME and WX data */
-      wx_time = wx_tx_data1(wx_data, sizeof(wx_data));
       if (wx_time != 0)
       {
         // The timestamp is the time of the WX data.
@@ -7594,7 +7643,7 @@ void build_my_posit_info(char *info, size_t info_size,
                         "%s%s%s",
                         timestamp,
                         pos,
-                        wx_data);
+                        wx_text);
 
         // Truncate at max length for this type of APRS
         // packet, then add '\r' onto end.

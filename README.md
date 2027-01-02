@@ -132,6 +132,11 @@
    is as simple as running "git pull" in the source tree and
    recompiling.
 
+   If you rely on aprs.fi to display your weather reports, use
+   uncompressed positions until the site supports wind data in the
+   compressed position field. Xastir now sends wind direction and
+   speed in the compressed `cs` bytes as specified by APRS101.
+
 5. IDENTIFICATION NOTES
 
    Packet radio modes, by their very nature, typically identify
